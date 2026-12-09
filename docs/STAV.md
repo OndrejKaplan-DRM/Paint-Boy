@@ -1,5 +1,27 @@
 # Stav Paint-Boy
 
+## 0.3.0 (2026-12-09)
+
+Třetí zadání (docs/ZADANI.md) hotové; podrobně v `docs/FUNKCE.md` (Rychlá cesta, Výstupy, Panel Zkratky), změny v `CHANGELOG.md`.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48376922685) |
+|---|---|---|
+| Testy jádra (30) | prošly | prošly |
+| Zkouška ve skutečném okně (67 kontrol) | prošla | prošla, i schránka (Hotovo, vložení při startu s pořadím schránky) |
+| Snímky okna | jen orientačně | `okno-zkratky.png`, `okno-vystup.png`, `okno-popisek.png`, `okno-lupa.png` – podle plánu; nápověda v hledání se ukáže |
+| Start do 1000 ms | 339–489 ms (Mono kolísá; proti 0.2 na stejném stroji bez rozdílu) | 362–379 ms do prvního vykreslení, proces 429–459 ms (0.2 na jiném běhu 313–334 ms) |
+| Velikost < 10 MB | složka 419 kB | exe 427 kB, zip 191 kB |
+
+Ověřené zkouškou: 99 příkazů a nástrojů má jedinečné výchozí klávesy a žádná není vyhrazená; přemapování v panelu se uloží
+do `keys.map` a hned funguje; střet (B pro šipku) vezme klávesu bublině i v nabídce; AltGr se nepřiřadí; Výchozí vše;
+popisek (rámeček, bublina vpravo, rovnou se píše); lupa zvětší zdroj; Ctrl+D na živém objektu, posledním objektu a výběru;
+ořez hned a návrat k šipce; Hotovo zkopíruje a uloží `PaintBoyPic-RRRRMMDD-HHMMSS.png`; samo-ukládání v pozadí do stejného
+souboru; Ctrl+S bez dialogu; nový obrázek se před zavřením uloží bez otázky; ve složce výstupů nezůstane dočasný soubor;
+otevřený soubor se sám nepřepíše ani Hotovem; vložení ze schránky při startu.
+
+Neověřeno: psaní do hledání a stisk nové klávesy ve skutečném panelu ve Windows (zkouška volá panel přímo; Ondřej to uvidí sám),
+Alt+1…9 bez pípnutí, skutečný T460. Z 0.2 dál: tisk na tiskárnu, přetažení do Outlooku, skutečný pád.
+
 ## 0.2.0 (2026-12-09)
 
 Druhé zadání (docs/ZADANI.md) hotové; podrobně v `docs/FUNKCE.md`, změny v `CHANGELOG.md`. Rozhodnutí v `.std/journal.jsonl`.
@@ -40,8 +62,8 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. Ondřejovy poznámky ze zkoušky 0.2.0 → `TODO.md` (oddíl Teď: klávesy X/Z, které styly nadpisu nechat), rozhodnutí do deníku.
-3. Mapa nových částí: nástroje vlevo `UI/ToolBox.cs`, galerie `UI/Gallery.cs` (rodiny a varianty na jednom místě, `Build()`),
-   čáry s tvarem `Model/Lines.cs`, tvary a zvýraznění `Model/Figures.cs`, nadpisy `Model/Title.cs`, nástroje z galerie
-   `UI/FigureTools.cs`, výběr a laso `UI/SelectTools.cs`, symboly `UI/Symbols.cs`, tisk, přetažení a obnova `UI/MainForm.Share.cs`
-   a `App/Recovery.cs`.
+2. Ondřejovy volby a poznámky ze zkoušky 0.3.0 → `TODO.md` (oddíl Teď: zavření nového obrázku bez otázky, panel Zkratky
+   ve skutečném Windows), rozhodnutí do deníku.
+3. Mapa 0.3: klávesy a přemapování `UI/KeyMap.cs` + panel `UI/Shortcuts.cs`, rychlá cesta (Hotovo, samo-ukládání, Ctrl+D,
+   rychlé barvy, vložení při startu) `UI/MainForm.Quick.cs`, výstupy `App/Output.cs`, popisek a lupa `Model/Callout.cs`
+   a `UI/QuickTools.cs`, zkouška 0.3 `SelfTest03.cs`. Starší části viz `docs/MAP.md`.
