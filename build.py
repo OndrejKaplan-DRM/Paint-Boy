@@ -4,6 +4,7 @@ python build.py             sestaví dist/PaintBoy a zkontroluje velikost (< 10 
 python build.py --test      testy jádra (Linux: Mono, Windows: přímo)
 python build.py --selftest  zkouška ve skutečném okně (Linux: Xvfb + Mono) do out/selftest
 python build.py --zip       zabalí dist/PaintBoy do dist/PaintBoy-win.zip
+python build.py --version   verze (a zkouška výpisu češtiny)
 python build.py --map       docs/MAP.md: soubory C#, řádky, účel z prvního komentáře (std map C# nezná)
 Jen standardní knihovna Pythonu; potřebuje dotnet (SDK 8+) a v Linuxu mono, libgdiplus, xvfb-run.
 """
@@ -58,7 +59,9 @@ def build():
 def test(args):
     if run(["dotnet", "build", "tests/PaintBoy.Tests.csproj", "-c", "Release", "-nologo", "-v", "q"]) != 0:
         sys.exit("sestavení testů selhalo")
-    sys.exit(run(exe(os.path.join(ROOT, "tests", "bin", "Release", "net48", "PaintBoy.Tests.exe"), args)))
+    rc = run(exe(os.path.join(ROOT, "tests", "bin", "Release", "net48", "PaintBoy.Tests.exe"), args))
+    rc |= run([sys.executable, os.path.join(ROOT, "tests", "test_build.py")])
+    sys.exit(rc)
 
 
 def selftest():
@@ -109,7 +112,9 @@ def map_():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if "--test" in a:
+    if "--version" in a:
+        print(f"Paint-Boy {json.load(open(os.path.join(ROOT, 'project.json'), encoding='utf-8'))['version']} – sestavení, testy a zkouška okna; čeština ve výpisu (ěčřů) funguje")
+    elif "--test" in a:
         test([x for x in a if x != "--test"])
     elif "--selftest" in a:
         selftest()

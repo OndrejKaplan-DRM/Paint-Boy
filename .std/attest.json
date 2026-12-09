@@ -1,1 +1,9 @@
-{}
+{
+  "F2": {
+    "value": {
+      "start_ms": 305.0
+    },
+    "date": "2026-12-09",
+    "note": "CI windows-latest, běh 48304673462, medián 5 startů do prvního vykreslení; mez 1000 ms"
+  }
+}
