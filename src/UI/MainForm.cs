@@ -1,4 +1,4 @@
-// Hlavní okno: nabídky, lišta příkazů, lišta voleb nástroje, sloupec nástrojů vlevo, plátno, historie, paleta, stav.
+// Hlavní okno: nabídky, lišta příkazů, lišta voleb nástroje, nástroje vlevo (2 sloupce), plátno, galerie a historie vpravo, paleta, stav.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -19,7 +19,9 @@ namespace PaintBoy.UI
         Color c1, c2;
         readonly MenuStrip menu = new MenuStrip();
         readonly ToolStrip bar = new ToolStrip();
-        readonly ToolStrip toolCol = new ToolStrip();
+        ToolBox toolBox;
+        Gallery gallery;
+        readonly Panel side = new Panel { Dock = DockStyle.Right };
         OptionsBar opts;
         Palette palette;
         HistoryPanel hist;
@@ -61,12 +63,18 @@ namespace PaintBoy.UI
             Program.Mark("lišta voleb");
             palette = new Palette(this);
             Program.Mark("paleta");
-            hist = new HistoryPanel(this) { Dock = DockStyle.Right, Visible = Settings.Bool("ui.history") };
+            hist = new HistoryPanel(this) { Dock = DockStyle.Fill, Visible = Settings.Bool("ui.history") };
+            gallery = new Gallery(this) { Visible = Settings.Bool("ui.gallery") };
+            side.Width = hist.Width;
+            side.BackColor = Theme.Chrome;
+            side.Controls.Add(hist);
+            side.Controls.Add(gallery);
+            SyncSide();
             BuildStatus();
-            Program.Mark("historie a stav");
+            Program.Mark("galerie, historie a stav");
             Controls.Add(canvas);
-            Controls.Add(hist);
-            Controls.Add(toolCol);
+            Controls.Add(side);
+            Controls.Add(toolBox);
             Controls.Add(palette);
             Controls.Add(status);
             Controls.Add(opts.Strip);
@@ -80,6 +88,7 @@ namespace PaintBoy.UI
                 ? $"{(int)Math.Floor(p.Value.X)}, {(int)Math.Floor(p.Value.Y)} px" : "";
             canvas.ViewChanged += () => { stZoom.Text = $"{Math.Round(canvas.Zoom * 100)} %"; opts.SyncZoom(canvas.Zoom); };
             canvas.CanvasResizeRequested += sz => ResizeCanvas(sz.Width, sz.Height, ContentAlignment.TopLeft, "Velikost plátna");
+            Recovery.Init(Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? Path.GetTempPath(), "obnova"));
             RestoreWindow();
             StartDoc();
             Program.Mark("obrázek");
@@ -89,47 +98,43 @@ namespace PaintBoy.UI
 
         void BuildTools()
         {
-            tools.Add(new SelectTool(this));
-            tools.Add(new CropTool(this));
-            tools.Add(new BrushTool(this, "pencil", "Tužka", Keys.P));
-            tools.Add(new BrushTool(this, "pen", "Pero", Keys.E));
-            tools.Add(new BrushTool(this, "marker", "Fixa", Keys.M));
-            tools.Add(new HighlighterTool(this));
-            tools.Add(new BrushTool(this, "eraser", "Guma", Keys.G));
-            tools.Add(new FillTool(this));
-            tools.Add(new PickerTool(this));
-            tools.Add(new TextTool(this));
-            tools.Add(new BubbleTool(this));
-            tools.Add(new LineTool(this, true));
-            tools.Add(new LineTool(this, false));
-            tools.Add(new BoxTool(this, false));
-            tools.Add(new BoxTool(this, true));
-            tools.Add(new PolygonTool(this));
-            tools.Add(new NumberTool(this));
-            tools.Add(new StampTool(this));
-            tools.Add(new RedactTool(this));
-
-            toolCol.Dock = DockStyle.Left;
-            toolCol.LayoutStyle = ToolStripLayoutStyle.VerticalStackWithOverflow;
-            toolCol.GripStyle = ToolStripGripStyle.Hidden;
-            toolCol.Renderer = Renderer;
-            toolCol.ImageScalingSize = new Size(Glyphs.IconSize, Glyphs.IconSize);
-            toolCol.Padding = new Padding(Ui.S(3), Ui.S(4), Ui.S(3), Ui.S(4));
-            toolCol.CanOverflow = true;
-            string[] groupsAfter = { "crop", "eraser", "picker", "bubble", "polygon", "stamp" };
-            foreach (var t in tools)
+            Tool T(Tool t) { tools.Add(t); return t; }
+            var groups = new List<Tool[]>
             {
-                var b = new ToolStripButton
-                {
-                    Image = Glyphs.Get(t.Icon, Glyphs.IconSize), DisplayStyle = ToolStripItemDisplayStyle.Image, Tag = t,
-                    ToolTipText = $"{t.Name} ({t.Key})", AutoSize = false, Size = new Size(Ui.S(30), Ui.S(28)), Margin = new Padding(0, 0, 0, Ui.S(1)),
-                    AccessibleName = t.Name,
-                };
-                b.Click += (s, e) => SelectTool(t);
-                toolCol.Items.Add(b);
-                if (groupsAfter.Contains(t.Id)) toolCol.Items.Add(new ToolStripSeparator());
-            }
+                new[] { T(new SelectTool(this)), T(new SelectTool(this, true)), T(new CropTool(this)), T(new PickerTool(this)) },
+                new[] { T(new BrushTool(this, "pencil", "Tužka", Keys.P)), T(new BrushTool(this, "pen", "Pero", Keys.E)), T(new BrushTool(this, "marker", "Fixa", Keys.M)),
+                        T(new HighlighterTool(this)), T(new BrushTool(this, "eraser", "Guma", Keys.G)), T(new FillTool(this)) },
+                new[] { T(new TextTool(this)), T(new TitleTool(this)), T(new BubbleTool(this)), T(new NumberTool(this)) },
+                new[] { T(new LineTool(this, true)), T(new LineTool(this, true, 1)), T(new LineTool(this, true, 2)),
+                        T(new LineTool(this, false)), T(new LineTool(this, false, 1)), T(new LineTool(this, false, 2)) },
+                new[] { T(new BoxTool(this, false)), T(new BoxTool(this, true)), T(new PolygonTool(this)), T(new ShapeTool(this)) },
+                new[] { T(new MarkTool(this, "ok", "Fajfka – v pořádku", Keys.V, 0, "fajfka „tohle je v pořádku“")),
+                        T(new MarkTool(this, "wrong", "Křížek – špatně", Keys.X, 1, "křížek „tohle je špatně“")),
+                        T(new MarkTool(this, "warn", "Vykřičník – upozornění", Keys.U, 6, "vykřičník „na tohle upozorňuji“")),
+                        T(new MarkTool(this, "question", "Otazník – co je to?", Keys.Q, 7, "otazník „co je tohle?“")),
+                        T(new StampTool(this)), T(new RedactTool(this)) },
+            };
+            T(new SpotlightTool(this));
+            toolGroups = groups;
+            toolBox = new ToolBox(this, groups);
         }
+
+        List<Tool[]> toolGroups;
+        public IReadOnlyList<Tool[]> ToolGroups => toolGroups;
+        public ToolBox ToolBox => toolBox;
+        public Gallery Gallery => gallery;
+
+        /// <summary>Volba z galerie: nástroj vybere, a je-li už zvolený, převezme novou volbu i živý objekt.</summary>
+        public void UseTool(string id)
+        {
+            var t = tools.FirstOrDefault(x => x.Id == id);
+            if (t == null) return;
+            if (t == tool) { opts.Show(t); t.OptionsChanged(); stHint.Text = t.Hint; toolBox.Invalidate(); gallery.Invalidate(); }
+            else SelectTool(t);
+            canvas.Focus();
+        }
+
+        void SyncSide() { side.Visible = hist.Visible || gallery.Visible; }
 
         public void SelectTool(Tool t)
         {
@@ -139,7 +144,8 @@ namespace PaintBoy.UI
             canvas.Tool = t;
             canvas.Cursor = t.Cursor;
             t.Activate();
-            foreach (ToolStripItem it in toolCol.Items) if (it is ToolStripButton b) b.Checked = b.Tag == t;
+            toolBox.Invalidate();
+            gallery?.Invalidate();
             opts.Show(t);
             stHint.Text = t.Hint;
             if (t.Id != "picker") Settings.Set("tool", t.Id);
@@ -215,10 +221,13 @@ namespace PaintBoy.UI
         {
             string id = o switch
             {
-                Model.BubbleObj _ => "bubble", Model.TextObj _ => "text",
-                Model.LineObj l => l.Arrow ? "arrow" : "line",
+                Model.BubbleObj _ => "bubble", Model.TitleObj _ => "title", Model.TextObj _ => "text",
+                Model.LineObj l => l.Arrow ? (l.Form == 0 ? "arrow" : l.Curved ? "arrowcurve" : "arrowwave") : (l.Form == 0 ? "line" : l.Curved ? "curve" : "wave"),
                 Model.BoxObj b => b.Ellipse ? "ellipse" : "rect",
-                Model.PolyObj _ => "polygon", Model.NumberObj _ => "number", Model.StampObj _ => "stamp", Model.RedactObj _ => "redact",
+                Model.ShapeObj _ => "shape", Model.SpotlightObj _ => "spotlight",
+                Model.PolyObj _ => "polygon", Model.NumberObj _ => "number",
+                Model.StampObj st => tools.OfType<MarkTool>().FirstOrDefault(m => m.Stroke == st.Type || Model.StampObj.Badge(m.Stroke, true) == st.Type)?.Id ?? "stamp",
+                Model.RedactObj _ => "redact",
                 _ => null
             };
             return tools.FirstOrDefault(t => t.Id == id) as ObjTool;
@@ -254,6 +263,8 @@ namespace PaintBoy.UI
             canvas.SetDoc(doc);
             old?.Dispose();
             hist.Bind(doc);
+            Recovery.Discard();
+            autosaved = doc.Version;
             UpdateTitle();
             RefreshCommands();
         }
@@ -305,10 +316,13 @@ namespace PaintBoy.UI
                     if (c.Enabled()) { c.Run(); RefreshCommands(); }
                     return true;
                 }
+            if ((mods == Keys.None || mods == Keys.Shift) && !typing)
+            {
+                var t = tools.FirstOrDefault(x => x.Key != Keys.None && x.Key == keyData);
+                if (t != null && !(tool != null && tool.Busy)) { SelectTool(t); return true; }
+            }
             if (mods == Keys.None && !typing)
             {
-                var t = tools.FirstOrDefault(x => x.Key == key);
-                if (t != null && !(tool != null && tool.Busy)) { SelectTool(t); return true; }
                 if (key == Keys.Escape) { if (tool != null && tool.Escape()) { RefreshCommands(); return true; } }
                 if (key == Keys.Delete) { if (tool != null && tool.Delete()) { RefreshCommands(); return true; } }
                 if (key == Keys.OemOpenBrackets || key == Keys.OemCloseBrackets) { opts.NudgeWidth(key == Keys.OemCloseBrackets ? 1 : -1); return true; }
@@ -336,6 +350,7 @@ namespace PaintBoy.UI
         // ---- přetažení souboru ----
         protected override void OnDragEnter(DragEventArgs e)
         {
+            if (draggingOut) { e.Effect = DragDropEffects.None; base.OnDragEnter(e); return; }
             if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] f && f.Any(ImageIO.IsImagePath))
                 e.Effect = DragDropEffects.Copy;
             base.OnDragEnter(e);
@@ -384,6 +399,8 @@ namespace PaintBoy.UI
                 Application.Idle += once;
             }
             if (opt.SelfTestDir != null) BeginInvoke(new Action(() => SelfTest.Run(this, opt.SelfTestDir)));
+            if (opt.ProbeFile == null && opt.SelfTestDir == null) BeginInvoke(new Action(OfferRecovery));
+            StartAutosave();
         }
 
         public bool SkipSavePrompt;
@@ -396,7 +413,10 @@ namespace PaintBoy.UI
             var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             Settings.Set("window.bounds", $"{b.X},{b.Y},{b.Width},{b.Height}");
             Settings.Set("ui.history", hist.Visible);
+            Settings.Set("ui.gallery", gallery.Visible);
             if (opt.SelfTestDir == null && opt.ProbeFile == null) Settings.Save();
+            autosaveTimer?.Stop();
+            Recovery.Shutdown();
             Application.Idle -= OnIdle;
             base.OnFormClosing(e);
         }

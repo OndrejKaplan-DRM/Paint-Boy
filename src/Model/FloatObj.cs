@@ -1,4 +1,4 @@
-// Plovoucí výběr: vyjmuté nebo vložené pixely, které jde posunout, zvětšit, otočit a překlopit, než se položí.
+// Plovoucí výběr: vyjmuté (i lasem) nebo vložené pixely, které jde posunout, zvětšit, otočit a překlopit, než se položí.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -16,6 +16,7 @@ namespace PaintBoy.Model
         public Rectangle Origin;            // odkud se vyjmuly (prázdné u vložení)
         public bool Hole = true;            // přesun: na původním místě zůstane barva 2; kopie: nezůstane nic
         public Color HoleColor = Color.White;
+        public byte[] HoleMask;             // laso: díra jen uvnitř obrysu (maska velikosti Origin)
         public bool Transparent;            // barva Key se nekreslí (průhledný výběr)
         public Color Key = Color.White;
         public string What = "Přesun výběru";
@@ -39,7 +40,11 @@ namespace PaintBoy.Model
 
         public override void Paint(Bitmap target)
         {
-            if (Hole && !Origin.IsEmpty) Raster.Fill(target, Origin, HoleColor);
+            if (Hole && !Origin.IsEmpty)
+            {
+                if (HoleMask != null) Raster.FillMask(target, Origin, HoleMask, HoleColor);
+                else Raster.Fill(target, Origin, HoleColor);
+            }
             bool sameSize = Math.Abs(Dest.Width - Content.Width) < 0.01f && Math.Abs(Dest.Height - Content.Height) < 0.01f;
             bool integral = Math.Abs(Dest.X - Math.Round(Dest.X)) < 0.01f && Math.Abs(Dest.Y - Math.Round(Dest.Y)) < 0.01f;
             if (sameSize && integral && opaque && !Transparent)

@@ -114,7 +114,7 @@ namespace PaintBoy.Core
             return Color.FromArgb((int)Read(b, new Rectangle(x, y, 1, 1), out _)[0]);
         }
 
-        static bool Near(uint a, uint b, int tol)
+        public static bool Near(uint a, uint b, int tol)
         {
             if (a == b) return true;
             int d0 = Math.Abs((int)(a & 255) - (int)(b & 255));
@@ -165,6 +165,117 @@ namespace PaintBoy.Core
             if (maxX < 0) return null;
             bbox = Rectangle.FromLTRB(minX, minY, maxX + 1, maxY + 1);
             return mask;
+        }
+
+        /// <summary>Maska všech pixelů podobných barvě (výplň „všude“, mazání konkrétní barvy); bbox = co se změní.</summary>
+        public static byte[] ColorMask(Bitmap b, Color c, int tolPercent, out Rectangle bbox)
+        {
+            bbox = Rectangle.Empty;
+            int w = b.Width, h = b.Height;
+            uint[] px = Read(b, Bounds(b), out _);
+            int tol = (int)Math.Round(Math.Max(0, Math.Min(100, tolPercent)) * 2.55);
+            uint seed = (uint)c.ToArgb();
+            var mask = new byte[w * h];
+            int minX = w, minY = h, maxX = -1, maxY = -1;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    if (Near(px[y * w + x], seed, tol))
+                    {
+                        mask[y * w + x] = 1;
+                        if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+                    }
+            if (maxX < 0) return null;
+            bbox = Rectangle.FromLTRB(minX, minY, maxX + 1, maxY + 1);
+            return mask;
+        }
+
+        /// <summary>Maska mnohoúhelníku (laso) o velikosti size; body jsou vůči levému hornímu rohu masky.</summary>
+        public static byte[] PolygonMask(Size size, PointF[] pts)
+        {
+            var mask = new byte[Math.Max(0, size.Width * size.Height)];
+            if (pts == null || pts.Length < 3 || mask.Length == 0) return mask;
+            using (var bmp = new Bitmap(size.Width, size.Height, Fmt))
+            {
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
+                    g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+                    g.FillPolygon(Brushes.White, pts, System.Drawing.Drawing2D.FillMode.Winding);
+                }
+                var a = Read(bmp, Bounds(bmp), out _);
+                for (int i = 0; i < a.Length; i++) mask[i] = (byte)(a[i] >> 24 > 127 ? 1 : 0);
+            }
+            return mask;
+        }
+
+        /// <summary>Vyplní barvou jen pixely masky (masku má oblast r, řádek = r.Width).</summary>
+        public static void FillMask(Bitmap b, Rectangle r, byte[] mask, Color c)
+        {
+            var clip = Rectangle.Intersect(r, Bounds(b));
+            if (clip.Width <= 0 || clip.Height <= 0) return;
+            uint v = (uint)c.ToArgb();
+            var a = Read(b, clip, out int s);
+            for (int y = 0; y < clip.Height; y++)
+                for (int x = 0; x < clip.Width; x++)
+                    if (mask[(clip.Y - r.Y + y) * r.Width + clip.X - r.X + x] != 0) a[y * s + x] = v;
+            Write(b, clip, a);
+        }
+
+        /// <summary>Pixely mimo masku zprůhlední (obsah lasa).</summary>
+        public static void ClearOutside(Bitmap b, byte[] mask)
+        {
+            var r = Bounds(b);
+            var a = Read(b, r, out _);
+            for (int i = 0; i < a.Length; i++) if (mask[i] == 0) a[i] = 0;
+            Write(b, r, a);
+        }
+
+        /// <summary>Nejčastější barva těsně vně masky (díra po lase se vyplní barvou okolí).</summary>
+        public static Color MaskBorderColor(Bitmap b, Rectangle r, byte[] mask)
+        {
+            var ring = Rectangle.Inflate(r, 1, 1);
+            ring.Intersect(Bounds(b));
+            if (ring.Width <= 0 || ring.Height <= 0) return Color.White;
+            var a = Read(b, ring, out int s);
+            bool In(int x, int y) => x >= r.X && y >= r.Y && x < r.Right && y < r.Bottom && mask[(y - r.Y) * r.Width + x - r.X] != 0;
+            var count = new Dictionary<uint, int>();
+            for (int y = ring.Y; y < ring.Bottom; y++)
+                for (int x = ring.X; x < ring.Right; x++)
+                    if (!In(x, y) && (In(x - 1, y) || In(x + 1, y) || In(x, y - 1) || In(x, y + 1)))
+                    {
+                        uint p = a[(y - ring.Y) * s + x - ring.X];
+                        count.TryGetValue(p, out int n); count[p] = n + 1;
+                    }
+            if (count.Count == 0) return BorderColor(b, r);
+            uint best = 0; int bn = -1;
+            foreach (var kv in count) if (kv.Value > bn) { bn = kv.Value; best = kv.Key; }
+            return Color.FromArgb((int)best);
+        }
+
+        /// <summary>Guma jen na jednu barvu: v tahu čtvercovou špičkou nahradí pixely podobné barvě from barvou to.</summary>
+        public static void ReplaceInStroke(Bitmap b, PointF p0, PointF p1, float width, Color from, Color to, int tolPercent, out Rectangle changed)
+        {
+            float hw = Math.Max(0.5f, width / 2);
+            var r = Rectangle.FromLTRB((int)Math.Floor(Math.Min(p0.X, p1.X) - hw), (int)Math.Floor(Math.Min(p0.Y, p1.Y) - hw),
+                                       (int)Math.Ceiling(Math.Max(p0.X, p1.X) + hw) + 1, (int)Math.Ceiling(Math.Max(p0.Y, p1.Y) + hw) + 1);
+            r.Intersect(Bounds(b));
+            changed = r;
+            if (r.Width <= 0 || r.Height <= 0) return;
+            var a = Read(b, r, out int s);
+            var hit = new bool[a.Length];
+            float len = (float)Math.Sqrt((p1.X - p0.X) * (p1.X - p0.X) + (p1.Y - p0.Y) * (p1.Y - p0.Y));
+            int n = Math.Max(1, (int)Math.Ceiling(len));
+            for (int i = 0; i <= n; i++)
+            {
+                float cx = p0.X + (p1.X - p0.X) * i / n, cy = p0.Y + (p1.Y - p0.Y) * i / n;
+                int x0 = Math.Max(r.X, (int)Math.Floor(cx - hw)), x1 = Math.Min(r.Right, (int)Math.Floor(cx - hw) + (int)Math.Max(1, Math.Round(width)));
+                int y0 = Math.Max(r.Y, (int)Math.Floor(cy - hw)), y1 = Math.Min(r.Bottom, (int)Math.Floor(cy - hw) + (int)Math.Max(1, Math.Round(width)));
+                for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) hit[(y - r.Y) * s + x - r.X] = true;
+            }
+            uint f = (uint)from.ToArgb(), t = (uint)to.ToArgb();
+            int tol = (int)Math.Round(Math.Max(0, Math.Min(100, tolPercent)) * 2.55);
+            for (int i = 0; i < a.Length; i++) if (hit[i] && Near(a[i], f, tol)) a[i] = t;
+            Write(b, r, a);
         }
 
         public static void ApplyMask(Bitmap b, byte[] mask, Rectangle r, Color c)

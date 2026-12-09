@@ -28,6 +28,14 @@ namespace PaintBoy.UI
             public void C(float cx, float cy, float r) => g.DrawEllipse(pen, (cx - r) * s, (cy - r) * s, 2 * r * s, 2 * r * s);
             public void Fc(Color c, float cx, float cy, float r) { using (var b = new SolidBrush(c)) g.FillEllipse(b, (cx - r) * s, (cy - r) * s, 2 * r * s, 2 * r * s); }
             public void A(float x, float y, float w, float h, float a0, float sw) => g.DrawArc(pen, x * s, y * s, w * s, h * s, a0, sw);
+            public void Bz(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4) => g.DrawBezier(pen, P(x1, y1), P(x2, y2), P(x3, y3), P(x4, y4));
+            /// <summary>Křivka podle funkce: x od x0 do x1, y = f(x) (vlnovky a klikatice v ikonách).</summary>
+            public void Fn(float x0, float x1, Func<float, float> f, float step = 0.5f)
+            {
+                var pts = new List<PointF>();
+                for (float x = x0; x <= x1 + 1e-3f; x += step) pts.Add(P(x, f(x)));
+                if (pts.Count > 1) g.DrawLines(pen, pts.ToArray());
+            }
             public void Bar(Color c, float x1, float y1, float x2, float y2, float w)
             { using (var p = new Pen(c, w * s) { StartCap = LineCap.Flat, EndCap = LineCap.Flat }) g.DrawLine(p, P(x1, y1), P(x2, y2)); }
             public void T(string txt, float x, float y, float em, bool bold, Color c)
@@ -95,6 +103,26 @@ namespace PaintBoy.UI
             ["number"] = g => { g.Fc(Blue, 12, 12, 8.5f); g.T("1", 12, 12, 11, true, Color.White); },
             ["stamp"] = g => { g.Pl(4.5f, 12.5f, 9.5f, 17.5f, 19.5f, 6.5f); },
             ["redact"] = g => { g.L(4, 6, 20, 6); g.Fr(g.ink, 3.5f, 9.6f, 17, 5); g.L(4, 18.2f, 14, 18.2f); },
+            ["redact1"] = g => { g.L(4, 6, 20, 6); g.R(3.5f, 9.6f, 17, 5); g.L(4, 18.2f, 14, 18.2f); },
+            ["pixelate"] = g => { for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) g.Fr(Color.FromArgb(70 + ((i * 3 + j * 5) % 4) * 45, g.ink), 4 + i * 4, 4 + j * 4, 4, 4); },
+            ["blur"] = g => { for (int i = 3; i >= 1; i--) g.Fc(Color.FromArgb(60 + (3 - i) * 50, g.ink), 12, 12, 2.8f * i); },
+            ["lasso"] = g => { g.pen.DashStyle = DashStyle.Dash; g.g.DrawEllipse(g.pen, 3.5f * g.s, 3.5f * g.s, 17 * g.s, 11 * g.s); g.pen.DashStyle = DashStyle.Solid; g.Pl(8.5f, 14.2f, 7.2f, 17.5f, 9.6f, 20.5f); g.Fc(g.ink, 8.3f, 15.2f, 1.2f); },
+            ["arrowcurve"] = g => { g.Bz(4, 20, 4.5f, 10, 10, 6.5f, 16, 7.2f); g.Fp(g.ink, 21, 8, 15.2f, 3.8f, 15.4f, 11.6f); },
+            ["arrowwave"] = g => { g.Fn(3, 15, x => 15.5f - (x - 3) * 0.45f + 2.6f * (float)Math.Sin((x - 3) * 1.15f)); g.Fp(g.ink, 21, 6.6f, 14.2f, 6.2f, 17.8f, 12.2f); },
+            ["curve"] = g => { g.Bz(3.5f, 20, 5, 6, 13, 4, 20.5f, 4.5f); },
+            ["wave"] = g => { g.Fn(3, 21, x => 12 + 4 * (float)Math.Sin((x - 3) * 0.95f)); },
+            ["curve1"] = g => { g.Bz(3, 17, 7, 5, 17, 5, 21, 17); },
+            ["curve2"] = g => { g.Bz(3, 18, 12, 0, 12, 24, 21, 6); },
+            ["wave3"] = g => { g.Fn(3, 21, x => 12 + 3.8f * (float)Math.Sin((x - 3) * 0.7f)); },
+            ["wave4"] = g => { g.Pl(3, 12, 6, 7.5f, 9, 16.5f, 12, 7.5f, 15, 16.5f, 18, 7.5f, 21, 12); },
+            ["wave5"] = g => { var pts = new List<PointF>(); for (int i = 0; i <= 90; i++) { double t = i / 90.0 * 3 * 2 * Math.PI; pts.Add(new PointF((float)(3 + 18 * i / 90.0 - 2.6 * Math.Sin(t)) * g.s, (float)(12 - 4 * Math.Cos(t)) * g.s)); } g.g.DrawLines(g.pen, pts.ToArray()); },
+            ["title"] = g => { g.T("A", 13.4f, 13.4f, 18, true, Theme.Ink3); g.T("A", 11.6f, 11.6f, 18, true, g.ink); },
+            ["shape"] = g => { var pts = new float[20]; for (int i = 0; i < 10; i++) { double a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 == 0 ? 9 : 3.8; pts[2 * i] = 12 + (float)(Math.Cos(a) * r); pts[2 * i + 1] = 12.8f + (float)(Math.Sin(a) * r); } g.Pg(pts); },
+            ["spotlight"] = g => { g.Fr(Theme.Ink3, 3.5f, 4.5f, 17, 15); g.Fr(Color.White, 8, 8.5f, 8, 7); g.R(3.5f, 4.5f, 17, 15); g.R(8, 8.5f, 8, 7); },
+            ["spotellipse"] = g => { g.Fr(Theme.Ink3, 3.5f, 4.5f, 17, 15); g.Fc(Color.White, 12, 12, 5); g.R(3.5f, 4.5f, 17, 15); g.C(12, 12, 5); },
+            ["badge"] = g => { g.C(12, 12, 8.5f); g.Pl(8, 12.4f, 11, 15.4f, 16.2f, 9.2f); },
+            ["print"] = g => { g.R(3.5f, 9, 17, 8, 1.5f); g.Pl(7, 9, 7, 3.5f, 17, 3.5f, 17, 9); g.R(7, 14, 10, 6.5f); g.Fc(g.ink, 17.4f, 11.6f, 0.9f); },
+            ["dragout"] = g => { g.Pl(10, 8, 3.5f, 8, 3.5f, 20.5f, 16, 20.5f, 16, 14); g.Pl(5.5f, 18.5f, 8.5f, 15, 10.5f, 17, 12.5f, 15.5f, 14, 17); g.L(11.5f, 12.5f, 20.5f, 3.5f); g.Pl(14.5f, 3.5f, 20.5f, 3.5f, 20.5f, 9.5f); },
             // volby
             ["outline"] = g => { g.R(4.5f, 5.5f, 15, 13, 1); },
             ["filled"] = g => { g.Fr(g.ink, 4.5f, 5.5f, 15, 13); },

@@ -1,4 +1,4 @@
-// Tvary: čára a šipka (4 hlavy), obdélník, elipsa, mnohoúhelník, číslo kroku, značka, zakrytí.
+// Tvary: obdélník, elipsa, mnohoúhelník, číslo kroku, značka (12 druhů), zakrytí.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -9,72 +9,6 @@ using PaintBoy.Core;
 
 namespace PaintBoy.Model
 {
-    sealed class LineObj : Obj
-    {
-        public PointF A, B;
-        public bool Arrow;
-        public int Head;      // 0 plná, 1 otevřená, 2 oboustranná, 3 bloková
-        public int Dash;      // 0 plná, 1 čárkovaná, 2 tečkovaná
-
-        public override string Kind => Arrow ? "Šipka" : "Čára";
-        public override string Icon => Arrow ? "arrow" : "line";
-        float HeadLen => Width * 2.6f + 9;
-        float BlockHalf => Width * 1.3f + 3;
-
-        public override RectangleF Extent()
-        {
-            var r = Norm(A, B);
-            float m = !Arrow ? 0 : Head == 3 ? BlockHalf * 2.3f : HeadLen * 0.6f;
-            r.Inflate(m, m);
-            return r;
-        }
-
-        protected override void Render(Graphics g, bool sil)
-        {
-            var c = sil ? Color.Black : C1;
-            float len = Dist(A, B);
-            if (len < 0.5f) { using (var br = new SolidBrush(c)) g.FillEllipse(br, A.X - Width / 2, A.Y - Width / 2, Width, Width); return; }
-            var u = new PointF((B.X - A.X) / len, (B.Y - A.Y) / len);
-            var n = new PointF(-u.Y, u.X);
-            PointF P(PointF o, float a, float b) => new PointF(o.X + u.X * a + n.X * b, o.Y + u.Y * a + n.Y * b);
-            if (!Arrow) { using (var pen = MakePen(c, Width, Dash)) g.DrawLine(pen, A, B); return; }
-            if (Head == 3)
-            {
-                float t = BlockHalf, hh = t * 2.3f, hl = Math.Min(t * 3.2f, len * 0.6f);
-                var pts = new[] { P(A, 0, t), P(B, -hl, t), P(B, -hl, hh), B, P(B, -hl, -hh), P(B, -hl, -t), P(A, 0, -t) };
-                using (var br = new SolidBrush(c)) g.FillPolygon(br, pts);
-                return;
-            }
-            bool both = Head == 2;
-            float L = Math.Min(HeadLen, len * (both ? 0.45f : 0.8f)), H = L * (Head == 1 ? 0.55f : 0.5f);
-            var s0 = both ? P(A, L * 0.85f, 0) : A;
-            var s1 = Head == 1 ? B : P(B, -L * 0.85f, 0);
-            using (var pen = MakePen(c, Width, Dash))
-            {
-                if (Head != 1) pen.EndCap = LineCap.Flat;
-                if (both) pen.StartCap = LineCap.Flat;
-                g.DrawLine(pen, s0, s1);
-            }
-            if (Head == 1)
-            {
-                using (var pen = MakePen(c, Width)) g.DrawLines(pen, new[] { P(B, -L, H), B, P(B, -L, -H) });
-                return;
-            }
-            using (var br = new SolidBrush(c))
-            {
-                g.FillPolygon(br, new[] { B, P(B, -L, H), P(B, -L, -H) });
-                if (both) g.FillPolygon(br, new[] { A, P(A, L, H), P(A, L, -H) });
-            }
-        }
-
-        public override bool Hit(PointF p) => DistToSegment(p, A, B) <= Width / 2 + HitTol + (Arrow ? HeadLen * 0.3f : 0);
-        public override RectangleF Frame() => RectangleF.Empty;
-        public override IList<Handle> Handles() => new[] { new Handle(0, A, Cursors.Cross), new Handle(1, B, Cursors.Cross) };
-        public override void Drag(int id, PointF p, Keys mods) { if (id == 0) A = Snap(B, p, mods); else B = Snap(A, p, mods); }
-        public override void Move(float dx, float dy) { A = new PointF(A.X + dx, A.Y + dy); B = new PointF(B.X + dx, B.Y + dy); }
-        public override bool IsEmpty => Dist(A, B) < 2;
-    }
-
     sealed class BoxObj : Obj
     {
         public RectangleF R;
@@ -232,9 +166,16 @@ namespace PaintBoy.Model
         public override bool Hit(PointF p) => Dist(p, Center) <= D / 2 + HitTol;
     }
 
+    /// <summary>Značka: tahy s bílým lemem (✓ ✗ ! ?) nebo odznak v kruhu; pozor, info, hvězda, zákaz.</summary>
     sealed class StampObj : Obj
     {
-        public static readonly string[] Names = { "Fajfka", "Křížek", "Pozor", "Otazník", "Info", "Hvězda" };
+        public static readonly string[] Names =
+        {
+            "Fajfka", "Křížek", "Pozor", "Otazník v kroužku", "Info", "Hvězda",
+            "Vykřičník", "Otazník", "Fajfka v kroužku", "Křížek v kroužku", "Vykřičník v kroužku", "Zákaz",
+        };
+        public static readonly Color Green = Color.FromArgb(46, 158, 68), RedC = Color.FromArgb(217, 48, 37),
+            BlueC = Color.FromArgb(30, 111, 217), Orange = Color.FromArgb(239, 108, 0);
         public RectangleF R;
         public int Type;
 
@@ -242,26 +183,56 @@ namespace PaintBoy.Model
         public override string Icon => "stamp";
         public override RectangleF Extent() => R;
 
+        /// <summary>Tahová podoba značky k odznaku a naopak (přepínač „v kroužku“).</summary>
+        public static int Badge(int type, bool badge)
+        {
+            int[] stroke = { 0, 1, 6, 7 }, round = { 8, 9, 10, 3 };
+            int i = Array.IndexOf(badge ? stroke : round, type);
+            return i < 0 ? type : (badge ? round : stroke)[i];
+        }
+
         protected override void Render(Graphics g, bool sil)
         {
             float s = Math.Min(R.Width, R.Height);
             PointF P(float x, float y) => new PointF(R.X + x * s, R.Y + y * s);
             Color K(Color c) => sil ? Color.Black : c;
+            void Strokes(Color c, params PointF[][] lines)
+            {
+                using (var halo = MakePen(K(Color.White), s * 0.22f))
+                using (var pen = MakePen(K(c), s * 0.13f))
+                {
+                    foreach (var l in lines) g.DrawLines(halo, l);
+                    foreach (var l in lines) g.DrawLines(pen, l);
+                }
+            }
+            void Disc(Color c)
+            {
+                var cr = new RectangleF(R.X + s * 0.04f, R.Y + s * 0.04f, s * 0.92f, s * 0.92f);
+                using (var br = new SolidBrush(K(c))) g.FillEllipse(br, cr);
+                using (var pen = new Pen(K(Color.White), Math.Max(1, s * 0.05f))) g.DrawEllipse(pen, cr);
+            }
+            void Glyph(string text, string font, float em, Color fill, Color halo)
+            {
+                var fam = Fonts.Family(font);
+                using (var tp = new GraphicsPath())
+                {
+                    tp.AddString(text, fam, (int)Fonts.Style(fam, true, false), em, PointF.Empty, StringFormat.GenericTypographic);
+                    var b = tp.GetBounds();
+                    using (var m = new Matrix()) { m.Translate(R.X + s / 2 - b.X - b.Width / 2, R.Y + s / 2 - b.Y - b.Height / 2); tp.Transform(m); }
+                    if (!halo.IsEmpty) using (var pen = new Pen(K(halo), s * 0.1f) { LineJoin = LineJoin.Round }) g.DrawPath(pen, tp);
+                    using (var br = new SolidBrush(K(fill))) g.FillPath(br, tp);
+                }
+            }
+            void Bang(Color c, float w)
+            {
+                using (var pen = MakePen(K(c), s * w)) g.DrawLine(pen, P(.5f, .2f), P(.5f, .56f));
+                float d = s * w * 1.15f;
+                using (var br = new SolidBrush(K(c))) g.FillEllipse(br, R.X + .5f * s - d / 2, R.Y + .78f * s - d / 2, d, d);
+            }
             switch (Type)
             {
-                case 0:
-                case 1:
-                {
-                    var lines = Type == 0 ? new[] { new[] { P(.16f, .55f), P(.41f, .79f), P(.86f, .24f) } }
-                                          : new[] { new[] { P(.22f, .22f), P(.78f, .78f) }, new[] { P(.78f, .22f), P(.22f, .78f) } };
-                    using (var halo = MakePen(K(Color.White), s * 0.22f))
-                    using (var pen = MakePen(K(Type == 0 ? Color.FromArgb(46, 158, 68) : Color.FromArgb(217, 48, 37)), s * 0.13f))
-                    {
-                        foreach (var l in lines) g.DrawLines(halo, l);
-                        foreach (var l in lines) g.DrawLines(pen, l);
-                    }
-                    break;
-                }
+                case 0: Strokes(Green, new[] { P(.16f, .55f), P(.41f, .79f), P(.86f, .24f) }); break;
+                case 1: Strokes(RedC, new[] { P(.22f, .22f), P(.78f, .78f) }, new[] { P(.78f, .22f), P(.22f, .78f) }); break;
                 case 2:
                 {
                     var tri = new[] { P(.5f, .05f), P(.97f, .9f), P(.03f, .9f) };
@@ -271,21 +242,28 @@ namespace PaintBoy.Model
                     using (var br = new SolidBrush(K(Color.FromArgb(33, 33, 33)))) g.FillEllipse(br, R.X + .5f * s - .055f * s, R.Y + .76f * s - .055f * s, .11f * s, .11f * s);
                     break;
                 }
-                case 3:
-                case 4:
+                case 3: Disc(BlueC); if (!sil) Glyph("?", "Segoe UI", s * 0.66f, Color.White, Color.Empty); break;
+                case 4: Disc(BlueC); if (!sil) Glyph("i", "Georgia", s * 0.66f, Color.White, Color.Empty); break;
+                case 6:
                 {
-                    var c = new RectangleF(R.X + s * 0.04f, R.Y + s * 0.04f, s * 0.92f, s * 0.92f);
-                    using (var br = new SolidBrush(K(Color.FromArgb(30, 111, 217)))) g.FillEllipse(br, c);
-                    using (var pen = new Pen(K(Color.White), Math.Max(1, s * 0.05f))) g.DrawEllipse(pen, c);
-                    if (sil) break;
-                    var fam = Fonts.Family(Type == 3 ? "Segoe UI" : "Georgia");
-                    using (var tp = new GraphicsPath())
-                    {
-                        tp.AddString(Type == 3 ? "?" : "i", fam, (int)Fonts.Style(fam, true, false), s * 0.66f, PointF.Empty, StringFormat.GenericTypographic);
-                        var b = tp.GetBounds();
-                        using (var m = new Matrix()) { m.Translate(R.X + s / 2 - b.X - b.Width / 2, R.Y + s / 2 - b.Y - b.Height / 2); tp.Transform(m); }
-                        g.FillPath(Brushes.White, tp);
-                    }
+                    using (var halo = MakePen(K(Color.White), s * 0.27f)) g.DrawLine(halo, P(.5f, .2f), P(.5f, .56f));
+                    using (var br = new SolidBrush(K(Color.White))) g.FillEllipse(br, R.X + .5f * s - .145f * s, R.Y + .78f * s - .145f * s, .29f * s, .29f * s);
+                    Bang(RedC, 0.165f);
+                    break;
+                }
+                case 7: Glyph("?", "Segoe UI", s * 0.86f, BlueC, Color.White); break;
+                case 8: Disc(Green); if (!sil) using (var pen = MakePen(Color.White, s * 0.11f)) g.DrawLines(pen, new[] { P(.27f, .52f), P(.44f, .69f), P(.74f, .33f) }); break;
+                case 9:
+                    Disc(RedC);
+                    if (!sil) using (var pen = MakePen(Color.White, s * 0.11f)) { g.DrawLine(pen, P(.33f, .33f), P(.67f, .67f)); g.DrawLine(pen, P(.67f, .33f), P(.33f, .67f)); }
+                    break;
+                case 10: Disc(Orange); if (!sil) Bang(Color.White, 0.11f); break;
+                case 11:
+                {
+                    var cr = new RectangleF(R.X + s * 0.11f, R.Y + s * 0.11f, s * 0.78f, s * 0.78f);
+                    float a = (float)(Math.Sqrt(0.5) * 0.39);
+                    using (var halo = new Pen(K(Color.White), s * 0.19f)) { g.DrawEllipse(halo, cr); g.DrawLine(halo, P(.5f - a, .5f - a), P(.5f + a, .5f + a)); }
+                    using (var pen = new Pen(K(RedC), s * 0.11f)) { g.DrawEllipse(pen, cr); g.DrawLine(pen, P(.5f - a, .5f - a), P(.5f + a, .5f + a)); }
                     break;
                 }
                 default:

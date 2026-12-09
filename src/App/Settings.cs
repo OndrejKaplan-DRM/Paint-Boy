@@ -25,13 +25,15 @@ namespace PaintBoy.App
             D("window.bounds", "", "poloha a velikost okna x,y,š,v"),
             D("window.max", true, "okno přes celou obrazovku"),
             D("ui.history", true, "panel historie vpravo"),
+            D("ui.gallery", true, "galerie tvarů vpravo nad historií"),
+            D("gallery.last", "", "naposledy zvolený tvar v každé rodině galerie"),
             D("tool", "arrow", "naposledy zvolený nástroj"),
             D("folder.open", "", "poslední složka otevírání"),
             D("folder.save", "", "poslední složka ukládání"),
             D("recent", "", "naposledy otevřené soubory, oddělené |"),
             D("color.1", "#E0201B", "barva 1 (levé tlačítko)"),
             D("color.2", "#FFFFFF", "barva 2 (pravé tlačítko, pozadí)"),
-            D("palette", "#000000,#7F7F7F,#C3C3C3,#FFFFFF,#E0201B,#880015,#FF7F27,#FFC90E,#22B14C,#0B6623,#00A2E8,#3F48CC,#1A237E,#A349A4,#FF4FA3,#8B5A2B", "pracovní paleta 16 barev"),
+            D("palette", "#FFFFFF,#D9D9D9,#F2A19F,#FFC9A4,#FFDF94,#FFF494,#D5EEA7,#A2DEB4,#94DBD6,#94D8F5,#A0C3EF,#AEB2EA,#D8B3D9,#FFB5D8,#CEBAA6,#BCC8D0,#A6A6A6,#7F7F7F,#E0201B,#FF7F27,#FFB300,#FFE600,#9BD62D,#22B14C,#00A99D,#00A2E8,#1E6FD9,#3F48CC,#A349A4,#FF4FA3,#8B5A2B,#5F7D8E,#404040,#000000,#7D120F,#8F4716,#8F6400,#8F8100,#577819,#13632B,#005F58,#005B82,#113E7A,#232872,#5B295C,#8F2C5B,#4E3218,#354650", "pracovní paleta 48 barev (3 řady: světlé, základní, tmavé; vlevo šedé)"),
             D("colors.custom", "", "vlastní barvy dialogu Barvy"),
             D("width.pencil", 1, "tloušťka tužky", 1, 8),
             D("width.pen", 3, "tloušťka pera", 1, 64),
@@ -47,22 +49,42 @@ namespace PaintBoy.App
             D("shape.shadow", false, "stín pod šipkami, tvary a bublinami"),
             D("arrow.head", 0, "0 plná, 1 otevřená, 2 oboustranná, 3 bloková", 0, 3),
             D("line.dash", 0, "0 plná, 1 čárkovaná, 2 tečkovaná", 0, 2),
+            D("curve.form", 1, "prohnutá čára: 1 oblouk, 2 esíčko", 1, 2),
+            D("curve.bend", 30, "prohnutí v % délky (záporné = na druhou stranu)", -150, 150),
+            D("wave.form", 3, "zvlněná čára: 3 vlnovka, 4 klikatice, 5 smyčky", 3, 5),
+            D("wave.amp", 6, "výška vln v px (záporná = opačná fáze)", -200, 200),
+            D("wave.len", 24, "délka vlny v px", 4, 400),
+            D("shape.kind", 5, "tvar z galerie: 0 trojúhelník … 5 hvězda … 10 kříž", 0, 10),
+            D("shape.sides", 5, "počet stran mnohoúhelníku nebo cípů hvězdy", 3, 16),
+            D("shape.adjust", 45, "zkosení, vrchol nebo vnitřní poloměr tvaru v %", -90, 100),
             D("text.font", "Segoe UI", "písmo textu a bublin"),
             D("text.size", 14, "velikost písma v bodech (při 96 DPI)", 6, 200),
             D("text.bold", false, "tučné"),
             D("text.italic", false, "kurzíva"),
             D("text.back", 0, "0 bez podkladu, 1 podklad barvou 2, 2 obrys barvou 2", 0, 2),
             D("bubble.kind", 0, "0 zaoblená, 1 ovál, 2 obdélník, 3 myšlenka", 0, 3),
+            D("title.style", 0, "nadpis: 0 plakát, 1 neon, 2 razítko, 3 komiks, 4 duha, 5 3D, 6 páska, 7 obrys", 0, 7),
+            D("title.font", "Impact", "písmo nadpisu"),
+            D("title.size", 32, "velikost nadpisu v bodech", 8, 300),
             D("bubble.wrap", 320, "zalomení textu bubliny v px (0 = nezalamovat)", 0, 4000),
             D("number.next", 1, "příští číslo kroku", 0, 9999),
             D("number.size", 28, "průměr čísla kroku v px", 12, 200),
             D("number.shape", 0, "0 kruh, 1 čtverec", 0, 1),
-            D("stamp.kind", 0, "značka: 0 fajfka, 1 křížek, 2 pozor, 3 otazník, 4 info, 5 hvězda", 0, 5),
+            D("stamp.kind", 2, "značka: 0 fajfka, 1 křížek, 2 pozor, 3 otazník v kroužku, 4 info, 5 hvězda, 6 vykřičník, 7 otazník, 8–10 v kroužku, 11 zákaz", 0, 11),
+            D("mark.badge", false, "přímé značky ✓ ✗ ! ? v barevném kroužku"),
             D("stamp.size", 36, "velikost značky v px", 12, 400),
             D("redact.mode", 0, "zakrytí: 0 černě, 1 okolní barvou, 2 pixelace, 3 rozmazání", 0, 3),
             D("redact.strength", 12, "velikost bloku pixelace / poloměr rozmazání", 2, 64),
             D("fill.tolerance", 10, "tolerance výplně v %", 0, 100),
+            D("fill.global", false, "výplň nahradí barvu v celém obrázku, ne jen souvislou plochu"),
+            D("eraser.only", false, "guma maže jen barvu 1"),
+            D("eraser.tol", 20, "tolerance gumy na jednu barvu v %", 0, 100),
             D("select.transparent", false, "výběr: barva 2 je průhledná"),
+            D("select.hole", 0, "díra po přesunu a smazání výběru: 0 barva okolí, 1 barva 2", 0, 1),
+            D("spot.dim", 55, "zvýraznění oblasti: ztmavení okolí v %", 10, 90),
+            D("spot.ellipse", false, "zvýraznění oblasti elipsou"),
+            D("symbols.recent", "", "naposledy vložené symboly"),
+            D("recovery.sec", 30, "průběžná záloha rozdělané práce po N sekundách (0 = vypnuto)", 0, 3600),
             D("highlighter.color", "#FFE600", "barva zvýrazňovače"),
             D("jpeg.quality", 90, "kvalita JPG", 10, 100),
             D("history.mb", 768, "paměť pro kroky historie v MB", 64, 8192),
@@ -171,12 +193,14 @@ namespace PaintBoy.App
 
         public static string ToHex(Color c) => c.A == 255 ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
 
+        public const int PaletteSize = 48;
+
         public static List<Color> Palette()
         {
             var list = Str("palette").Split(',').Select(x => ParseColor(x, Color.Empty)).Where(c => !c.IsEmpty).ToList();
             var def = defs["palette"].Default.Split(',').Select(x => ParseColor(x, Color.Black)).ToList();
-            while (list.Count < 16) list.Add(def[list.Count]);
-            return list.Take(16).ToList();
+            if (list.Count < PaletteSize) return def;      // starší paleta 16 barev → nová výchozí 48
+            return list.Take(PaletteSize).ToList();
         }
 
         public static void SetPalette(IEnumerable<Color> colors) => Set("palette", string.Join(",", colors.Select(ToHex)));

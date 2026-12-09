@@ -1,5 +1,5 @@
-// Paleta dole: barva 1 a 2, 16 pracovních barev (levé = 1, pravé = 2, dvojklik = změnit), mřížka 256 barev, vlastní barva.
-// Tamtéž výběr symbolů a jednoduché efekty nad pixely.
+// Paleta dole: barva 1 a 2, 48 pracovních barev ve 3 řadách (levé = 1, pravé = 2, dvojklik = změnit), mřížka 256 barev,
+// vlastní barva. Tamtéž jednoduché efekty nad pixely.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -17,14 +17,15 @@ namespace PaintBoy.UI
         List<Color> colors;
         static ColorDialog dialog;
         Rectangle swatch1, swatch2, swap, more, custom;
-        readonly Rectangle[] cells = new Rectangle[16];
+        readonly Rectangle[] cells = new Rectangle[Settings.PaletteSize];
+        const int PerRow = 16;
         readonly ToolTip tip = new ToolTip();
 
         public Palette(MainForm f)
         {
             F = f;
             Dock = DockStyle.Bottom;
-            Height = Ui.S(46);
+            Height = Ui.S(52);
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             BackColor = Theme.Chrome;
             Reload();
@@ -35,14 +36,19 @@ namespace PaintBoy.UI
 
         void Layout_()
         {
-            int pad = Ui.S(6), s = Ui.S(17), gap = Ui.S(2), y0 = Ui.S(5);
-            swatch1 = new Rectangle(pad + Ui.S(4), y0, Ui.S(24), Ui.S(24));
-            swatch2 = new Rectangle(swatch1.X + Ui.S(12), y0 + Ui.S(12), Ui.S(24), Ui.S(24));
-            swap = new Rectangle(swatch1.X + Ui.S(28), y0 - Ui.S(1), Ui.S(12), Ui.S(12));
+            int pad = Ui.S(6), s = Ui.S(14), gap = Ui.S(2), y0 = Ui.S(4);
+            swatch1 = new Rectangle(pad + Ui.S(4), y0 + Ui.S(2), Ui.S(26), Ui.S(26));
+            swatch2 = new Rectangle(swatch1.X + Ui.S(14), y0 + Ui.S(16), Ui.S(26), Ui.S(26));
+            swap = new Rectangle(swatch1.X + Ui.S(30), y0, Ui.S(12), Ui.S(12));
             int x0 = swatch2.Right + Ui.S(14);
-            for (int i = 0; i < 16; i++) cells[i] = new Rectangle(x0 + (i % 8) * (s + gap), y0 + (i / 8) * (s + gap), s, s);
-            more = new Rectangle(cells[7].Right + Ui.S(10), y0, Ui.S(72), s * 2 + gap);
-            custom = new Rectangle(more.Right + Ui.S(6), y0, Ui.S(72), s * 2 + gap);
+            for (int i = 0; i < cells.Length; i++)
+            {
+                int col = i % PerRow;
+                cells[i] = new Rectangle(x0 + col * (s + gap) + (col >= 2 ? Ui.S(5) : 0), y0 + (i / PerRow) * (s + gap), s, s);   // šedé sloupce zvlášť
+            }
+            int h3 = s * 3 + gap * 2;
+            more = new Rectangle(cells[PerRow - 1].Right + Ui.S(12), y0, Ui.S(72), h3);
+            custom = new Rectangle(more.Right + Ui.S(6), y0, Ui.S(72), h3);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -54,7 +60,7 @@ namespace PaintBoy.UI
             Color first = hl ? Settings.Col("highlighter.color") : F.C1;
             Swatch(g, swatch2, F.C2); Swatch(g, swatch1, first);
             g.TranslateTransform(swap.X, swap.Y); Glyphs.Draw(g, "swap", swap.Width, Theme.Ink2); g.ResetTransform();
-            for (int i = 0; i < 16; i++) Swatch(g, cells[i], colors[i]);
+            for (int i = 0; i < cells.Length; i++) Swatch(g, cells[i], colors[i]);
             Button(g, more, "256 barev…");
             Button(g, custom, "Vlastní…");
             using (var b = new SolidBrush(Theme.Ink2))
@@ -78,7 +84,7 @@ namespace PaintBoy.UI
         protected override void OnMouseDown(MouseEventArgs e)
         {
             int which = e.Button == MouseButtons.Right ? 2 : 1;
-            for (int i = 0; i < 16; i++) if (cells[i].Contains(e.Location)) { F.SetColor(colors[i], which); return; }
+            for (int i = 0; i < cells.Length; i++) if (cells[i].Contains(e.Location)) { F.SetColor(colors[i], which); return; }
             if (swap.Contains(e.Location) || (swatch1.Contains(e.Location) && e.Clicks > 1)) { F.SwapColors(); return; }
             if (swatch1.Contains(e.Location)) { PickCustom(1); return; }
             if (swatch2.Contains(e.Location)) { PickCustom(2); return; }
@@ -88,7 +94,7 @@ namespace PaintBoy.UI
 
         protected override void OnMouseDoubleClick(MouseEventArgs e)
         {
-            for (int i = 0; i < 16; i++)
+            for (int i = 0; i < cells.Length; i++)
                 if (cells[i].Contains(e.Location))
                 {
                     var c = Ask(colors[i]);
@@ -101,7 +107,7 @@ namespace PaintBoy.UI
         protected override void OnMouseMove(MouseEventArgs e)
         {
             string t = null;
-            for (int i = 0; i < 16; i++) if (cells[i].Contains(e.Location)) t = Settings.ToHex(colors[i]) + " · levé = barva 1, pravé = barva 2, dvojklik = změnit";
+            for (int i = 0; i < cells.Length; i++) if (cells[i].Contains(e.Location)) t = Settings.ToHex(colors[i]) + " · levé = barva 1, pravé = barva 2, dvojklik = změnit";
             if (swap.Contains(e.Location)) t = "Prohodit barvu 1 a 2";
             if (swatch1.Contains(e.Location)) t = "Barva 1 " + Settings.ToHex(F.C1) + " (klik = změnit)";
             if (swatch2.Contains(e.Location)) t = "Barva 2 " + Settings.ToHex(F.C2) + " (pozadí, výplň, guma)";
@@ -177,42 +183,6 @@ namespace PaintBoy.UI
         }
 
         protected override void Dispose(bool disposing) { if (disposing) tip.Dispose(); base.Dispose(disposing); }
-    }
-
-    /// <summary>Mřížka symbolů pro text a bubliny (šipky, fajfky, čísla v kroužku, měna, matematika…).</summary>
-    static class SymbolPicker
-    {
-        public const string Symbols = "→←↑↓↔↕⇒⇐➜➤✓✔✗✘★☆●○■□▲△▼▽◆◇♥⚠☎✉⌚⏎①②③④⑤⑥⑦⑧⑨⑩✱✚±×÷≈≠≤≥∞√∑°‰€$£¥©®™§¶•…–—«»„“";
-
-        public static ToolStripDropDown Make(Action<string> pick)
-        {
-            int n = 12, s = Ui.S(26);
-            var chars = new List<string>();
-            var e = System.Globalization.StringInfo.GetTextElementEnumerator(Symbols);
-            while (e.MoveNext()) chars.Add((string)e.Current);
-            var grid = new Control { Size = new Size(n * s + 1, (chars.Count + n - 1) / n * s + 1), Cursor = Cursors.Hand, BackColor = Color.White };
-            var f = new Font("Segoe UI Symbol", 12f);
-            grid.Paint += (o, ev) =>
-            {
-                using (var p = new Pen(Theme.Line))
-                    for (int i = 0; i < chars.Count; i++)
-                    {
-                        var r = new Rectangle(i % n * s, i / n * s, s, s);
-                        ev.Graphics.DrawRectangle(p, r);
-                        TextRenderer.DrawText(ev.Graphics, chars[i], f, r, Theme.Ink, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-                    }
-            };
-            var dd = new ToolStripDropDown { Padding = new Padding(2), Renderer = MainForm.Renderer };
-            dd.Items.Add(new ToolStripControlHost(grid) { AutoSize = false, Size = grid.Size, Margin = Padding.Empty });
-            grid.MouseDown += (o, ev) =>
-            {
-                int i = ev.Y / s * n + ev.X / s;
-                if (i < 0 || i >= chars.Count) return;
-                dd.Close();
-                pick(chars[i]);
-            };
-            return dd;
-        }
     }
 
     static class Effects

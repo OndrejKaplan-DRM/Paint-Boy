@@ -1,4 +1,4 @@
-// Nástroje upravitelných objektů: šipka, čára, obdélník, elipsa, mnohoúhelník, text, bublina, číslo, značka, zakrytí.
+// Nástroje upravitelných objektů: šipky a čáry (rovné, prohnuté, zvlněné), obdélník, elipsa, mnohoúhelník, text, bublina, číslo, značka, zakrytí.
 // Objekt je v obrázku hned po nakreslení (krok historie), ale dokud nezačneš jinde, jde upravit táhly.
 using System;
 using System.Drawing;
@@ -24,6 +24,8 @@ namespace PaintBoy.UI
         protected abstract Obj Create(PointF p, MouseButtons b);
         protected virtual void Shape(PointF from, PointF p, Keys mods) { }
         protected virtual void Created() { }
+        /// <summary>Po tažení táhlem: hodnotu (prohnutí, výšku vln, zkosení) si zapamatuje pro příští objekt.</summary>
+        protected virtual void Edited(int handle) { }
         protected virtual bool KeepEmpty => false;
         protected virtual bool BodyDown(MouseEventArgs e, PointF p) => false;
         protected virtual Cursor BodyCursor(PointF p) => Cursors.SizeAll;
@@ -72,6 +74,7 @@ namespace PaintBoy.UI
                 Created();
                 if (live != null && live.IsEmpty && !KeepEmpty) { Cancel(); return; }
             }
+            if (handle >= 0 && live != null) Edited(handle);
             handle = -1; moving = false;
             C.Invalidate(); H.RefreshCommands();
         }
@@ -149,19 +152,31 @@ namespace PaintBoy.UI
         public override void Deactivate() { Commit(); }
     }
 
+    /// <summary>Čára a šipka ve třech rodinách: rovná, prohnutá (oblouk, esíčko), zvlněná (vlnovka, klikatice, smyčky).</summary>
     sealed class LineTool : ObjTool
     {
-        readonly bool arrow;
-        public LineTool(IHost h, bool arrow) : base(h) { this.arrow = arrow; }
-        public override string Id => arrow ? "arrow" : "line";
-        public override string Name => arrow ? "Šipka" : "Čára";
-        public override Keys Key => arrow ? Keys.A : Keys.L;
-        public override string Hint => "Táhni od začátku ke " + (arrow ? "hrotu" : "konci") + " · Shift = po 15° · táhla upraví konce · Enter položí, Del smaže";
+        readonly bool arrow; readonly int family;      // 0 rovná, 1 prohnutá, 2 zvlněná
+        static readonly string[] arrowIds = { "arrow", "arrowcurve", "arrowwave" }, lineIds = { "line", "curve", "wave" };
+        static readonly string[] arrowNames = { "Šipka", "Prohnutá šipka", "Zvlněná šipka" }, lineNames = { "Čára", "Křivka", "Vlnovka" };
+        static readonly Keys[] arrowKeys = { Keys.A, Keys.Shift | Keys.A, Keys.W }, lineKeys = { Keys.L, Keys.Shift | Keys.L, Keys.Shift | Keys.W };
+
+        public LineTool(IHost h, bool arrow, int family = 0) : base(h) { this.arrow = arrow; this.family = family; }
+        public override string Id => (arrow ? arrowIds : lineIds)[family];
+        public override string Name => (arrow ? arrowNames : lineNames)[family];
+        public override Keys Key => (arrow ? arrowKeys : lineKeys)[family];
+        public bool IsArrow => arrow;
+        public int Family => family;
+        public override string Hint => family == 0
+            ? "Táhni od začátku ke " + (arrow ? "hrotu" : "konci") + " · Shift = po 15° · táhla upraví konce · Enter položí, Del smaže"
+            : family == 1 ? "Táhni od začátku ke konci · prostřední táhlo prohne oblouk · oblouk nebo esíčko a míra prohnutí v liště nahoře"
+            : "Táhni od začátku ke konci · táhlo nad vlnou mění výšku vln, prostřední prohne osu · tvar a délka vln v liště nahoře";
 
         protected override Obj Create(PointF p, MouseButtons b)
         {
             var o = new LineObj { A = p, B = p, Arrow = arrow, C1 = Col(b), C2 = Back(b) };
-            Apply(o); return o;
+            Apply(o);
+            if (family == 2) o.Bend = 0;
+            return o;
         }
 
         protected override void Apply(Obj o)
@@ -171,9 +186,20 @@ namespace PaintBoy.UI
             l.Head = Settings.Int("arrow.head");
             l.Dash = Settings.Int("line.dash");
             l.Shadow = Settings.Bool("shape.shadow");
+            l.Form = family == 0 ? 0 : family == 1 ? Settings.Int("curve.form") : Settings.Int("wave.form");
+            if (family == 1) l.Bend = Settings.Int("curve.bend") / 100f;
+            l.Amp = Settings.Int("wave.amp"); l.Wave = Settings.Int("wave.len");
         }
 
         protected override void Shape(PointF from, PointF p, Keys mods) => ((LineObj)live).B = Obj.Snap(from, p, mods);
+
+        protected override void Edited(int handle)
+        {
+            var l = (LineObj)live;
+            if (handle == 2 && family == 1) Settings.Set("curve.bend", (int)Math.Round(l.Bend * 100));
+            if (handle == 3) Settings.Set("wave.amp", (int)Math.Round(l.Amp));
+            if (handle >= 2) H.RefreshOptions();
+        }
     }
 
     sealed class BoxTool : ObjTool
@@ -217,7 +243,7 @@ namespace PaintBoy.UI
         public RedactTool(IHost h) : base(h) { }
         public override string Id => "redact";
         public override string Name => "Zakrytí";
-        public override Keys Key => Keys.X;
+        public override Keys Key => Keys.Z;
         public override string Hint => "Táhni přes citlivé místo · černě je bezpečné; pixelace a rozmazání se dají u textu prolomit · okolní barvou smaže text na jednobarevném podkladu";
 
         protected override Obj Create(PointF p, MouseButtons b) { var o = new RedactObj { R = new RectangleF(p, SizeF.Empty) }; Apply(o); return o; }
@@ -271,8 +297,23 @@ namespace PaintBoy.UI
         public StampTool(IHost h) : base(h) { }
         public override string Id => "stamp";
         public override string Name => "Značka";
-        public override Keys Key => Keys.Z;
-        public override string Hint => "Klikni = značka (fajfka, křížek, pozor, otazník, info, hvězda – vyber v liště nahoře) · táhnutím zvětšíš";
+        public override Keys Key => Keys.Shift | Keys.Z;
+        public override string Hint => "Klikni = značka (vyber v liště nahoře nebo v galerii vpravo: pozor, info, hvězda, zákaz…) · táhnutím zvětšíš";
+        static readonly System.Collections.Generic.Dictionary<string, Bitmap> icons = new System.Collections.Generic.Dictionary<string, Bitmap>();
+
+        /// <summary>Ikona ukazuje právě zvolenou značku.</summary>
+        public override Bitmap Image(int size)
+        {
+            int kind = Settings.Int("stamp.kind");
+            string k = kind + "|" + size;
+            if (!icons.TryGetValue(k, out var b))
+            {
+                b = new Bitmap(size, size);
+                new StampObj { R = new RectangleF(0.5f, 0.5f, size - 1, size - 1), Type = kind }.Paint(b);
+                icons[k] = b;
+            }
+            return b;
+        }
 
         protected override Obj Create(PointF p, MouseButtons b)
         {

@@ -208,7 +208,7 @@ namespace PaintBoy.UI
             var lines = new List<string> { "PAINT-BOY – rychlé kreslení a popisky do snímků obrazovky", "",
                 "Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy → Ctrl+V → šipka (A), bublina (B) → Ctrl+C nebo Ctrl+S.", "",
                 "NÁSTROJE (písmeno = klávesa)" };
-            foreach (var t in f.Tools) lines.Add($"  {Cmd.KeyName(t.Key),-6} {t.Name} – {t.Hint}");
+            foreach (var t in f.Tools) lines.Add($"  {(t.Key == Keys.None ? "" : Cmd.KeyName(t.Key)),-8} {t.Name} – {t.Hint}");
             lines.Add(""); lines.Add("PŘÍKAZY");
             foreach (var g in f.Commands.Values.GroupBy(c => c.Group))
             {
@@ -223,6 +223,12 @@ namespace PaintBoy.UI
                 "  Dvojklik na text, bublinu, šipku nebo tvar ho otevře k úpravě (když přes něj nic dalšího nekreslíš).",
                 "  Táhla vpravo a dole od obrázku mění velikost plátna (šrafované se odřízne).",
                 "  Historie (F8): klik na krok vrátí obrázek do toho stavu; když po návratu zpět nakreslíš něco nového, staré kroky jdou obnovit.",
+                "  Galerie vpravo (F9): klik na rodinu použije naposledy zvolený tvar, šipka ▾ ukáže všechny (prohnuté šipky, mnohoúhelníky, nadpisy…).",
+                "  Prohnutá a zvlněná čára: prostřední táhlo prohne oblouk, táhlo nad vlnou mění její výšku; tvar a délka vln v liště nahoře.",
+                "  Výběr a laso: díra po přesunu se vyplní barvou okolí (v liště jde přepnout na barvu 2).",
+                "  Mazání jedné barvy: guma v režimu „Jen barvu 1“, nebo výplň v režimu „Všude“ (nahradí barvu v celém obrázku).",
+                "  Tlačítko se šipkou ze rámečku na liště chyť a táhni do Outlooku, Teams nebo složky: přenese obrázek jako PNG.",
+                "  Rozdělaná práce se průběžně zálohuje; po pádu ji Paint-Boy při dalším spuštění nabídne.",
                 "", "Zakrytí: černé pole je bezpečné. Pixelace a rozmazání se u textu dají zpětně uhodnout (Depix).",
                 "", "Nastavení: " + Settings.FilePath + (Settings.Portable ? " (přenosně vedle programu)" : "") });
             using (var d = new Form { Text = "Paint-Boy – nápověda", Size = Ui.Sz(900, 640), StartPosition = FormStartPosition.CenterParent, Font = Ui.Font, ShowInTaskbar = false })

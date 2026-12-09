@@ -59,7 +59,10 @@ def build():
 def test(args):
     if run(["dotnet", "build", "tests/PaintBoy.Tests.csproj", "-c", "Release", "-nologo", "-v", "q"]) != 0:
         sys.exit("sestavení testů selhalo")
-    rc = run(exe(os.path.join(ROOT, "tests", "bin", "Release", "net48", "PaintBoy.Tests.exe"), args))
+    cmd = exe(os.path.join(ROOT, "tests", "bin", "Release", "net48", "PaintBoy.Tests.exe"), args)
+    if not WIN and not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
+        cmd = ["xvfb-run", "-a"] + cmd      # táhla objektů vytvářejí kurzory a ty v Mono potřebují displej
+    rc = run(cmd)
     rc |= run([sys.executable, os.path.join(ROOT, "tests", "test_build.py")])
     sys.exit(rc)
 

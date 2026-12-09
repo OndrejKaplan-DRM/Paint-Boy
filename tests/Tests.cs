@@ -7,6 +7,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Windows.Forms;
 using PaintBoy.App;
 using PaintBoy.Core;
 using PaintBoy.Model;
@@ -227,6 +228,22 @@ namespace PaintBoy.Tests
                 new BubbleObj { Pos = new PointF(60, 60), Tail = new PointF(180, 10), Text = "Myšlenka", Style = 3, Width = 2 },
                 new PolyObj { Pts = { new PointF(30, 30), new PointF(160, 50), new PointF(100, 170) }, Closed = true, Width = 7, Fill = 2 },
             };
+            // 0.2: čáry s tvarem, tvary z galerie, nadpisy, nové značky
+            for (int form = 1; form <= 5; form++)
+                for (int head = 0; head <= 3; head++)
+                {
+                    objs.Add(new LineObj { A = new PointF(25, 150), B = new PointF(175, 60), Arrow = true, Head = head, Width = 5, Form = form, Bend = form == 2 ? 0.25f : 0.35f, Amp = 9, Wave = 22, Shadow = head == 0 });
+                    objs.Add(new LineObj { A = new PointF(30, 40), B = new PointF(170, 160), Arrow = head < 2, Head = head, Width = 3, Form = form, Bend = -0.4f, Amp = -12, Wave = 30, Dash = head % 3 });
+                }
+            for (int type = 0; type < ShapeObj.Names.Length; type++)
+            {
+                objs.Add(new ShapeObj { R = new RectangleF(35, 30, 130, 120), Type = type, Sides = 7, Adjust = ShapeObj.DefaultAdjust(type), Width = 8, Fill = type % 3, Shadow = type % 2 == 0 });
+                objs.Add(new ShapeObj { R = new RectangleF(60, 70, 90, 50), Type = type, Sides = 3, Adjust = type == 1 ? -0.6f : 0.9f, Width = 4, Dash = 1 });
+            }
+            for (int st = 0; st < TitleObj.Styles.Length; st++)
+                objs.Add(new TitleObj { Pos = new PointF(55, 75), Text = "Nadpis\nŽluť", Style = st, SizePt = 18, FontName = TitleObj.StyleFonts[st], Bold = true });
+            for (int type = 6; type < StampObj.Names.Length; type++)
+                objs.Add(new StampObj { R = new RectangleF(50, 50, 70, 70), Type = type, Shadow = type % 2 == 1 });
             foreach (var o in objs)
                 using (var b = Raster.New(200, 200, Color.White))
                 {
@@ -237,6 +254,151 @@ namespace PaintBoy.Tests
                     Need(!changed.IsEmpty, o.Kind + " nic nenakreslil");
                     Need(bounds.Contains(changed), $"{o.Kind}: kreslí {changed}, ale hranice jsou {bounds}");
                 }
+        }
+
+        public static void TestLineFormsEndAtHandles()
+        {
+            for (int form = 0; form <= 5; form++)
+            {
+                var l = new LineObj { A = new PointF(10, 100), B = new PointF(190, 100), Width = 4, Form = form, Bend = form <= 2 ? 0.3f : 0, Amp = 10, Wave = 20 };
+                var hs = l.Handles();
+                Need(hs.Any(h => h.Id == 0 && h.P == l.A) && hs.Any(h => h.Id == 1 && h.P == l.B), "táhla konců čáry " + form);
+                var e = l.Extent();
+                if (form == 1) Need(e.Top < 100 - 0.3f * 180 + 2 && e.Bottom <= 100.5f, $"oblouk míří doleva (nahoru) o 30 % délky: {e}");
+                if (form == 2) Need(e.Top < 100 - 0.3f * 180 + 3 && e.Bottom > 100 + 0.3f * 180 - 3, $"esíčko má dva laloky: {e}");
+                if (form >= 3) Need(e.Height >= 18 && e.Height <= 22.5f, $"vlna výšky 2×10 px: {e}");
+                if (form < 5) Need(e.Left >= 10 - 0.01f && e.Right <= 190.01f, $"tvar {form} nepřesahuje konce: {e}");
+            }
+            // táhlo prohnutí a výšky vln mění hodnotu a zůstane pod myší
+            var c = new LineObj { A = new PointF(0, 0), B = new PointF(200, 0), Form = 1 };
+            c.Drag(2, new PointF(100, -50), Keys.None);
+            Need(Math.Abs(c.Bend - 0.25f) < 0.001f, "táhlo prohnutí: " + c.Bend);
+            var bh = c.Handles().First(h => h.Id == 2).P;
+            Need(Math.Abs(bh.X - 100) < 0.01f && Math.Abs(bh.Y + 50) < 0.01f, "táhlo prohnutí pod myší: " + bh);
+            var w = new LineObj { A = new PointF(0, 0), B = new PointF(200, 0), Form = 3, Amp = 5, Wave = 20 };
+            w.Drag(3, new PointF(103, -14), Keys.None);
+            Need(Math.Abs(w.Amp - 14) < 0.01f, "táhlo výšky vln: " + w.Amp);
+            // zvlněná šipka: hlava míří po ose, ne po vlně
+            var a = new LineObj { A = new PointF(0, 100), B = new PointF(200, 100), Arrow = true, Form = 3, Amp = 12, Wave = 24, Width = 4 };
+            using (var b = Raster.New(220, 200, Color.White))
+            {
+                a.C1 = Color.Black; a.Paint(b);
+                Need(Raster.Pixel(b, 196, 100).R < 80 && Raster.Pixel(b, 186, 105).R < 80 && Raster.Pixel(b, 186, 95).R < 80, "hlava zvlněné šipky leží souměrně na ose");
+            }
+        }
+
+        public static void TestShapeAdjustHandles()
+        {
+            var t = new ShapeObj { R = new RectangleF(0, 0, 100, 80), Type = 0, Adjust = 0.5f };
+            t.Drag(20, new PointF(0, 0), Keys.None);
+            Need(t.Adjust == 0, "pravoúhlý trojúhelník táhlem");
+            var par = new ShapeObj { R = new RectangleF(0, 0, 100, 80), Type = 1, Adjust = 0.25f };
+            var h = par.Handles().First(x => x.Id == 20).P;
+            Need(Math.Abs(h.X - 62.5f) < 0.01f && h.Y == 0, "táhlo zkosení uprostřed horní hrany: " + h);
+            par.Drag(20, new PointF(30, 0), Keys.None);
+            Need(Math.Abs(par.Adjust + 0.4f) < 0.001f, "zkosení na druhou stranu: " + par.Adjust);
+            var star = new ShapeObj { R = new RectangleF(0, 0, 100, 100), Type = 5, Sides = 5, Adjust = 0.45f };
+            var sh = star.Handles().First(x => x.Id == 20).P;
+            star.Drag(20, sh, Keys.None);
+            Need(Math.Abs(star.Adjust - 0.45f) < 0.02f, "táhlo hvězdy na místě nemění poměr: " + star.Adjust);
+            Need(ShapeObj.PolyName(6) == "Šestiúhelník" && new ShapeObj { Type = 5, Sides = 4 }.Kind == "Hvězda (4 cípy)", "názvy tvarů");
+            using (var path = new ShapeObj { R = new RectangleF(10, 10, 80, 60), Type = 8 }.Path())
+            {
+                var b = path.GetBounds();
+                Need(Math.Abs(b.X - 10) < 0.6f && Math.Abs(b.Right - 90) < 0.6f && Math.Abs(b.Y - 10) < 0.6f && Math.Abs(b.Bottom - 70) < 0.6f, "mrak vyplní rámeček: " + b);
+            }
+        }
+
+        public static void TestStampBadgeToggle()
+        {
+            Need(StampObj.Badge(0, true) == 8 && StampObj.Badge(8, false) == 0 && StampObj.Badge(7, true) == 3 && StampObj.Badge(3, false) == 7, "fajfka a otazník ↔ v kroužku");
+            Need(StampObj.Badge(5, true) == 5 && StampObj.Badge(2, false) == 2, "značky bez dvojice zůstanou");
+        }
+
+        public static void TestSpotlightDimsOutside()
+        {
+            using (var b = Raster.New(100, 80, Color.White))
+            {
+                new SpotlightObj { R = new RectangleF(20, 20, 40, 30), Dim = 50 }.Paint(b);
+                Need(Raster.Pixel(b, 40, 35).R == 255, "uvnitř beze změny");
+                int v = Raster.Pixel(b, 5, 5).R;
+                Need(v > 110 && v < 145, "okolí ztmavené na polovinu: " + v);
+            }
+        }
+
+        public static void TestPaletteMigration()
+        {
+            Settings.Reset();
+            var def = Settings.Palette();
+            Need(def.Count == 48 && def.Count(c => c.ToArgb() == Color.FromArgb(224, 32, 27).ToArgb()) == 1, "výchozí paleta 48 barev s červenou #E0201B");
+            Need(def.Take(2).Concat(def.Skip(16).Take(2)).Concat(def.Skip(32).Take(2)).All(c => c.R == c.G && c.G == c.B), "dva sloupce šedé vlevo");
+            Settings.Set("palette", "#000000,#7F7F7F,#C3C3C3,#FFFFFF,#E0201B,#880015,#FF7F27,#FFC90E,#22B14C,#0B6623,#00A2E8,#3F48CC,#1A237E,#A349A4,#FF4FA3,#8B5A2B");
+            Need(Settings.Palette().SequenceEqual(def), "stará paleta 16 barev → nová výchozí");
+            var mine = Enumerable.Range(0, 48).Select(i => Color.FromArgb(255, i * 5, 0, 0)).ToList();
+            Settings.SetPalette(mine);
+            Need(Settings.Palette().Select(c => c.ToArgb()).SequenceEqual(mine.Select(c => c.ToArgb())), "vlastní paleta 48 barev zůstane");
+            Settings.Reset();
+        }
+
+        public static void TestSymbolsWellFormed()
+        {
+            Settings.Reset();
+            Need(PaintBoy.UI.Symbols.Groups.Length == 8 && PaintBoy.UI.Symbols.Groups.All(g => g.Items.Length >= 20), "8 záložek po aspoň 20 symbolech");
+            foreach (var (name, items) in PaintBoy.UI.Symbols.Groups)
+            {
+                var dup = items.GroupBy(x => x).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+                Need(dup.Count == 0 && items.All(x => x.Trim().Length > 0), name + ": duplicity " + string.Join(" ", dup));
+            }
+            foreach (var x in new[] { "α", "SpO₂", "℞", "α" }) PaintBoy.UI.Symbols.Remember(x);
+            Need(PaintBoy.UI.Symbols.Recent().SequenceEqual(new[] { "α", "℞", "SpO₂" }), "naposledy použité: " + string.Join(" ", PaintBoy.UI.Symbols.Recent()));
+            Settings.Reset();
+        }
+
+        public static void TestPrintFitsPage()
+        {
+            var margins = new RectangleF(50, 50, 650, 900);
+            var big = PaintBoy.UI.MainForm.PageRect(new Size(1920, 1080), 96, margins);
+            Need(Math.Abs(big.Width - 650) < 0.5f && Math.Abs(big.Height - 365.6f) < 0.5f && big.Y == 50, "velký snímek se zmenší na šířku stránky: " + big);
+            var small = PaintBoy.UI.MainForm.PageRect(new Size(300, 200), 96, margins);
+            Need(Math.Abs(small.Width - 312.5f) < 0.5f && Math.Abs(small.X - (50 + (650 - 312.5f) / 2)) < 0.5f, "malý obrázek ve skutečné velikosti, uprostřed: " + small);
+        }
+
+        public static void TestRecoveryFindsOrphans()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "pb-obnova-" + Guid.NewGuid().ToString("N"));
+            Recovery.Init(dir);
+            using (var b = Raster.New(20, 10, Color.Red)) Need(Recovery.Write(b, @"C:\x\a.png", "a.png"), "zápis zálohy");
+            Need(Recovery.Orphans().Count == 0, "vlastní záloha není sirotek");
+            File.Copy(Path.Combine(dir, Recovery.Id + ".png"), Path.Combine(dir, "20000101-000000-7.png"));
+            File.WriteAllText(Path.Combine(dir, "20000101-000000-7.txt"), "original=C:\\data\\b.png\ntitle=b.png\n");
+            var o = Recovery.Orphans();
+            Need(o.Count == 1 && o[0].Original == @"C:\data\b.png" && o[0].Title == "b.png", "sirotek nalezen s cestou: " + string.Join(";", o.Select(x => x.Original)));
+            Recovery.Remove(o[0]);
+            Recovery.Shutdown();
+            Need(!Directory.Exists(dir), "čistý konec smaže zálohu i prázdnou složku");
+        }
+
+        public static void TestColorReplaceAndLassoMask()
+        {
+            using (var b = Raster.New(60, 40, Color.White))
+            {
+                Raster.Fill(b, new Rectangle(5, 5, 10, 10), Color.Red);
+                Raster.Fill(b, new Rectangle(40, 20, 10, 10), Color.FromArgb(250, 5, 5));
+                Raster.Fill(b, new Rectangle(20, 5, 10, 10), Color.Blue);
+                var m = Raster.ColorMask(b, Color.Red, 5, out var bbox);
+                Need(m != null && bbox == Rectangle.FromLTRB(5, 5, 50, 30) && m.Count(x => x != 0) == 200, "maska barvy najde obě červené plochy: " + bbox);
+                Raster.ReplaceInStroke(b, new PointF(0, 10), new PointF(59, 10), 4, Color.Red, Color.White, 5, out _);
+                Need(Raster.Pixel(b, 10, 10).ToArgb() == Color.White.ToArgb() && Raster.Pixel(b, 25, 10).ToArgb() == Color.Blue.ToArgb() && Raster.Pixel(b, 10, 6).ToArgb() == Color.Red.ToArgb(),
+                    "guma na jednu barvu maže jen červenou v tahu");
+            }
+            var mask = Raster.PolygonMask(new Size(20, 20), new[] { new PointF(10, 0), new PointF(20, 20), new PointF(0, 20) });
+            Need(mask[19 * 20 + 10] == 1 && mask[0] == 0 && mask[2 * 20 + 19] == 0, "maska trojúhelníku");
+            using (var b = Raster.New(40, 40, Color.Gray))
+            {
+                Raster.FillMask(b, new Rectangle(10, 10, 20, 20), mask, Color.Yellow);
+                Need(Raster.Pixel(b, 20, 28).ToArgb() == Color.Yellow.ToArgb() && Raster.Pixel(b, 11, 11).ToArgb() == Color.Gray.ToArgb(), "výplň jen uvnitř lasa");
+                Need(Raster.MaskBorderColor(b, new Rectangle(10, 10, 20, 20), mask).ToArgb() == Color.Gray.ToArgb(), "barva okolí lasa");
+            }
         }
 
         public static void TestTextWrapAndCaret()
@@ -305,7 +467,10 @@ namespace PaintBoy.Tests
             Settings.Set("width.pen", 9999);
             Need(Settings.Int("width.pen") == 64, "mez tloušťky");
             Settings.Set("width.pen", 3);
-            Need(Settings.Palette().Count == 16, "paleta 16 barev");
+            Need(Settings.Palette().Count == Settings.PaletteSize, "paleta 48 barev");
+            foreach (var d in Settings.Schema)
+                if (d.Min != double.MinValue && double.TryParse(d.Default, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v))
+                    Need(v >= d.Min && v <= d.Max, $"výchozí {d.Key} = {d.Default} leží mimo meze {d.Min}–{d.Max}");
             Settings.AddRecent(@"C:\a.png"); Settings.AddRecent(@"C:\b.png"); Settings.AddRecent(@"C:\A.PNG");
             Need(Settings.Recent().Count == 2 && Settings.Recent()[0] == @"C:\A.PNG", "seznam posledních bez duplicit");
             Settings.Save(); Settings.Load(Settings.FilePath);

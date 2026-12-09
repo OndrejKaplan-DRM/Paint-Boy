@@ -50,3 +50,41 @@
 | „přepisy, primitivní retuž“ | zakrytí obdélníkem: barvou, okolní barvou (smaže text na jednobarevném podkladu, pak napíšeš nový), pixelací nebo rozmazáním |
 | „sofistikované funkce více uložené“ | v nabídkách (ořez okrajů, otočení o úhel, DPI, větev historie, kvalita JPG), ne na lištách |
 | „ve stylu řady Boy“ | barvy a čárové ikony jako PDF-boy (moderní vzhled), kompaktní text kvůli T460 |
+
+## 2026-12-09 16:27 – druhé zadání (po vyzkoušení 0.1.0)
+
+> Kristíno, je to pěkné. Přesně takhle jsem si to představoval - chválím undo/redo panel vpravo.
+>
+> Panel vlevo by unesl dokonce více ikon - přidej složitější tvary (prohnuté šipky, zvlněné, odšrtávací fajfky jako že "tohle je ok", červené X nebo !, případně "?" , jako toto je špatné, co je toto?, na toto upozorňuji...
+>
+> Panel vpravo může mít 2 sloupce ikon - pod některými můžeš nabízet celou množinu příbuzných funkcí (libovolné mnohoúhelníky, různějak zkosené), můžeš přidat i experimentální panel výrazného stylizovaného nadpisového písma... Čáry, křivky, vlnovky, u kterých můžu ladit šířku, barvu i míru skroucení.
+>
+> Mazání konkrétní barvy.
+>
+> Vložení speciálního symbolu (zejména pro oblast vědy, lékařství, fyziky a matematiky)
+>
+> Dolní panel barev mlže být větší: povoluji 48 barev - obsáhni všechny základní, plus pokryj základní odstíny, měj tam několik odstínů šedé...
+>
+> Rychlé volby:
+> 1. Vyzkoušíš 0.1.0 na T460? --> (a) je to v pohodě, rychlé, stabilní
+> 2. Další funkce --> (a) + (b) + (c) + (d)
+> 3. Díra po přesunutém výběru --> (b)
+> 4. Výchozí barva 1 --> (a)
+> 5. Zvýrazňovač --> (a)
+>
+> Díky za tvou samostatnost
+
+Volby z 0.1.0 znamenají: 2a přetažení obrázku z okna ven (Outlook, Teams), 2b tisk, 2c laso a křivka jako ve starém Malování, 2d obnova po pádu; 3b díra po přesunutém výběru se vyplní okolní barvou; 4a barva 1 zůstává červená; 5a zvýrazňovač si nechává šikmý plochý hrot.
+
+### Jak druhé zadání čtu (výklad Kristíny pro 0.2)
+
+| Bod | Výklad |
+|---|---|
+| „panel vlevo unese více ikon“ | levý sloupec nástrojů má 2 sloupce (jako sada nástrojů starého Malování); přibyly prohnutá a zvlněná šipka, křivka, vlnovka, laso a přímé značky ✓, ✗, !, ? |
+| „panel vpravo 2 sloupce ikon, pod některými množina příbuzných“ | nad historií je galerie tvarů ve 2 sloupcích; každé tlačítko je rodina (šipky, čáry, mnohoúhelníky, hvězdy, značky, bubliny, nadpisy, rámečky) a rozbalí nabídku variant |
+| „libovolné mnohoúhelníky, různě zkosené“ | pravidelný n-úhelník (3–12 stran), kosodélník, lichoběžník, kosočtverec, trojúhelníky; zkosení a počet stran jdou ladit táhlem i na liště |
+| „experimentální panel nadpisového písma“ | rodina Nadpisy: text s výrazným stylem (plakát, neon, razítko, komiks, duha, 3D, páska); upravuje se jako text |
+| „čáry, křivky, vlnovky s laděním šířky, barvy a skroucení“ | čára má tvar rovná / oblouk / vlnovka / klikatice; šířka a barva jako dosud, míra prohnutí a vlnění táhlem i posuvníkem |
+| „mazání konkrétní barvy“ | guma v režimu „jen barva 1“ (maže jen pixely barvy 1 do tolerance) a kyblík v režimu „všude“ (nahradí barvu v celém obrázku) |
+| „speciální symbol“ | výběr symbolů se záložkami: řecká písmena, matematika, fyzika a jednotky, chemie, lékařství, šipky, indexy, značky; naposledy použité nahoře |
+| „48 barev“ | paleta dole má 3 řady po 16: odstíny šedé, základní barvy, světlé a tmavé odstíny |

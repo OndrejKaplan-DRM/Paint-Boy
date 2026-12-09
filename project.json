@@ -46,7 +46,7 @@
     ],
     "changelog": "CHANGELOG.md"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Přenosné kreslítko pro Windows ve stylu starého Malování, upravené pro snímky obrazovky: šipky, bubliny, rámečky, čísla kroků, zakrytí (C# WinForms, .NET Framework 4.8)."
 }

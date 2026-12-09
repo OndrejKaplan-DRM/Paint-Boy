@@ -1,4 +1,4 @@
-// Vstupní bod: volby příkazové řádky, nastavení, okno, zachycení pádu (obraz se uloží do bezpečí).
+// Vstupní bod: volby příkazové řádky, nastavení, okno, zachycení pádu (obraz se uloží do složky obnovy).
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -76,23 +76,18 @@ namespace PaintBoy
             return Environment.ExitCode;
         }
 
-        /// <summary>Nečekaná chyba: obraz uloží vedle nastavení, aby se práce neztratila, a řekne kam.</summary>
+        /// <summary>Nečekaná chyba: obraz uloží do složky obnovy (příští start ho nabídne) a řekne kam.</summary>
         static void Crash(Exception ex)
         {
             string saved = null;
             try
             {
                 var bmp = form?.CurrentBitmap;
-                if (bmp != null)
-                {
-                    string dir = Path.GetDirectoryName(App.Settings.FilePath) ?? Path.GetTempPath();
-                    saved = Path.Combine(dir, "obnova-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png");
-                    bmp.Save(saved, System.Drawing.Imaging.ImageFormat.Png);
-                }
+                if (bmp != null && App.Recovery.Write(bmp, form.Doc?.Path, form.Doc?.Title)) saved = App.Recovery.Dir;
             }
             catch { saved = null; }
             string msg = "Paint-Boy narazil na chybu:\n\n" + ex?.Message +
-                         (saved != null ? "\n\nObrázek je uložený v:\n" + saved : "") + "\n\n" + ex?.StackTrace;
+                         (saved != null ? "\n\nRozdělaný obrázek je uložený ve složce obnovy a Paint-Boy ti ho při příštím spuštění nabídne:\n" + saved : "") + "\n\n" + ex?.StackTrace;
             try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "PaintBoy-chyby.log"), DateTime.Now + "\n" + ex + "\n\n"); } catch { }
             if (Opt?.SelfTestDir != null || Opt?.ProbeFile != null)
             {

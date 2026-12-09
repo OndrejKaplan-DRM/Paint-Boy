@@ -134,6 +134,9 @@ namespace PaintBoy
             Use("fill"); var fillAt = new PointF(905, 560); Click(fillAt);
             Need("výplň obarví plochu", Raster.Pixel(D.Bmp, 905, 560).ToArgb() == F.C1.ToArgb());
 
+            // 0.2: prohnutá a zvlněná šipka, klikatice, tvary z galerie, nadpis, přímé značky
+            Steps02Draw();
+
             // výběr: přesun, otočení, kopie do schránky a zpět
             Use("select");
             Drag(new PointF(600, 60), new PointF(730, 130));
@@ -216,8 +219,225 @@ namespace PaintBoy
                     Need("soubor " + ext + " uložit a načíst" + (ext == ".jpg" || ext == ".gif" ? " (rozměr)" : " (bez ztráty)"), same, new FileInfo(p).Length / 1024 + " kB");
                 }
             }
+            Steps02Checks();
             times["selftest_ms"] = sw.Elapsed.TotalMilliseconds;
             Use("arrow");
+        }
+
+        static void Path_(params PointF[] pts)
+        {
+            var t = F.CurrentTool;
+            t.Down(Ev(pts[0]), pts[0]);
+            for (int i = 1; i < pts.Length; i++)
+                for (int k = 1; k <= 6; k++)
+                {
+                    var p = new PointF(pts[i - 1].X + (pts[i].X - pts[i - 1].X) * k / 6, pts[i - 1].Y + (pts[i].Y - pts[i - 1].Y) * k / 6);
+                    t.Move(Ev(p), p);
+                }
+            t.Up(Ev(pts[pts.Length - 1]), pts[pts.Length - 1]);
+        }
+
+        static void DragHandle(int id, float dx, float dy)
+        {
+            var o = (F.CurrentTool as ObjTool)?.Live;
+            if (o == null) return;
+            var h = o.Handles().First(x => x.Id == id).P;
+            var to = new PointF(h.X + dx, h.Y + dy);
+            var t = F.CurrentTool;
+            t.Down(Ev(h), h); t.Move(Ev(to), to); t.Up(Ev(to), to);
+        }
+
+        static Gallery.Family Fam(string name) => F.Gallery.Families.First(f => f.Name == name);
+
+        static void Steps02Draw()
+        {
+            Use("arrowcurve"); Drag(new PointF(780, 470), new PointF(930, 400));
+            var curved = (F.CurrentTool as ObjTool).Live as Model.LineObj;
+            Need("prohnutá šipka je oblouk podle nastavení", curved != null && curved.Form == 1 && Math.Abs(curved.Bend - Settings.Int("curve.bend") / 100f) < 0.001f,
+                curved == null ? "nic" : curved.Form + " / " + curved.Bend);
+            DragHandle(2, 0, -25);
+            Need("táhlo prohnutí ohne šipku a hodnotu si zapamatuje", curved != null && curved.Bend > 0.31f && Settings.Int("curve.bend") == (int)Math.Round(curved.Bend * 100),
+                curved?.Bend + " / " + Settings.Int("curve.bend"));
+            F.CurrentTool.Commit();
+            Settings.Set("wave.form", 3); Use("arrowwave"); Drag(new PointF(780, 300), new PointF(945, 300)); F.CurrentTool.Commit();
+            Settings.Set("wave.form", 4); Use("wave"); Drag(new PointF(40, 588), new PointF(420, 588)); F.CurrentTool.Commit(); Settings.Set("wave.form", 3);
+            var labels = D.History.Steps.Skip(D.History.Steps.Count - 3).Select(x => x.Label).ToArray();
+            Need("prohnutá, zvlněná šipka a klikatice jsou kroky s vlastním názvem", labels.SequenceEqual(new[] { "Prohnutá šipka", "Zvlněná šipka", "Klikatice" }), string.Join(", ", labels));
+
+            F.Gallery.Use(Fam("Hvězdy"), 0);
+            Need("galerie: hvězda zvolí nástroj Tvar", F.CurrentTool.Id == "shape" && Settings.Int("shape.kind") == 5, F.CurrentTool.Id);
+            Drag(new PointF(790, 45), new PointF(850, 100)); F.CurrentTool.Commit();
+            var fam = Fam("Tvary");
+            F.Gallery.Use(fam, Array.FindIndex(fam.Items, v => v.Name == "Kosodélník"));
+            Drag(new PointF(870, 45), new PointF(950, 100));
+            int adj0 = Settings.Int("shape.adjust");
+            DragHandle(20, -20, 0);
+            Need("ruční táhlo zkosí kosodélník a volba si to pamatuje", Settings.Int("shape.adjust") < adj0, adj0 + " → " + Settings.Int("shape.adjust"));
+            F.CurrentTool.Commit();
+
+            F.Gallery.Use(Fam("Nadpisy"), 2);
+            Click(new PointF(430, 128)); Type("HOTOVO"); F.CurrentTool.Commit();
+            Need("nadpis razítkem je krok „Nadpis …“", D.History.Steps.Last().Label == "Nadpis „HOTOVO“", D.History.Steps.Last().Label);
+
+            Settings.Set("mark.badge", false);
+            Use("ok"); Click(new PointF(800, 540)); F.CurrentTool.Commit();
+            Use("wrong"); Click(new PointF(800, 250)); F.CurrentTool.Commit();
+            Use("warn"); Click(new PointF(930, 250)); F.CurrentTool.Commit();
+            Settings.Set("mark.badge", true);
+            Use("question"); Click(new PointF(930, 345)); F.CurrentTool.Commit();
+            Settings.Set("mark.badge", false);
+            var badge = Raster.Pixel(D.Bmp, 917, 345);
+            Need("přímé značky ✓ ✗ ! ? (otazník v modrém kroužku)", badge.B > 180 && badge.R < 80 && Same(Raster.Pixel(D.Bmp, 930, 336), Color.White), badge.ToString());
+
+            // rozbalená galerie a výběr symbolů na snímku okna
+            var m = F.Gallery.Open(0); Pump();
+            ShotWindow("okno-galerie.png", false);
+            m.Close(); Pump();
+            F.Commands["symbol"].Run(); Pump();
+            ShotWindow("okno-symboly.png", false);
+            F.LastDropDown?.Close(); Pump();
+        }
+
+        static bool Same(Color a, Color b) => a.ToArgb() == b.ToArgb();
+
+        static bool Key(Keys k)
+        {
+            var m = Message.Create(F.Canvas.Handle, 0x100, (IntPtr)(int)(k & Keys.KeyCode), IntPtr.Zero);
+            var mi = typeof(MainForm).GetMethod("ProcessCmdKey", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var args = new object[] { m, k };
+            return (bool)mi.Invoke(F, args);
+        }
+
+        static void Steps02Checks()
+        {
+            // klávesy nových nástrojů
+            var keys = new (Keys k, string id)[]
+            {
+                (Keys.Shift | Keys.A, "arrowcurve"), (Keys.W, "arrowwave"), (Keys.Shift | Keys.W, "wave"), (Keys.Shift | Keys.L, "curve"), (Keys.V, "ok"), (Keys.X, "wrong"),
+                (Keys.U, "warn"), (Keys.Q, "question"), (Keys.Shift | Keys.S, "lasso"), (Keys.Z, "redact"), (Keys.Shift | Keys.T, "title"), (Keys.Shift | Keys.R, "shape"),
+            };
+            var wrong = keys.Where(x => { Key(x.k); return F.CurrentTool.Id != x.id; }).Select(x => Cmd.KeyName(x.k) + "→" + F.CurrentTool.Id).ToList();
+            Need("klávesy nových nástrojů (Shift+A, W, Shift+W, V, X, U, Q, Shift+S, Z…)", wrong.Count == 0, string.Join(", ", wrong));
+            Need("nástroje vlevo ve 2 sloupcích", F.ToolBox.Columns == 2, F.ToolBox.Columns + " sloupce, výška " + F.ToolBox.Height);
+
+            var red = Color.FromArgb(224, 32, 27); var blue = Color.FromArgb(30, 60, 200); var green = Color.FromArgb(34, 177, 76);
+            // guma jen na barvu 1
+            F.NewBlank(200, 120, Color.White);
+            using (var g = Graphics.FromImage(D.Bmp)) { using (var b = new SolidBrush(red)) g.FillRectangle(b, 20, 20, 80, 80); using (var b = new SolidBrush(blue)) g.FillRectangle(b, 100, 20, 80, 80); }
+            F.SetColor(red, 1); F.SetColor(Color.White, 2);
+            Settings.Set("eraser.only", true); Settings.Set("width.eraser", 20);
+            Use("eraser"); Drag(new PointF(10, 60), new PointF(190, 60));
+            Settings.Set("eraser.only", false);
+            Need("guma jen na barvu 1: červená zmizí, modrá zůstane", Same(Raster.Pixel(D.Bmp, 60, 60), Color.White) && Same(Raster.Pixel(D.Bmp, 140, 60), blue) && Same(Raster.Pixel(D.Bmp, 60, 30), red),
+                Raster.Pixel(D.Bmp, 60, 60) + " " + Raster.Pixel(D.Bmp, 140, 60));
+            // výplň všude: nahradí barvu i v oddělených plochách
+            using (var g = Graphics.FromImage(D.Bmp)) using (var b = new SolidBrush(blue)) g.FillRectangle(b, 5, 105, 10, 10);
+            Settings.Set("fill.global", true); F.SetColor(green, 1);
+            Use("fill"); Click(new PointF(140, 40));
+            Settings.Set("fill.global", false);
+            Need("výplň všude nahradí barvu v celém obrázku", Same(Raster.Pixel(D.Bmp, 140, 90), green) && Same(Raster.Pixel(D.Bmp, 8, 108), green) && Same(Raster.Pixel(D.Bmp, 60, 30), red));
+
+            // laso: přesun tvaru, díra barvou okolí, rohy mimo laso zůstanou
+            var bg = Color.FromArgb(200, 210, 220);
+            F.NewBlank(300, 200, bg);
+            using (var g = Graphics.FromImage(D.Bmp))
+            {
+                using (var b = new SolidBrush(red)) g.FillEllipse(b, 70, 70, 60, 60);
+                g.FillRectangle(Brushes.Black, 52, 52, 6, 6);
+            }
+            F.SetColor(Color.White, 2);
+            Use("lasso");
+            Path_(new PointF(100, 55), new PointF(150, 100), new PointF(100, 150), new PointF(50, 100), new PointF(100, 55));
+            var ls = F.CurrentTool as SelectTool;
+            Need("laso vybere obrys", ls != null && ls.IsLasso && ls.Sel.Width >= 99 && ls.Sel.Width <= 101, ls?.Sel.ToString());
+            Drag(new PointF(100, 100), new PointF(220, 100));
+            ls?.Commit();
+            Need("laso: díra má barvu okolí, tvar je jinde, roh mimo laso zůstal", Same(Raster.Pixel(D.Bmp, 100, 100), bg) && Same(Raster.Pixel(D.Bmp, 220, 100), red)
+                && Same(Raster.Pixel(D.Bmp, 55, 55), Color.Black) && Same(Raster.Pixel(D.Bmp, 175, 55), bg),
+                $"díra {Raster.Pixel(D.Bmp, 100, 100)}, cíl {Raster.Pixel(D.Bmp, 220, 100)}, roh {Raster.Pixel(D.Bmp, 55, 55)}, roh v cíli {Raster.Pixel(D.Bmp, 175, 55)}");
+            ls?.Deselect();
+
+            // zvýraznění oblasti
+            F.NewBlank(200, 120, Color.White);
+            Settings.Set("spot.dim", 50); Settings.Set("spot.ellipse", false);
+            Use("spotlight"); Drag(new PointF(50, 30), new PointF(150, 90)); F.CurrentTool.Commit();
+            int dim = Raster.Pixel(D.Bmp, 10, 10).R;
+            Need("zvýraznění oblasti ztmaví okolí a střed nechá", dim > 110 && dim < 145 && Same(Raster.Pixel(D.Bmp, 100, 60), Color.White), "okolí " + dim);
+
+            // obnova po pádu: záloha neuloženého obrázku a záloha „spadlé“ instance
+            bool saved = F.Autosave();
+            string own = System.IO.Path.Combine(Recovery.Dir, Recovery.Id + ".png");
+            for (int i = 0; i < 100 && !File.Exists(own); i++) System.Threading.Thread.Sleep(30);
+            Need("průběžná záloha zapíše neuložený obrázek do složky obnovy", saved && File.Exists(own), own);
+            string orphan = "20000101-000000-1";
+            if (File.Exists(own))
+            {
+                for (int i = 0; i < 50; i++) { try { File.Copy(own, System.IO.Path.Combine(Recovery.Dir, orphan + ".png"), true); break; } catch (IOException) { System.Threading.Thread.Sleep(40); } }
+                File.WriteAllText(System.IO.Path.Combine(Recovery.Dir, orphan + ".txt"), "original=\ntitle=Zkouška\n");
+            }
+            var found = Recovery.Orphans();
+            Need("záloha instance, která skončila bez úklidu, se najde (a vlastní ne)", found.Count == 1 && found[0].Id == orphan && found[0].Title == "Zkouška",
+                string.Join(", ", found.Select(x => x.Id)));
+            foreach (var e in found) Recovery.Remove(e);
+
+            // galerie: každá varianta má ikonu a vede na existující nástroj
+            var bad = F.Gallery.Families.SelectMany(f => f.Items).Where(v => Gallery.Icon(v, 24) == null || !F.Tools.Any(t => t.Id == v.Tool)).Select(v => v.Name).ToList();
+            Need("galerie: " + F.Gallery.Families.Sum(f => f.Items.Length) + " variant v " + F.Gallery.Families.Count + " rodinách má ikonu a nástroj", bad.Count == 0, string.Join(", ", bad));
+
+            SymbolSheet();
+        }
+
+        /// <summary>Všechny symboly písmem Segoe UI do obrázku a kontrola, které znaky se kreslí jako prázdný čtvereček.</summary>
+        static void SymbolSheet()
+        {
+            var font = Model.Fonts.Get("Segoe UI", 26, false, false);
+            Bitmap Render(string text)
+            {
+                var b = new Bitmap(56, 44, PixelFormat.Format32bppArgb);
+                using (var g = Graphics.FromImage(b))
+                {
+                    g.Clear(Color.White);
+                    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                    g.DrawString(text, font, Brushes.Black, 6, 4, Model.Fonts.Format);
+                }
+                return b;
+            }
+            var chars = new List<string>();
+            foreach (var item in Symbols.All)
+            {
+                var en = StringInfo.GetTextElementEnumerator(item);
+                while (en.MoveNext()) { var c = (string)en.Current; if (!chars.Contains(c) && c.Trim().Length > 0) chars.Add(c); }
+            }
+            var missing = new List<string>();
+            using (var tofu = Render("\u0378"))
+                foreach (var c in chars) using (var b = Render(c)) if (Raster.CountDiff(b, tofu) == 0) missing.Add(c);
+            times["symboly_chybi"] = missing.Count;
+            Need($"symboly ze všech záložek se vykreslí ({chars.Count} znaků)", missing.Count * 20 <= chars.Count, missing.Count + " chybí: " + string.Join(" ", missing.Take(80)));
+            // přehled do obrázku
+            var big = Model.Fonts.Get("Segoe UI", 22, false, false); var lbl = Model.Fonts.Get("Segoe UI", 13, true, false);
+            using (var sheet = new Bitmap(1400, 60 + Symbols.Groups.Length * 120, PixelFormat.Format32bppArgb))
+            {
+                using (var g = Graphics.FromImage(sheet))
+                {
+                    g.Clear(Color.White);
+                    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                    float y = 10;
+                    foreach (var (name, items) in Symbols.Groups)
+                    {
+                        g.DrawString(name, lbl, Brushes.DimGray, 10, y);
+                        float x = 10, yy = y + 22;
+                        foreach (var it in items)
+                        {
+                            float w = g.MeasureString(it, big, PointF.Empty, Model.Fonts.Format).Width + 12;
+                            if (x + w > sheet.Width - 10) { x = 10; yy += 34; }
+                            g.DrawString(it, big, missing.Any(it.Contains) ? Brushes.Red : Brushes.Black, x, yy, Model.Fonts.Format);
+                            x += w;
+                        }
+                        y = yy + 44;
+                    }
+                }
+                sheet.Save(System.IO.Path.Combine(dir, "symboly.png"), ImageFormat.Png);
+            }
         }
 
         /// <summary>Napodobenina snímku obrazovky (formulář), aby popisky vypadaly jako při skutečné práci.</summary>
@@ -248,12 +468,13 @@ namespace PaintBoy
             }
         }
 
-        static void ShotWindow(string name)
+        static void ShotWindow(string name, bool activate = true)
         {
             Pump();
             try
             {
-                F.Activate(); F.Refresh(); Pump();
+                if (activate) F.Activate();
+                F.Refresh(); Pump();
                 var r = F.RectangleToScreen(F.ClientRectangle);
                 using (var b = new Bitmap(r.Width, r.Height))
                 {

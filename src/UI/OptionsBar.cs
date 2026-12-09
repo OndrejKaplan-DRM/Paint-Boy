@@ -17,10 +17,10 @@ namespace PaintBoy.UI
         readonly Dictionary<string, List<ToolStripItem>> groups = new Dictionary<string, List<ToolStripItem>>();
         readonly Dictionary<string, Action> builders = new Dictionary<string, Action>();     // skupina se staví až při prvním zobrazení (start)
         readonly Dictionary<string, ToolStripItem> anchors = new Dictionary<string, ToolStripItem>();
-        string building;
         readonly List<(ToolStripButton b, string key, string val)> toggles = new List<(ToolStripButton, string, string)>();
         readonly ToolStripLabel title = new ToolStripLabel { Font = Ui.Bold };
-        ToolStripComboBox width, font, size, back, bubble, tol, nsize, ssize, rstrength;
+        ToolStripComboBox width, font, size, back, bubble, tol, nsize, ssize, rstrength, bend, amp, wlen, skind, sides, tstyle, tfont, tsize, msize, etol, sdim;
+        ToolStripLabel sidesLbl;
         NumericUpDown next;
         ToolStripLabel redactWarn;
         string widthKey;
@@ -28,20 +28,27 @@ namespace PaintBoy.UI
 
         static readonly Dictionary<string, string[]> map = new Dictionary<string, string[]>
         {
-            ["select"] = new[] { "selops" }, ["crop"] = new[] { "crop" },
-            ["pencil"] = new[] { "width" }, ["pen"] = new[] { "width" }, ["marker"] = new[] { "width" }, ["eraser"] = new[] { "width" },
-            ["highlighter"] = new[] { "width", "hl" }, ["fill"] = new[] { "tol" }, ["picker"] = new string[0],
+            ["select"] = new[] { "selops" }, ["lasso"] = new[] { "selops" }, ["crop"] = new[] { "crop" },
+            ["pencil"] = new[] { "width" }, ["pen"] = new[] { "width" }, ["marker"] = new[] { "width" }, ["eraser"] = new[] { "width", "erase" },
+            ["highlighter"] = new[] { "width", "hl" }, ["fill"] = new[] { "fillmode", "tol" }, ["picker"] = new string[0],
             ["text"] = new[] { "font", "back", "symbol", "shadow" }, ["bubble"] = new[] { "bubble", "width", "font", "symbol", "shadow" },
+            ["title"] = new[] { "title", "symbol" },
             ["arrow"] = new[] { "width", "head", "dash", "shadow" }, ["line"] = new[] { "width", "dash", "shadow" },
+            ["arrowcurve"] = new[] { "width", "head", "curve", "dash", "shadow" }, ["curve"] = new[] { "width", "curve", "dash", "shadow" },
+            ["arrowwave"] = new[] { "width", "head", "wave", "dash", "shadow" }, ["wave"] = new[] { "width", "wave", "dash", "shadow" },
             ["rect"] = new[] { "width", "fill", "round", "dash", "shadow" }, ["ellipse"] = new[] { "width", "fill", "dash", "shadow" },
-            ["polygon"] = new[] { "width", "fill", "dash", "shadow" }, ["number"] = new[] { "number", "shadow" },
-            ["stamp"] = new[] { "stamp", "shadow" }, ["redact"] = new[] { "redact" },
+            ["polygon"] = new[] { "width", "fill", "dash", "shadow" }, ["shape"] = new[] { "shapekind", "width", "fill", "dash", "shadow" },
+            ["number"] = new[] { "number", "shadow" },
+            ["ok"] = new[] { "mark", "shadow" }, ["wrong"] = new[] { "mark", "shadow" }, ["warn"] = new[] { "mark", "shadow" }, ["question"] = new[] { "mark", "shadow" },
+            ["stamp"] = new[] { "stamp", "shadow" }, ["redact"] = new[] { "redact" }, ["spotlight"] = new[] { "spot" },
         };
 
         static readonly Dictionary<string, string> widthKeys = new Dictionary<string, string>
         {
             ["pencil"] = "width.pencil", ["pen"] = "width.pen", ["marker"] = "width.marker", ["highlighter"] = "width.highlighter", ["eraser"] = "width.eraser",
-            ["rect"] = "width.shape", ["ellipse"] = "width.shape", ["polygon"] = "width.shape", ["arrow"] = "width.arrow", ["line"] = "width.line", ["bubble"] = "width.bubble",
+            ["rect"] = "width.shape", ["ellipse"] = "width.shape", ["polygon"] = "width.shape", ["shape"] = "width.shape",
+            ["arrow"] = "width.arrow", ["arrowcurve"] = "width.arrow", ["arrowwave"] = "width.arrow",
+            ["line"] = "width.line", ["curve"] = "width.line", ["wave"] = "width.line", ["bubble"] = "width.bubble",
         };
 
         public OptionsBar(MainForm f)
@@ -116,6 +123,13 @@ namespace PaintBoy.UI
         }
 
         static int Num(string s, int def) => int.TryParse(new string((s ?? "").Where(char.IsDigit).ToArray()), out int v) ? v : def;
+        /// <summary>Číslo i se znaménkem minus (prohnutí na druhou stranu, opačná fáze vln).</summary>
+        static int NumS(string s, int def)
+        {
+            s = (s ?? "").Trim().Replace('−', '-');
+            int v = Num(s, int.MinValue);
+            return v == int.MinValue ? def : s.StartsWith("-") ? -v : v;
+        }
 
         void Build()
         {
@@ -246,12 +260,96 @@ namespace PaintBoy.UI
                 redactWarn = new ToolStripLabel("⚠ pixelace a rozmazání text bezpečně neskryjí") { ForeColor = Color.FromArgb(160, 90, 0) };
                 Put("redact", redactWarn);
             });
+            // prohnutá čára
+            Group("curve", () =>
+            {
+                Sep("curve");
+                Toggle("curve", "curve1", "Oblouk", "curve.form", "1");
+                Toggle("curve", "curve2", "Esíčko", "curve.form", "2");
+                Lbl("curve", "Prohnutí");
+                bend = Combo("curve", 58, new object[] { "-60 %", "-45 %", "-30 %", "-15 %", "15 %", "30 %", "45 %", "60 %", "90 %" }, true,
+                    t => Settings.Set("curve.bend", NumS(t, 30)), "Jak moc se čára prohne (% délky; záporné = na druhou stranu); táhne se i prostředním táhlem");
+            });
+            // zvlněná čára
+            Group("wave", () =>
+            {
+                Sep("wave");
+                Toggle("wave", "wave3", "Vlnovka", "wave.form", "3");
+                Toggle("wave", "wave4", "Klikatice", "wave.form", "4");
+                Toggle("wave", "wave5", "Smyčky", "wave.form", "5");
+                Lbl("wave", "Výška");
+                amp = Combo("wave", 46, new object[] { 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 32 }, true, t => Settings.Set("wave.amp", NumS(t, 6)), "Výška vln v px (táhlo nad vlnou)");
+                Lbl("wave", "Délka");
+                wlen = Combo("wave", 46, new object[] { 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 120 }, true, t => Settings.Set("wave.len", Num(t, 24)), "Délka jedné vlny v px");
+            });
+            // tvar z galerie
+            Group("shapekind", () =>
+            {
+                Sep("shapekind"); Lbl("shapekind", "Tvar");
+                skind = Combo("shapekind", 116, ShapeObj.Names, false, t => { ShapeTool.Choose(Math.Max(0, Array.IndexOf(ShapeObj.Names, t))); SyncValues(); }, "Tvar (všechny tvary s náhledem jsou v galerii vpravo)");
+                sidesLbl = new ToolStripLabel("Stran") { ForeColor = Theme.Ink2 };
+                Put("shapekind", sidesLbl);
+                sides = Combo("shapekind", 44, new object[] { 3, 4, 5, 6, 7, 8, 9, 10, 12, 16 }, true, t => Settings.Set("shape.sides", Num(t, 5)), "Počet stran mnohoúhelníku nebo cípů hvězdy");
+            });
+            // nadpis
+            Group("title", () =>
+            {
+                Sep("title"); Lbl("title", "Styl");
+                tstyle = Combo("title", 88, TitleObj.Styles, false, t =>
+                {
+                    int i = Math.Max(0, Array.IndexOf(TitleObj.Styles, t));
+                    Settings.Set("title.style", i); Settings.Set("title.font", TitleObj.StyleFonts[i]);
+                    SyncValues();
+                }, "Styl nadpisu (náhledy v galerii vpravo)");
+                Lbl("title", "Písmo");
+                tfont = Combo("title", 128, Fonts.Names, false, t => Settings.Set("title.font", t), "Písmo nadpisu");
+                tfont.ComboBox.DrawMode = DrawMode.OwnerDrawFixed;
+                tfont.ComboBox.ItemHeight = Ui.S(18);
+                tfont.ComboBox.DrawItem += DrawFontItem;
+                tsize = Combo("title", 50, new object[] { 16, 20, 24, 28, 32, 40, 48, 64, 72, 96, 128 }, true, t => Settings.Set("title.size", Num(t, 32)), "Velikost nadpisu v bodech");
+            });
+            // přímé značky
+            Group("mark", () =>
+            {
+                Sep("mark");
+                Toggle("mark", "badge", "V barevném kroužku", "mark.badge", null);
+                Lbl("mark", "Velikost");
+                msize = Combo("mark", 48, new object[] { 24, 32, 36, 48, 64, 96 }, true, t => Settings.Set("stamp.size", Num(t, 36)), "Velikost značky v px");
+            });
+            // guma na jednu barvu
+            Group("erase", () =>
+            {
+                Sep("erase");
+                Toggle("erase", null, "Guma maže vše barvou 2", "eraser.only", "false", "Vše");
+                Toggle("erase", null, "Guma maže jen barvu 1 (podobné odstíny podle tolerance)", "eraser.only", "true", "Jen barvu 1");
+                Lbl("erase", "Tolerance");
+                etol = Combo("erase", 58, new object[] { "0 %", "5 %", "10 %", "20 %", "30 %", "40 %", "60 %" }, true, t => Settings.Set("eraser.tol", Num(t, 20)), "Jak moc se smí odstín lišit od barvy 1");
+            });
+            // výplň všude
+            Group("fillmode", () =>
+            {
+                Sep("fillmode");
+                Toggle("fillmode", null, "Vyplní souvislou plochu", "fill.global", "false", "Plocha");
+                Toggle("fillmode", null, "Nahradí tu barvu v celém obrázku (smaže konkrétní barvu)", "fill.global", "true", "Všude");
+            });
+            // zvýraznění oblasti
+            Group("spot", () =>
+            {
+                Sep("spot");
+                Toggle("spot", "rect", "Obdélník", "spot.ellipse", "false");
+                Toggle("spot", "ellipse", "Elipsa", "spot.ellipse", "true");
+                Lbl("spot", "Ztmavení");
+                sdim = Combo("spot", 58, new object[] { "30 %", "40 %", "50 %", "55 %", "60 %", "70 %", "80 %" }, true, t => Settings.Set("spot.dim", Num(t, 55)), "Jak moc se okolí ztmaví");
+            });
             // výběr
             Group("selops", () =>
             {
                 Sep("selops");
                 foreach (var id in new[] { "cropsel", "rotl", "rotr", "fliph", "flipv" }) Put("selops", CmdButton(id));
                 Toggle("selops", "transparent", "Průhledné pozadí: barva 2 se při přesunu nekreslí", "select.transparent", null);
+                Lbl("selops", "Díra");
+                Toggle("selops", null, "Místo po přesunutém nebo smazaném výběru vyplní barva okolí", "select.hole", "0", "okolí");
+                Toggle("selops", null, "Místo po přesunutém nebo smazaném výběru vyplní barva 2", "select.hole", "1", "barva 2");
             });
             // ořez
             Group("crop", () =>
@@ -295,7 +393,7 @@ namespace PaintBoy.UI
         {
             e.DrawBackground();
             if (e.Index < 0) return;
-            string name = font.Items[e.Index].ToString();
+            string name = ((ComboBox)sender).Items[e.Index].ToString();
             var f = Fonts.Get(name, Ui.S(13), false, false);
             using (var br = new SolidBrush(e.ForeColor))
             {
@@ -337,6 +435,22 @@ namespace PaintBoy.UI
             if (nsize != null) nsize.Text = Settings.Int("number.size").ToString();
             if (ssize != null) ssize.Text = Settings.Int("stamp.size").ToString();
             if (rstrength != null) rstrength.Text = Settings.Int("redact.strength").ToString();
+            if (bend != null) bend.Text = Settings.Int("curve.bend") + " %";
+            if (amp != null) amp.Text = Settings.Int("wave.amp").ToString();
+            if (wlen != null) wlen.Text = Settings.Int("wave.len").ToString();
+            if (skind != null) skind.SelectedIndex = Math.Max(0, Math.Min(ShapeObj.Names.Length - 1, Settings.Int("shape.kind")));
+            if (sides != null)
+            {
+                sides.Text = Settings.Int("shape.sides").ToString();
+                bool has = ShapeObj.HasSides(Settings.Int("shape.kind"));
+                sides.Enabled = has; sidesLbl.Text = Settings.Int("shape.kind") == 5 ? "Cípů" : "Stran"; sidesLbl.Enabled = has;
+            }
+            if (tstyle != null) tstyle.SelectedIndex = Settings.Int("title.style");
+            if (tfont != null) tfont.SelectedItem = Fonts.Names.Contains(Settings.Str("title.font")) ? Settings.Str("title.font") : null;
+            if (tsize != null) tsize.Text = Settings.Int("title.size").ToString();
+            if (msize != null) msize.Text = Settings.Int("stamp.size").ToString();
+            if (etol != null) etol.Text = Settings.Int("eraser.tol") + " %";
+            if (sdim != null) sdim.Text = Settings.Int("spot.dim") + " %";
             syncing = false;
             SyncToggles();
         }
@@ -344,7 +458,7 @@ namespace PaintBoy.UI
         void SyncToggles()
         {
             foreach (var (b, key, val) in toggles)
-                b.Checked = val == null ? Settings.Bool(key) : Settings.Str(key) == val;
+                b.Checked = val == null ? Settings.Bool(key) : string.Equals(Settings.Str(key), val, StringComparison.OrdinalIgnoreCase);
             foreach (var it in G("hl")) if (it is ToolStripButton b && b.Tag is string hex)
                     b.Checked = Settings.ParseColor(hex, Color.Empty).ToArgb() == Settings.Col("highlighter.color").ToArgb();
             if (redactWarn != null) redactWarn.Available = G("redact").Any(i => i != redactWarn && i.Available) && Settings.Int("redact.mode") >= 2;

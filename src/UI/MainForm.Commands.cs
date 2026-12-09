@@ -61,6 +61,8 @@ namespace PaintBoy.UI
             Add("Soubor", "saveas", "Uložit jako…", "saveas", Keys.Control | Keys.Shift | Keys.S, () => SaveAs());
             Add("Soubor", "capture", "Výřez obrazovky…", "capture", Keys.Control | Keys.Shift | Keys.A, () => CaptureCmd(true));
             Add("Soubor", "capturefull", "Celá obrazovka", "capturefull", Keys.Control | Keys.Shift | Keys.F, () => CaptureCmd(false));
+            Add("Soubor", "print", "Tisk…", "print", Keys.Control | Keys.P, () => PrintCmd(false));
+            Add("Soubor", "preview", "Náhled tisku…", null, Keys.None, () => PrintCmd(true));
             Add("Soubor", "props", "Vlastnosti obrázku (DPI)…", "props", Keys.Control | Keys.E, PropsCmd);
             Add("Soubor", "exit", "Konec", null, Keys.None, Close);
 
@@ -91,6 +93,7 @@ namespace PaintBoy.UI
 
             Add("Barvy", "swap", "Prohodit barvu 1 a 2", "swap", Keys.None, SwapColors);
             Add("Barvy", "more", "Další barvy (256)…", "colors", Keys.None, () => palette.ShowGrid());
+            Add("Úpravy", "symbol", "Vložit symbol…", "symbol", Keys.Control | Keys.Shift | Keys.O, SymbolCmd);
             Add("Barvy", "custom", "Vlastní barva…", null, Keys.None, () => palette.PickCustom(1));
             Add("Barvy", "palreset", "Výchozí paleta", null, Keys.None, () => { Settings.Set("palette", Settings.Schema.First(d => d.Key == "palette").Default); palette.Reload(); });
 
@@ -98,7 +101,8 @@ namespace PaintBoy.UI
             Add("Zobrazení", "zoomout", "Oddálit", "zoomout", Keys.Control | Keys.OemMinus, () => canvas.ZoomStep(-1), keys2: Keys.Control | Keys.Subtract, keys3: Keys.Control | Keys.PageDown);
             Add("Zobrazení", "fit", "Na velikost okna", "fit", Keys.Control | Keys.D0, () => canvas.SetZoom(canvas.FitZoom()));
             Add("Zobrazení", "actual", "Skutečná velikost (100 %)", "actual", Keys.Control | Keys.Shift | Keys.D0, () => canvas.SetZoom(1));
-            Add("Zobrazení", "history", "Historie kroků", "history", Keys.F8, () => { hist.Visible = !hist.Visible; }, check: () => hist.Visible);
+            Add("Zobrazení", "history", "Historie kroků", "history", Keys.F8, () => { hist.Visible = !hist.Visible; SyncSide(); }, check: () => hist.Visible);
+            Add("Zobrazení", "gallery", "Galerie tvarů a značek", "shape", Keys.F9, () => { gallery.Visible = !gallery.Visible; SyncSide(); }, check: () => gallery.Visible);
 
             Add("Nápověda", "keys", "Klávesové zkratky a nápověda", "help", Keys.F1, () => Dialogs.Help(this));
             Add("Nápověda", "about", "O aplikaci", null, Keys.None, () => Dialogs.About(this));
@@ -141,22 +145,27 @@ namespace PaintBoy.UI
             var file = Top("&Soubor", "new", "open");
             recentMenu = new ToolStripMenuItem("Naposledy otevřené");
             file.DropDownItems.Add(recentMenu);
-            foreach (var id in new[] { "-", "save", "saveas", "-", "capture", "capturefull", "-", "props", "-", "exit" })
+            foreach (var id in new[] { "-", "save", "saveas", "-", "capture", "capturefull", "-", "print", "preview", "-", "props", "-", "exit" })
                 file.DropDownItems.Add(id == "-" ? (ToolStripItem)new ToolStripSeparator() : MenuItem(id));
             file.DropDownOpening += (s, e) => FillRecent();
-            Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "-", "cut", "copy", "copyall", "paste", "pastenew", "-", "selectall", "delete");
+            Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");
             Top("&Obrázek", "cropsel", "trim", "-", "resize", "canvas", "-", "rotr", "rotl", "rot180", "rotangle", "fliph", "flipv", "-", "invert", "gray");
             var tm = new ToolStripMenuItem("&Nástroje");
-            foreach (var t in tools)
+            var listed = toolGroups.SelectMany(g => g).ToList();
+            foreach (var g in toolGroups.Select(x => (IEnumerable<Tool>)x).Concat(new[] { tools.Where(t => !listed.Contains(t)) }))
             {
-                var tt = t;
-                var mi = new ToolStripMenuItem(t.Name, Glyphs.Get(t.Icon, Ui.S(16)), (s, e) => SelectTool(tt)) { ShortcutKeyDisplayString = Cmd.KeyName(t.Key) };
-                tm.DropDownItems.Add(mi);
+                if (tm.DropDownItems.Count > 0) tm.DropDownItems.Add(new ToolStripSeparator());
+                foreach (var t in g)
+                {
+                    var tt = t;
+                    var mi = new ToolStripMenuItem(t.Name, t.Image(Ui.S(16)), (s, e) => SelectTool(tt)) { ShortcutKeyDisplayString = t.Key == Keys.None ? "" : Cmd.KeyName(t.Key) };
+                    tm.DropDownItems.Add(mi);
+                }
             }
-            tm.DropDownOpening += (s, e) => { foreach (ToolStripMenuItem mi in tm.DropDownItems) mi.Checked = mi.Text == tool?.Name; };
+            tm.DropDownOpening += (s, e) => { foreach (var mi in tm.DropDownItems.OfType<ToolStripMenuItem>()) mi.Checked = mi.Text == tool?.Name; };
             menu.Items.Add(tm);
             Top("&Barvy", "swap", "more", "custom", "-", "palreset");
-            Top("&Zobrazení", "zoomin", "zoomout", "fit", "actual", "-", "history");
+            Top("&Zobrazení", "zoomin", "zoomout", "fit", "actual", "-", "history", "gallery");
             Top("&Nápověda", "keys", "about");
         }
 
@@ -183,8 +192,8 @@ namespace PaintBoy.UI
             bar.GripStyle = ToolStripGripStyle.Hidden;
             bar.ImageScalingSize = new Size(Glyphs.IconSize, Glyphs.IconSize);
             bar.Padding = new Padding(Ui.S(4), Ui.S(2), Ui.S(4), Ui.S(2));
-            foreach (var id in new[] { "new", "open", "save", "|", "capture", "|", "paste", "copy", "cut", "|", "undo", "redo", "|", "cropsel", "rotl", "rotr", "fliph", "resize", "canvas", "|", "zoomout" })
-                bar.Items.Add(id == "|" ? (ToolStripItem)new ToolStripSeparator() : Button(id));
+            foreach (var id in new[] { "new", "open", "save", "drag", "|", "capture", "|", "paste", "copy", "cut", "|", "undo", "redo", "|", "cropsel", "rotl", "rotr", "fliph", "resize", "canvas", "|", "zoomout" })
+                bar.Items.Add(id == "|" ? new ToolStripSeparator() : id == "drag" ? DragOutButton() : (ToolStripItem)Button(id));
             zoomBox = new ToolStripComboBox { AutoSize = false, Width = Ui.S(72), DropDownStyle = ComboBoxStyle.DropDown, FlatStyle = FlatStyle.System, ToolTipText = "Zoom (Ctrl+kolečko)" };
             zoomBox.Items.AddRange(new object[] { "Na okno", "10 %", "25 %", "50 %", "75 %", "100 %", "150 %", "200 %", "300 %", "400 %", "800 %", "1600 %" });
             zoomBox.SelectedIndexChanged += (s, e) => ApplyZoomText(zoomBox.Text);
@@ -297,6 +306,7 @@ namespace PaintBoy.UI
             {
                 ImageIO.Save(doc.Bmp, path, Settings.Int("jpeg.quality"));
                 doc.Path = path; doc.MarkSaved(); doc.Scratch = false;
+                Recovery.Discard(); autosaved = doc.Version;
                 Settings.AddRecent(path);
                 UpdateTitle();
                 Status($"Uloženo: {Path.GetFileName(path)} ({new FileInfo(path).Length / 1024.0:0.#} kB)");
@@ -327,6 +337,19 @@ namespace PaintBoy.UI
         }
 
         // ---- úpravy ----
+        /// <summary>Naposledy otevřený rozbalovací panel (samotest ho vyfotí a zavře).</summary>
+        public ToolStripDropDown LastDropDown { get; private set; }
+
+        void SymbolCmd()
+        {
+            var dd = SymbolPicker.Make(InsertSymbol);
+            LastDropDown = dd;
+            dd.Closed += (s, e) => BeginInvoke(new Action(dd.Dispose));
+            var at = canvas.PointToClient(Cursor.Position);
+            if (!canvas.ClientRectangle.Contains(at)) at = new Point(canvas.Width / 3, canvas.Height / 4);
+            dd.Show(canvas, at);
+        }
+
         void Undo()
         {
             tool?.Commit();
