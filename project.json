@@ -1,0 +1,52 @@
+{
+  "name": "Paint-Boy",
+  "id": "paint-boy",
+  "stage": "S1",
+  "author": "Ondřej Kaplan (zadání a zkoušení), Kristína (Claude) – kód",
+  "repo": "https://github.com/OndrejKaplan-DRM/Paint-Boy",
+  "distribution": "private",
+  "ai": {
+    "tools": [
+      "Claude (claude.ai, cloudová sešna)"
+    ],
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "tokens": "neznámé"
+  },
+  "env": {
+    "runtime": ".NET Framework 4.8 (součást Windows 10/11)",
+    "build": ".NET SDK 8 (dotnet build, cíl net48); v Linuxu testy přes Mono 6.8 + libgdiplus + Xvfb",
+    "os": "Windows 10/11 x64 (cíl), Linux (vývoj a testy)",
+    "deps": "žádné cizí balíky"
+  },
+  "profiles": {
+    "T460": {
+      "cpu": "i5-6200U",
+      "ram_gb": 8,
+      "display": "1920x1080 při 125 %",
+      "note": "cílový stroj; rozpočty v budgets"
+    }
+  },
+  "budgets": {
+    "start_ms": 1000,
+    "disk_mb": 10,
+    "note": "zadání Ondřeje 2026-12-09; měří CI na Windows (větev ci-results, out/start.txt a out/velikost.txt)"
+  },
+  "std": {
+    "stage": "S1",
+    "type": "tool",
+    "std_version": "1.3.0",
+    "build": "python build.py",
+    "dist_dirs": [
+      "dist"
+    ],
+    "src_dirs": [
+      "src"
+    ],
+    "changelog": "CHANGELOG.md"
+  },
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Přenosné kreslítko pro Windows ve stylu starého Malování, upravené pro snímky obrazovky: šipky, bubliny, rámečky, čísla kroků, zakrytí (C# WinForms, .NET Framework 4.8)."
+}

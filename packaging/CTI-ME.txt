@@ -1,0 +1,12 @@
+Paint-Boy – rychlé kreslení a popisky do snímků obrazovky
+
+Spuštění: PaintBoy.exe (nic se neinstaluje, stačí tahle složka).
+Potřebuje .NET Framework 4.8, který je součástí Windows 10 a 11.
+Nastavení se ukládá do PaintBoy.ini v této složce (když do ní jde zapisovat), jinak do %APPDATA%\PaintBoy.
+
+Nejrychlejší cesta se snímkem obrazovky:
+  Win+Shift+S (výstřižek Windows) → PaintBoy.exe → Ctrl+V → šipka (A), bublina (B), rámeček (R) → Ctrl+C nebo Ctrl+S
+  Nebo přímo v Paint-Boy: Ctrl+Shift+A = výřez obrazovky.
+
+F1 = všechny klávesy a nápověda. Licence MIT (LICENSE.txt).
+https://github.com/OndrejKaplan-DRM/Paint-Boy

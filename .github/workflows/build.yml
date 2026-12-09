@@ -1,0 +1,94 @@
+name: build
+# Sestavení přenosné složky pro Windows a zkoušky na Windows. Výsledek: Releases → PaintBoy-win.zip.
+# Protokoly, snímky skutečného okna a časy startu jdou do větve ci-results (čte je vývojová sešna).
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'tests/**', 'packaging/**', 'build.py', 'project.json', '.github/workflows/build.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: obrazovka 1920 × 1080 pro snímky skutečného okna
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "rozlišení nejde změnit: $_" | Out-File out\obrazovka.txt }
+          Get-CimInstance Win32_VideoController | Select-Object CurrentHorizontalResolution, CurrentVerticalResolution | Out-String | Add-Content out\obrazovka.txt
+          "NET Framework release: " + (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full').Release | Add-Content out\obrazovka.txt
+          [System.Environment]::OSVersion.VersionString | Add-Content out\obrazovka.txt
+      - name: testy jádra na Windows
+        shell: bash
+        run: |
+          set +e
+          python build.py --test 2>&1 | tee out/testy.txt
+          echo "TEST_RC=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
+      - name: sestavení a velikost
+        shell: bash
+        run: |
+          python build.py --zip 2>&1 | tee out/sestaveni.txt
+          cp dist/SHA256SUMS out/
+          ls -la dist/PaintBoy dist/PaintBoy-win.zip > out/velikost.txt
+      - name: zkouška ve skutečném okně
+        shell: pwsh
+        run: |
+          $out = Join-Path $PWD 'out\selftest'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $p = Start-Process -FilePath 'dist\PaintBoy\PaintBoy.exe' -ArgumentList '--selftest', "`"$out`"", '--settings', "`"$out\test.ini`"" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); "selftest: časový limit" | Set-Content "$out\limit.txt" }
+          if (Test-Path "$out\selftest.json") { Get-Content "$out\selftest.json" -Encoding UTF8 }
+          "SELFTEST_RC=$($p.ExitCode)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: start (proces až první vykreslení)
+        shell: pwsh
+        run: |
+          $lines = @()
+          foreach ($i in 1..5) {
+            $probe = Join-Path $PWD "out\probe$i.txt"
+            $t = Measure-Command {
+              $p = Start-Process -FilePath 'dist\PaintBoy\PaintBoy.exe' -ArgumentList '--startup-probe', "`"$probe`"", '--settings', "`"$PWD\out\probe.ini`"" -PassThru
+              $null = $p.Handle
+              $p.WaitForExit(60000) | Out-Null
+            }
+            $inner = if (Test-Path $probe) { Get-Content $probe } else { '?' }
+            $lines += "start ${i}: proces od spuštění po konec $([int]$t.TotalMilliseconds) ms, od začátku programu po první vykreslení $inner ms"
+          }
+          $lines | Set-Content out\start.txt -Encoding UTF8
+          $lines
+      - name: vydání (Releases → průběžné)
+        if: env.TEST_RC == '0' && env.SELFTEST_RC == '0'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(python -c "import json;print(json.load(open('project.json',encoding='utf-8'))['version'])")
+          sha=$(sha256sum dist/PaintBoy-win.zip | cut -d' ' -f1)
+          gh release delete prubezne --yes --cleanup-tag 2>/dev/null || true
+          gh release create prubezne dist/PaintBoy-win.zip --target "$GITHUB_SHA" --title "Paint-Boy $ver (průběžné sestavení)" \
+            --notes "Rozbal zip kamkoli a spusť PaintBoy.exe. Nic se neinstaluje; potřebuje .NET Framework 4.8 (je ve Windows 10 a 11). Sestaveno z $GITHUB_SHA. SHA-256 zipu: $sha" 2>&1 | tee out/vydani.txt
+      - name: výsledky do větve ci-results
+        if: always()
+        shell: bash
+        run: |
+          echo "sha $GITHUB_SHA, běh $GITHUB_RUN_ID, testy ${TEST_RC:-?}, selftest ${SELFTEST_RC:-?}, $(date -u +%FT%TZ)" > out/stav.txt
+          rm -f out/selftest/zkouska.* out/selftest/test.ini out/probe*.txt out/probe.ini
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan ci-results
+          git rm -rf --cached . > /dev/null
+          git add -f out
+          git commit -q -m "ci ${GITHUB_RUN_ID}"
+          git push -f origin ci-results
+      - name: výsledek
+        shell: bash
+        run: test "${TEST_RC}" = "0" && test "${SELFTEST_RC}" = "0"

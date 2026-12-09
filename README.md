@@ -1,0 +1,35 @@
+# Paint-Boy
+
+Rychlé a jednoduché kreslení ve stylu starého Malování, upravené pro **snímky obrazovky**: šipky, bubliny, které rostou s textem,
+rámečky, kroužky, čísla kroků ①②③, zvýrazňovač, značky ✓ ✗ a zakrytí citlivých údajů. Bez vrstev, bez sítě, bez instalace.
+Jedno exe (~0,25 MB) pro .NET Framework 4.8, který je součástí Windows 10 a 11.
+
+**Stáhnout:** [Releases → průběžné sestavení](https://github.com/OndrejKaplan-DRM/Paint-Boy/releases/tag/prubezne) → `PaintBoy-win.zip` → rozbalit kamkoli → `PaintBoy.exe`
+
+**Nejrychlejší cesta:** Win+Shift+S → `PaintBoy.exe` → Ctrl+V → `A` šipka, `B` bublina, `R` rámeček, `N` číslo → Ctrl+C (do mailu, Teams) nebo Ctrl+S (PNG).
+Všechny klávesy: F1 v aplikaci.
+
+| Co hledáš | Kde |
+|---|---|
+| Zadání doslova a jak ho čtu | [docs/ZADANI.md](docs/ZADANI.md) |
+| Rešerše: co lidi u kreslítek používají, oceňují a co jim vadí | [docs/RESERSE.md](docs/RESERSE.md) |
+| Funkce, nástroje a klávesy | [docs/FUNKCE.md](docs/FUNKCE.md) |
+| Co je hotové, co ověřené a kde (Linux, Windows), kde začít příště | [docs/STAV.md](docs/STAV.md) |
+| Co se dělá dál | [TODO.md](TODO.md) |
+| Pravidla pro vývoj (i pro AI sešny) | [CLAUDE.md](CLAUDE.md) |
+| Proč je to takhle, slepé uličky | [.std/journal.jsonl](.std/journal.jsonl), výtah [.std/digest.md](.std/digest.md) |
+| Výsledky z Windows (testy, snímky okna, časy startu) | větev [ci-results](https://github.com/OndrejKaplan-DRM/Paint-Boy/tree/ci-results/out) |
+
+## Sestavení
+
+```text
+python build.py             # dist/PaintBoy (kontrola velikosti < 10 MB)
+python build.py --test      # testy jádra (Linux přes Mono, Windows přímo)
+python build.py --selftest  # zkouška ve skutečném okně, snímky do out/selftest
+python build.py --zip       # dist/PaintBoy-win.zip
+```
+
+Potřebuje .NET SDK 8+ (`dotnet`), v Linuxu navíc `mono-complete`, `libgdiplus` a `xvfb-run`. Sestavení pro Windows a zkoušku
+na Windows dělá GitHub Actions po pushi do `main` (`.github/workflows/build.yml`).
+
+Licence MIT. Zadání a zkoušení Ondřej Kaplan, kód Kristína (Claude).

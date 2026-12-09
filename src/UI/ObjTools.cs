@@ -1,0 +1,501 @@
+// Nástroje upravitelných objektů: šipka, čára, obdélník, elipsa, mnohoúhelník, text, bublina, číslo, značka, zakrytí.
+// Objekt je v obrázku hned po nakreslení (krok historie), ale dokud nezačneš jinde, jde upravit táhly.
+using System;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using PaintBoy.App;
+using PaintBoy.Core;
+using PaintBoy.Model;
+
+namespace PaintBoy.UI
+{
+    abstract class ObjTool : Tool
+    {
+        protected Obj live;
+        protected Step step;
+        int handle = -1; bool moving; protected bool creating;
+        PointF last; protected PointF start;
+
+        protected ObjTool(IHost h) : base(h) { }
+        public Obj Live => live;
+        public override bool Busy => creating || handle >= 0 || moving;
+
+        protected abstract Obj Create(PointF p, MouseButtons b);
+        protected virtual void Shape(PointF from, PointF p, Keys mods) { }
+        protected virtual void Created() { }
+        protected virtual bool KeepEmpty => false;
+        protected virtual bool BodyDown(MouseEventArgs e, PointF p) => false;
+        protected virtual Cursor BodyCursor(PointF p) => Cursors.SizeAll;
+        /// <summary>Nastaví vlastnosti objektu z voleb na liště (tloušťka, styl…).</summary>
+        protected virtual void Apply(Obj o) { }
+
+        public override void Down(MouseEventArgs e, PointF p)
+        {
+            if (e.Button != MouseButtons.Left && e.Button != MouseButtons.Right) return;
+            if (live != null)
+            {
+                int hnd = C.HandleAt(live.Handles(), e.Location);
+                if (hnd >= 0) { handle = hnd; return; }
+                if (live.Hit(p))
+                {
+                    if (BodyDown(e, p)) return;
+                    moving = true; last = p; return;
+                }
+                Commit();
+            }
+            start = p; creating = true;
+            live = Create(p, e.Button);
+            step = Hist.Begin(live.Kind, live.Icon, live.Bounds(), live);
+            Redraw();
+        }
+
+        public override void Move(MouseEventArgs e, PointF p)
+        {
+            if (handle >= 0) { live.Drag(handle, p, Control.ModifierKeys); Redraw(); return; }
+            if (moving) { live.Move(p.X - last.X, p.Y - last.Y); last = p; Redraw(); return; }
+            if (creating) { Shape(start, p, Control.ModifierKeys); Redraw(); return; }
+            if (live != null)
+            {
+                var hs = live.Handles(); int hnd = C.HandleAt(hs, e.Location);
+                if (hnd >= 0) { C.Cursor = hs.First(x => x.Id == hnd).Cursor; return; }
+                if (live.Hit(p)) { C.Cursor = BodyCursor(p); return; }
+            }
+            C.Cursor = Cursor;
+        }
+
+        public override void Up(MouseEventArgs e, PointF p)
+        {
+            if (creating)
+            {
+                creating = false;
+                Created();
+                if (live != null && live.IsEmpty && !KeepEmpty) { Cancel(); return; }
+            }
+            handle = -1; moving = false;
+            C.Invalidate(); H.RefreshCommands();
+        }
+
+        public void Redraw()
+        {
+            if (live == null || step == null) return;
+            var old = step.Area;
+            Hist.Revert(step);
+            Hist.Grow(step, live.Bounds());
+            live.Paint(D.Bmp);
+            D.Touch(Rectangle.Union(old, step.Area));
+            C.Invalidate();
+        }
+
+        public override void Commit()
+        {
+            if (live == null) return;
+            if (live.IsEmpty) { Cancel(); return; }
+            BeforeCommit();
+            Redraw();
+            step.Label = live.Label;
+            live = null; step = null; creating = false; handle = -1; moving = false;
+            Hist.Touched(); C.Invalidate(); H.RefreshCommands();
+        }
+
+        protected virtual void BeforeCommit() { }
+
+        public void Cancel()
+        {
+            if (step != null) Hist.Cancel(step);
+            live = null; step = null; creating = false; handle = -1; moving = false;
+            C.Invalidate(); H.RefreshCommands();
+        }
+
+        /// <summary>Převezme objekt znovu otevřený z historie.</summary>
+        public virtual void Adopt(Obj o)
+        {
+            Commit();
+            live = o;
+            step = Hist.Begin(o.Kind, o.Icon, o.Bounds(), o);
+            Redraw();
+            H.RefreshCommands();
+        }
+
+        /// <summary>Volby z lišty platí pro příští objekt; živý objekt je převezme, jen když sedí ke stejnému nástroji.</summary>
+        public override void OptionsChanged() { if (live == null) return; Apply(live); Redraw(); }
+
+        public void Recolor(Color c1, Color c2) { if (live == null) return; live.C1 = c1; live.C2 = c2; Redraw(); }
+
+        public override bool Delete() { if (live == null) return false; Cancel(); return true; }
+        public override bool Escape() { if (live == null) return false; Commit(); return true; }
+
+        public override bool KeyDown(KeyEventArgs e)
+        {
+            if (live == null) return false;
+            if (e.KeyCode == Keys.Enter) { Commit(); return true; }
+            int d = (e.Modifiers & Keys.Shift) != 0 ? 10 : 1;
+            int dx = e.KeyCode == Keys.Left ? -d : e.KeyCode == Keys.Right ? d : 0, dy = e.KeyCode == Keys.Up ? -d : e.KeyCode == Keys.Down ? d : 0;
+            if (dx == 0 && dy == 0) return false;
+            live.Move(dx, dy); Redraw();
+            return true;
+        }
+
+        public override void DoubleClick(PointF p) { if (live == null) H.Reopen(p); }
+
+        public override void Overlay(Graphics g)
+        {
+            if (live == null || creating) return;
+            C.DrawFrame(g, live.Extent());
+            C.DrawHandles(g, live.Handles());
+        }
+
+        public override void Deactivate() { Commit(); }
+    }
+
+    sealed class LineTool : ObjTool
+    {
+        readonly bool arrow;
+        public LineTool(IHost h, bool arrow) : base(h) { this.arrow = arrow; }
+        public override string Id => arrow ? "arrow" : "line";
+        public override string Name => arrow ? "Šipka" : "Čára";
+        public override Keys Key => arrow ? Keys.A : Keys.L;
+        public override string Hint => "Táhni od začátku ke " + (arrow ? "hrotu" : "konci") + " · Shift = po 15° · táhla upraví konce · Enter položí, Del smaže";
+
+        protected override Obj Create(PointF p, MouseButtons b)
+        {
+            var o = new LineObj { A = p, B = p, Arrow = arrow, C1 = Col(b), C2 = Back(b) };
+            Apply(o); return o;
+        }
+
+        protected override void Apply(Obj o)
+        {
+            var l = (LineObj)o;
+            l.Width = Settings.Int(arrow ? "width.arrow" : "width.line");
+            l.Head = Settings.Int("arrow.head");
+            l.Dash = Settings.Int("line.dash");
+            l.Shadow = Settings.Bool("shape.shadow");
+        }
+
+        protected override void Shape(PointF from, PointF p, Keys mods) => ((LineObj)live).B = Obj.Snap(from, p, mods);
+    }
+
+    sealed class BoxTool : ObjTool
+    {
+        readonly bool ellipse;
+        public BoxTool(IHost h, bool ellipse) : base(h) { this.ellipse = ellipse; }
+        public override string Id => ellipse ? "ellipse" : "rect";
+        public override string Name => ellipse ? "Elipsa" : "Obdélník";
+        public override Keys Key => ellipse ? Keys.O : Keys.R;
+        public override string Hint => "Táhni · Shift = " + (ellipse ? "kruh" : "čtverec") + " · obrys / výplň v liště nahoře · výplň barvou 2 · Enter položí";
+
+        protected override Obj Create(PointF p, MouseButtons b)
+        {
+            var o = new BoxObj { R = new RectangleF(p, SizeF.Empty), Ellipse = ellipse, C1 = Col(b), C2 = Back(b) };
+            Apply(o); return o;
+        }
+
+        protected override void Apply(Obj o)
+        {
+            var x = (BoxObj)o;
+            x.Width = Settings.Int("width.shape");
+            x.Fill = Settings.Int("shape.fill");
+            x.Round = Settings.Bool("shape.round");
+            x.Dash = Settings.Int("line.dash");
+            x.Shadow = Settings.Bool("shape.shadow");
+        }
+
+        protected override void Shape(PointF from, PointF p, Keys mods)
+        {
+            if ((mods & Keys.Shift) != 0)
+            {
+                float s = Math.Max(Math.Abs(p.X - from.X), Math.Abs(p.Y - from.Y));
+                p = new PointF(from.X + s * Math.Sign(p.X - from.X + 1e-6f), from.Y + s * Math.Sign(p.Y - from.Y + 1e-6f));
+            }
+            ((BoxObj)live).R = RectangleF.FromLTRB(Math.Min(from.X, p.X), Math.Min(from.Y, p.Y), Math.Max(from.X, p.X), Math.Max(from.Y, p.Y));
+        }
+    }
+
+    sealed class RedactTool : ObjTool
+    {
+        public RedactTool(IHost h) : base(h) { }
+        public override string Id => "redact";
+        public override string Name => "Zakrytí";
+        public override Keys Key => Keys.X;
+        public override string Hint => "Táhni přes citlivé místo · černě je bezpečné; pixelace a rozmazání se dají u textu prolomit · okolní barvou smaže text na jednobarevném podkladu";
+
+        protected override Obj Create(PointF p, MouseButtons b) { var o = new RedactObj { R = new RectangleF(p, SizeF.Empty) }; Apply(o); return o; }
+        protected override void Apply(Obj o) { var r = (RedactObj)o; r.Mode = Settings.Int("redact.mode"); r.Strength = Settings.Int("redact.strength"); }
+        protected override void Shape(PointF from, PointF p, Keys mods) =>
+            ((RedactObj)live).R = RectangleF.FromLTRB((float)Math.Floor(Math.Min(from.X, p.X)), (float)Math.Floor(Math.Min(from.Y, p.Y)), (float)Math.Ceiling(Math.Max(from.X, p.X)), (float)Math.Ceiling(Math.Max(from.Y, p.Y)));
+    }
+
+    sealed class NumberTool : ObjTool
+    {
+        DateTime lastDigit;
+        public NumberTool(IHost h) : base(h) { }
+        public override string Id => "number";
+        public override string Name => "Číslo kroku";
+        public override Keys Key => Keys.N;
+        public override string Hint => "Klikni = další číslo (①②③…) · číslice na klávesnici změní číslo · počáteční číslo v liště nahoře";
+
+        protected override Obj Create(PointF p, MouseButtons b)
+        {
+            var o = new NumberObj { Center = p, N = Settings.Int("number.next"), C1 = Col(b) };
+            Apply(o); return o;
+        }
+
+        protected override void Apply(Obj o)
+        {
+            var n = (NumberObj)o;
+            n.D = Settings.Int("number.size"); n.Square = Settings.Int("number.shape") == 1; n.Shadow = Settings.Bool("shape.shadow");
+        }
+
+        protected override void Shape(PointF from, PointF p, Keys mods) => ((NumberObj)live).Center = p;
+        protected override void Created() { Settings.Set("number.next", ((NumberObj)live).N + 1); H.RefreshOptions(); }
+
+        public override bool KeyDown(KeyEventArgs e)
+        {
+            bool digit = e.KeyCode >= Keys.D0 && e.KeyCode <= Keys.D9 || e.KeyCode >= Keys.NumPad0 && e.KeyCode <= Keys.NumPad9;
+            if (live is NumberObj && digit && e.Modifiers == Keys.None)
+            {
+                var o = (NumberObj)live;
+                int d = e.KeyCode >= Keys.NumPad0 ? e.KeyCode - Keys.NumPad0 : e.KeyCode - Keys.D0;
+                o.N = (DateTime.Now - lastDigit).TotalSeconds < 1.2 && o.N < 1000 ? o.N * 10 + d : d;
+                lastDigit = DateTime.Now;
+                Settings.Set("number.next", o.N + 1); H.RefreshOptions(); Redraw();
+                return true;
+            }
+            return base.KeyDown(e);
+        }
+    }
+
+    sealed class StampTool : ObjTool
+    {
+        public StampTool(IHost h) : base(h) { }
+        public override string Id => "stamp";
+        public override string Name => "Značka";
+        public override Keys Key => Keys.Z;
+        public override string Hint => "Klikni = značka (fajfka, křížek, pozor, otazník, info, hvězda – vyber v liště nahoře) · táhnutím zvětšíš";
+
+        protected override Obj Create(PointF p, MouseButtons b)
+        {
+            float s = Settings.Int("stamp.size");
+            var o = new StampObj { R = new RectangleF(p.X - s / 2, p.Y - s / 2, s, s) };
+            Apply(o); return o;
+        }
+
+        protected override void Apply(Obj o) { var s = (StampObj)o; s.Type = Settings.Int("stamp.kind"); s.Shadow = Settings.Bool("shape.shadow"); }
+
+        protected override void Shape(PointF from, PointF p, Keys mods)
+        {
+            float d = Math.Max(Math.Abs(p.X - from.X), Math.Abs(p.Y - from.Y));
+            if (d < 8) return;
+            ((StampObj)live).R = new RectangleF(Math.Min(from.X, from.X + Math.Sign(p.X - from.X) * d), Math.Min(from.Y, from.Y + Math.Sign(p.Y - from.Y) * d), d, d);
+        }
+    }
+
+    sealed class PolygonTool : ObjTool
+    {
+        bool building;
+        public PolygonTool(IHost h) : base(h) { }
+        public override string Id => "polygon";
+        public override string Name => "Mnohoúhelník";
+        public override Keys Key => Keys.Y;
+        public override bool Busy => building || base.Busy;
+        public override string Hint => "Klikej body · klik na první bod uzavře · dvojklik nebo Enter dokončí · Shift = po 15°";
+
+        protected override Obj Create(PointF p, MouseButtons b)
+        {
+            var o = new PolyObj { C1 = Col(b), C2 = Back(b) };
+            o.Pts.Add(p); o.Pts.Add(p);
+            Apply(o); return o;
+        }
+
+        protected override void Apply(Obj o)
+        {
+            var x = (PolyObj)o;
+            x.Width = Settings.Int("width.shape"); x.Fill = Settings.Int("shape.fill"); x.Dash = Settings.Int("line.dash"); x.Shadow = Settings.Bool("shape.shadow");
+        }
+
+        protected override void Created() { building = true; }
+
+        public override void Down(MouseEventArgs e, PointF p)
+        {
+            if (!building) { base.Down(e, p); return; }
+            var po = (PolyObj)live;
+            if (po.Pts.Count >= 4 && C.Near(po.Pts[0], e.Location, 8)) { po.Pts.RemoveAt(po.Pts.Count - 1); po.Closed = true; Finish(); return; }
+            po.Pts[po.Pts.Count - 1] = Obj.Snap(po.Pts[po.Pts.Count - 2], p, Control.ModifierKeys);
+            po.Pts.Add(po.Pts[po.Pts.Count - 1]);
+            Redraw();
+        }
+
+        public override void Move(MouseEventArgs e, PointF p)
+        {
+            if (!building) { base.Move(e, p); return; }
+            var po = (PolyObj)live;
+            po.Pts[po.Pts.Count - 1] = Obj.Snap(po.Pts[po.Pts.Count - 2], p, Control.ModifierKeys);
+            Redraw();
+        }
+
+        public override void Up(MouseEventArgs e, PointF p) { if (!building || creating) base.Up(e, p); }
+
+        void Finish()
+        {
+            building = false;
+            var po = (PolyObj)live;
+            while (po.Pts.Count > 2 && po.Pts[po.Pts.Count - 1] == po.Pts[po.Pts.Count - 2]) po.Pts.RemoveAt(po.Pts.Count - 1);
+            if (po.Pts.Count < 2 || po.Pts[0] == po.Pts[po.Pts.Count - 1] && po.Pts.Count == 2) { Cancel(); return; }
+            Redraw(); C.Invalidate(); H.RefreshCommands();
+        }
+
+        public override void DoubleClick(PointF p) { if (building) { var po = (PolyObj)live; if (po.Pts.Count > 2) po.Pts.RemoveAt(po.Pts.Count - 1); Finish(); } else base.DoubleClick(p); }
+        public override bool KeyDown(KeyEventArgs e) { if (building && e.KeyCode == Keys.Enter) { ((PolyObj)live).Pts.RemoveAt(((PolyObj)live).Pts.Count - 1); Finish(); return true; } return base.KeyDown(e); }
+        public override bool Escape() { if (building) { ((PolyObj)live).Pts.RemoveAt(((PolyObj)live).Pts.Count - 1); Finish(); return true; } return base.Escape(); }
+        public override void Commit() { if (building) { ((PolyObj)live).Pts.RemoveAt(((PolyObj)live).Pts.Count - 1); building = false; } base.Commit(); }
+        public override void Overlay(Graphics g) { if (!building) base.Overlay(g); }
+    }
+
+    /// <summary>Text: klikni a piš; táhnutím určíš šířku zalomení. Dvojklik na položený text ho otevře znovu.</summary>
+    class TextTool : ObjTool
+    {
+        public TextTool(IHost h) : base(h) { }
+        public override string Id => "text";
+        public override string Name => "Text";
+        public override Keys Key => Keys.T;
+        public override Cursor Cursor => Cursors.IBeam;
+        public override string Hint => "Klikni a piš · táhnutím zvolíš šířku řádku · Esc nebo klik vedle = položit · dvojklik = upravit znovu · Ω vloží symbol";
+        protected TextObj T => live as TextObj;
+        public override bool Editing => T != null && T.Editing;
+        protected override bool KeepEmpty => true;
+
+        protected override Obj Create(PointF p, MouseButtons b)
+        {
+            var t = new TextObj { Pos = p, C1 = Col(b), C2 = Back(b), Editing = true };
+            Apply(t);
+            t.Pos = new PointF(p.X, p.Y - t.LineH / 2);
+            return t;
+        }
+
+        protected override void Apply(Obj o)
+        {
+            var t = (TextObj)o;
+            t.FontName = Settings.Str("text.font"); t.SizePt = Settings.Int("text.size");
+            t.Bold = Settings.Bool("text.bold"); t.Italic = Settings.Bool("text.italic");
+            if (!(t is BubbleObj)) { t.Back = Settings.Int("text.back"); t.Shadow = Settings.Bool("shape.shadow"); }
+        }
+
+        protected override void Shape(PointF from, PointF p, Keys mods)
+        {
+            if (Math.Abs(p.X - from.X) < 12) return;
+            T.Wrap = Math.Abs(p.X - from.X);
+            T.Pos = new PointF(Math.Min(from.X, p.X), Math.Min(from.Y, p.Y));
+        }
+
+        protected override bool BodyDown(MouseEventArgs e, PointF p)
+        {
+            if (!T.Editing || !T.TextRect().Contains(p)) return false;
+            T.Caret = T.CaretFromPoint(p); C.ResetCaret(); C.Invalidate();
+            return true;
+        }
+
+        protected override Cursor BodyCursor(PointF p) => T.Editing && T.TextRect().Contains(p) ? Cursors.IBeam : Cursors.SizeAll;
+
+        public override bool Char(char c)
+        {
+            if (!Editing) return false;
+            if (c == '\b') T.Backspace();
+            else if (c == '\r' || c == '\n') T.Insert("\n");
+            else if (c >= ' ' && c != '\u007f') T.Insert(c.ToString());
+            else return false;
+            Redraw();
+            return true;
+        }
+
+        public override bool KeyDown(KeyEventArgs e)
+        {
+            if (!Editing) return base.KeyDown(e);
+            switch (e.KeyCode)
+            {
+                case Keys.Left: T.CaretBy(-1); break;
+                case Keys.Right: T.CaretBy(1); break;
+                case Keys.Up: T.CaretLine(-1); break;
+                case Keys.Down: T.CaretLine(1); break;
+                case Keys.Home: T.CaretHomeEnd(false); break;
+                case Keys.End: T.CaretHomeEnd(true); break;
+                case Keys.Delete: T.DeleteChar(); Redraw(); break;
+                case Keys.Enter when (e.Modifiers & Keys.Control) != 0: Commit(); break;
+                case Keys.Escape: Commit(); break;
+                default: return false;
+            }
+            C.Invalidate();
+            return true;
+        }
+
+        public void InsertText(string s) { if (!Editing) return; T.Insert(s); Redraw(); }
+
+        public override void DoubleClick(PointF p)
+        {
+            if (T != null && !T.Editing && T.Hit(p)) { T.Editing = true; T.Caret = T.Text.Length; C.Invalidate(); return; }
+            base.DoubleClick(p);
+        }
+
+        public override void Adopt(Obj o)
+        {
+            base.Adopt(o);
+            if (T != null) { T.Editing = true; T.Caret = T.Text.Length; Redraw(); }
+        }
+
+        protected override void BeforeCommit() { if (T != null) T.Editing = false; }
+        public override bool Escape() { if (live == null) return false; Commit(); return true; }
+
+        public override void Overlay(Graphics g)
+        {
+            base.Overlay(g);
+            if (Editing) C.DrawCaret(g, T.CaretRect());
+        }
+    }
+
+    /// <summary>Bublina: klikni tam, kam má ukazovat, a táhni, kde má být; velikost se řídí textem.</summary>
+    sealed class BubbleTool : TextTool
+    {
+        public BubbleTool(IHost h) : base(h) { }
+        public override string Id => "bubble";
+        public override string Name => "Bublina";
+        public override Keys Key => Keys.B;
+        public override Cursor Cursor => Cursors.Cross;
+        public override string Hint => "Klikni, kam má bublina ukazovat, a táhni na místo bubliny · piš · velikost se řídí textem · táhla: ocas, šířka řádku, přesun";
+        BubbleObj Bb => live as BubbleObj;
+
+        protected override Obj Create(PointF p, MouseButtons b)
+        {
+            var o = new BubbleObj { Tail = p, C1 = Col(b), C2 = Back(b), Editing = true };
+            Apply(o);
+            var sz = o.TextSize();
+            o.Pos = new PointF(p.X + o.Px * 2, p.Y - o.Px * 4 - sz.Height);
+            return o;
+        }
+
+        protected override void Apply(Obj o)
+        {
+            base.Apply(o);
+            var bb = (BubbleObj)o;
+            bb.Style = Settings.Int("bubble.kind"); bb.Wrap = Settings.Int("bubble.wrap");
+            bb.Width = Settings.Int("width.bubble"); bb.Shadow = Settings.Bool("shape.shadow");
+        }
+
+        protected override void Shape(PointF from, PointF p, Keys mods)
+        {
+            if (Math.Abs(p.X - from.X) + Math.Abs(p.Y - from.Y) < 10) return;
+            var sz = Bb.TextSize();
+            Bb.Pos = new PointF(p.X - sz.Width / 2, p.Y - sz.Height / 2);
+        }
+
+        protected override bool BodyDown(MouseEventArgs e, PointF p)
+        {
+            if (Bb.Editing && Bb.TextRect().Contains(p)) { Bb.Caret = Bb.CaretFromPoint(p); C.ResetCaret(); C.Invalidate(); return true; }
+            return false;
+        }
+
+        public override void DoubleClick(PointF p)
+        {
+            if (Bb != null && !Bb.Editing && Bb.Hit(p)) { Bb.Editing = true; Bb.Caret = Bb.Text.Length; C.Invalidate(); return; }
+            base.DoubleClick(p);
+        }
+    }
+}

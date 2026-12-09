@@ -1,0 +1,8 @@
+{
+  "about": "Manifest assetů (standard I1). Paint-Boy nepoužívá cizí díla: ikony kreslí kód (src/UI/Glyphs.cs), písma jsou systémová písma Windows, nic se nepřibaluje.",
+  "items": [
+    {"path": "src/UI/Glyphs.cs", "what": "Čárové ikony a ikona aplikace (src/PaintBoy.ico vyrábí PaintBoy.exe --make-icon)", "author": "Kristína (Claude) pro Ondřeje Kaplana", "license": "MIT", "source": "vlastní", "modified": "—"},
+    {"path": "system:.NET Framework 4.8, GDI+", "what": "běhové prostředí a kreslení (součást Windows, nepřibaluje se)", "author": "Microsoft", "license": "LicenseRef-Windows", "source": "https://dotnet.microsoft.com/"},
+    {"path": "system:fonts", "what": "Segoe UI, Arial, Calibri, Verdana, Georgia, Times New Roman, Consolas, Comic Sans MS, Impact, Segoe Print (jen se používají z Windows, nepřibalují se)", "author": "Microsoft a další", "license": "LicenseRef-Windows-fonts", "source": "Windows"}
+  ]
+}

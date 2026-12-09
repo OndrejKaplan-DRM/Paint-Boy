@@ -1,0 +1,27 @@
+{
+  "name": "Paint-Boy",
+  "version": "0.1.0",
+  "build_date": "2026-12-09T13:36",
+  "commit": null,
+  "commits": null,
+  "first_commit": null,
+  "last_commit": null,
+  "history_complete": true,
+  "sessions": 1,
+  "journal_entries": 12,
+  "minutes_logged": 45,
+  "tests": 2,
+  "ai": {
+    "tools": [
+      "Claude (claude.ai, cloudová sešna)"
+    ],
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "tokens": "neznámé"
+  },
+  "author": "Ondřej Kaplan (zadání a zkoušení), Kristína (Claude) – kód",
+  "repo": "https://github.com/OndrejKaplan-DRM/Paint-Boy",
+  "license": "MIT",
+  "note": "Údaje, které nejde zjistit (tokeny, přesný čas modelu), jsou \"neznámé\"; nic se neodhaduje."
+}

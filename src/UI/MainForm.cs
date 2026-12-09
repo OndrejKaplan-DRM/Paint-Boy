@@ -1,0 +1,403 @@
+// Hlavní okno: nabídky, lišta příkazů, lišta voleb nástroje, sloupec nástrojů vlevo, plátno, historie, paleta, stav.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using PaintBoy.App;
+using PaintBoy.Core;
+
+namespace PaintBoy.UI
+{
+    sealed partial class MainForm : Form, IHost
+    {
+        Doc doc;
+        readonly Canvas canvas = new Canvas { Dock = DockStyle.Fill };
+        Tool tool, prevTool;
+        readonly List<Tool> tools = new List<Tool>();
+        Color c1, c2;
+        readonly MenuStrip menu = new MenuStrip();
+        readonly ToolStrip bar = new ToolStrip();
+        readonly ToolStrip toolCol = new ToolStrip();
+        OptionsBar opts;
+        Palette palette;
+        HistoryPanel hist;
+        readonly StatusStrip status = new StatusStrip();
+        ToolStripStatusLabel stHint, stPos, stSel, stSize, stZoom;
+        readonly Options opt;
+        bool spaceDown, clipHasImage;
+        public static readonly FlatRenderer Renderer = new FlatRenderer();
+
+        public Bitmap CurrentBitmap => doc?.Bmp;
+        public Canvas Canvas => canvas;
+        public Doc Doc => doc;
+        public Color C1 => c1;
+        public Color C2 => c2;
+        public Tool CurrentTool => tool;
+        public IReadOnlyList<Tool> Tools => tools;
+
+        public MainForm(Options o)
+        {
+            opt = o;
+            Text = "Paint-Boy";
+            Font = Ui.Font;
+            KeyPreview = true;
+            AllowDrop = true;
+            BackColor = Theme.Chrome;
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            c1 = Settings.Col("color.1"); c2 = Settings.Col("color.2");
+            SuspendLayout();
+            BuildTools();
+            BuildCommands();
+            BuildMenu();
+            BuildBar();
+            opts = new OptionsBar(this);
+            palette = new Palette(this);
+            hist = new HistoryPanel(this) { Dock = DockStyle.Right, Visible = Settings.Bool("ui.history") };
+            BuildStatus();
+            Controls.Add(canvas);
+            Controls.Add(hist);
+            Controls.Add(toolCol);
+            Controls.Add(palette);
+            Controls.Add(status);
+            Controls.Add(opts.Strip);
+            Controls.Add(bar);
+            Controls.Add(menu);
+            MainMenuStrip = menu;
+            ResumeLayout(false);
+            canvas.SpaceHeld = () => spaceDown;
+            canvas.PointerMoved += p => stPos.Text = p.HasValue && doc != null && p.Value.X >= 0 && p.Value.Y >= 0 && p.Value.X < doc.Width && p.Value.Y < doc.Height
+                ? $"{(int)Math.Floor(p.Value.X)}, {(int)Math.Floor(p.Value.Y)} px" : "";
+            canvas.ViewChanged += () => { stZoom.Text = $"{Math.Round(canvas.Zoom * 100)} %"; opts.SyncZoom(canvas.Zoom); };
+            canvas.CanvasResizeRequested += sz => ResizeCanvas(sz.Width, sz.Height, ContentAlignment.TopLeft, "Velikost plátna");
+            RestoreWindow();
+            StartDoc();
+            SelectTool(tools.FirstOrDefault(t => t.Id == Settings.Str("tool")) ?? tools.First(t => t.Id == "arrow"));
+            Application.Idle += OnIdle;
+        }
+
+        void BuildTools()
+        {
+            tools.Add(new SelectTool(this));
+            tools.Add(new CropTool(this));
+            tools.Add(new BrushTool(this, "pencil", "Tužka", Keys.P));
+            tools.Add(new BrushTool(this, "pen", "Pero", Keys.E));
+            tools.Add(new BrushTool(this, "marker", "Fixa", Keys.M));
+            tools.Add(new HighlighterTool(this));
+            tools.Add(new BrushTool(this, "eraser", "Guma", Keys.G));
+            tools.Add(new FillTool(this));
+            tools.Add(new PickerTool(this));
+            tools.Add(new TextTool(this));
+            tools.Add(new BubbleTool(this));
+            tools.Add(new LineTool(this, true));
+            tools.Add(new LineTool(this, false));
+            tools.Add(new BoxTool(this, false));
+            tools.Add(new BoxTool(this, true));
+            tools.Add(new PolygonTool(this));
+            tools.Add(new NumberTool(this));
+            tools.Add(new StampTool(this));
+            tools.Add(new RedactTool(this));
+
+            toolCol.Dock = DockStyle.Left;
+            toolCol.LayoutStyle = ToolStripLayoutStyle.VerticalStackWithOverflow;
+            toolCol.GripStyle = ToolStripGripStyle.Hidden;
+            toolCol.Renderer = Renderer;
+            toolCol.ImageScalingSize = new Size(Glyphs.IconSize, Glyphs.IconSize);
+            toolCol.Padding = new Padding(Ui.S(3), Ui.S(4), Ui.S(3), Ui.S(4));
+            toolCol.CanOverflow = true;
+            string[] groupsAfter = { "crop", "eraser", "picker", "bubble", "polygon", "stamp" };
+            foreach (var t in tools)
+            {
+                var b = new ToolStripButton
+                {
+                    Image = Glyphs.Get(t.Icon, Glyphs.IconSize), DisplayStyle = ToolStripItemDisplayStyle.Image, Tag = t,
+                    ToolTipText = $"{t.Name} ({t.Key})", AutoSize = false, Size = new Size(Ui.S(30), Ui.S(28)), Margin = new Padding(0, 0, 0, Ui.S(1)),
+                    AccessibleName = t.Name,
+                };
+                b.Click += (s, e) => SelectTool(t);
+                toolCol.Items.Add(b);
+                if (groupsAfter.Contains(t.Id)) toolCol.Items.Add(new ToolStripSeparator());
+            }
+        }
+
+        public void SelectTool(Tool t)
+        {
+            if (t == null) return;
+            if (tool != null && tool != t) { tool.Deactivate(); if (tool.Id != "picker") prevTool = tool; }
+            tool = t;
+            canvas.Tool = t;
+            canvas.Cursor = t.Cursor;
+            t.Activate();
+            foreach (ToolStripItem it in toolCol.Items) if (it is ToolStripButton b) b.Checked = b.Tag == t;
+            opts.Show(t);
+            stHint.Text = t.Hint;
+            if (t.Id != "picker") Settings.Set("tool", t.Id);
+            canvas.Invalidate();
+            RefreshCommands();
+        }
+
+        public void SelectTool(string id) => SelectTool(tools.FirstOrDefault(t => t.Id == id));
+        /// <summary>Symbol z lišty: do rozepsaného textu, jinak nový text uprostřed pohledu.</summary>
+        public void InsertSymbol(string s)
+        {
+            if (tool is TextTool tt && tt.Editing) { tt.InsertText(s); canvas.Focus(); return; }
+            SelectTool("text");
+            var v = canvas.VisibleImage;
+            var p = new PointF(v.X + v.Width / 2, v.Y + v.Height / 2);
+            var t = (TextTool)tool;
+            t.Down(new MouseEventArgs(MouseButtons.Left, 1, (int)canvas.ToView(p).X, (int)canvas.ToView(p).Y, 0), p);
+            t.Up(new MouseEventArgs(MouseButtons.Left, 1, (int)canvas.ToView(p).X, (int)canvas.ToView(p).Y, 0), p);
+            t.InsertText(s);
+            canvas.Focus();
+        }
+
+        public void RestorePreviousTool() => SelectTool(prevTool ?? tools.First(t => t.Id == "arrow"));
+
+        void BuildStatus()
+        {
+            status.Renderer = Renderer;
+            status.SizingGrip = true;
+            stHint = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Ink2 };
+            stPos = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(90), TextAlign = ContentAlignment.MiddleLeft };
+            stSel = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(110), TextAlign = ContentAlignment.MiddleLeft };
+            stSize = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(150), TextAlign = ContentAlignment.MiddleLeft };
+            stZoom = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(56), TextAlign = ContentAlignment.MiddleRight };
+            status.Items.AddRange(new ToolStripItem[] { stHint, stPos, stSel, stSize, stZoom });
+        }
+
+        // ---- IHost ----
+        public void SetColor(Color c, int which)
+        {
+            if (which == 1 && tool is HighlighterTool) { Settings.Set("highlighter.color", c); opts.Show(tool); palette.Invalidate(); return; }
+            if (which == 1) c1 = c; else c2 = c;
+            Settings.Set("color.1", c1); Settings.Set("color.2", c2);
+            if (tool is ObjTool ot) ot.Recolor(c1, c2);
+            palette.Invalidate();
+        }
+
+        public void SwapColors() { var t = c1; c1 = c2; c2 = t; SetColor(c1, 1); SetColor(c2, 2); }
+
+        string transient; DateTime transientAt;
+        public void Status(string msg) { transient = msg; transientAt = DateTime.Now; stHint.Text = msg; }
+
+        public void RefreshOptions() => opts.Show(tool);
+
+        public bool Reopen(PointF p)
+        {
+            var s = doc.History.FindReopenable(p);
+            return s != null && ReopenStep(s);
+        }
+
+        bool ReopenStep(Step s)
+        {
+            if (!(s.Obj is Model.Obj o)) return false;
+            if (doc.History.Reopen(s) == null) return false;
+            var t = ToolFor(o);
+            if (t == null) return false;
+            SelectTool(t);
+            t.Adopt(o);
+            Status($"Upravuješ: {o.Kind.ToLowerInvariant()} · táhla a volby nahoře · Esc položí");
+            return true;
+        }
+
+        ObjTool ToolFor(Model.Obj o)
+        {
+            string id = o switch
+            {
+                Model.BubbleObj _ => "bubble", Model.TextObj _ => "text",
+                Model.LineObj l => l.Arrow ? "arrow" : "line",
+                Model.BoxObj b => b.Ellipse ? "ellipse" : "rect",
+                Model.PolyObj _ => "polygon", Model.NumberObj _ => "number", Model.StampObj _ => "stamp", Model.RedactObj _ => "redact",
+                _ => null
+            };
+            return tools.FirstOrDefault(t => t.Id == id) as ObjTool;
+        }
+
+        public void ShowSelectionMenu(Point viewPoint)
+        {
+            var m = new ContextMenuStrip { Renderer = Renderer, ImageScalingSize = new Size(Ui.S(16), Ui.S(16)) };
+            foreach (var id in new[] { "cut", "copy", "paste", "-", "cropsel", "-", "rotr", "rotl", "fliph", "flipv", "-", "delete" })
+                m.Items.Add(id == "-" ? (ToolStripItem)new ToolStripSeparator() : MenuItem(id));
+            m.Closed += (s, e) => BeginInvoke(new Action(m.Dispose));
+            m.Show(canvas, viewPoint);
+        }
+
+        // ---- dokument ----
+        void StartDoc()
+        {
+            if (opt.File != null && File.Exists(opt.File)) { if (Open(opt.File, false)) return; }
+            if (opt.Clip) { var b = ImageIO.FromClipboard(out _); if (b != null) { SetDoc(new Doc(b)); Status("Obrázek ze schránky"); return; } }
+            NewBlank(Settings.Int("new.width"), Settings.Int("new.height"), Color.White);
+            doc.Scratch = true;
+        }
+
+        public void NewBlank(int w, int h, Color bg) => SetDoc(new Doc(Raster.New(w, h, bg)));
+
+        public void SetDoc(Doc d)
+        {
+            foreach (var t in tools) if (t is SelectTool st) st.Reset(); else if (t is ObjTool ot) ot.Cancel();
+            var old = doc;
+            doc = d;
+            doc.History.Changed += OnHistoryChanged;
+            doc.Resized += UpdateTitle;
+            canvas.SetDoc(doc);
+            old?.Dispose();
+            hist.Bind(doc);
+            UpdateTitle();
+            RefreshCommands();
+        }
+
+        void OnHistoryChanged() { hist.Refresh_(); UpdateTitle(); RefreshCommands(); }
+
+        void UpdateTitle()
+        {
+            if (doc == null) return;
+            Text = (doc.Dirty ? "• " : "") + doc.Title + " – Paint-Boy";
+            stSize.Text = $"{doc.Width} × {doc.Height} px" + (Math.Abs(doc.Dpi - 96) > 0.5 ? $" · {Math.Round(doc.Dpi)} DPI" : "");
+        }
+
+        void OnIdle(object s, EventArgs e)
+        {
+            if (doc == null) return;
+            if (tool is SelectTool st && st.HasSelection) { var r = st.Region; stSel.Text = $"▭ {r.Width} × {r.Height}"; }
+            else if (tool is CropTool ct && ct.HasRect) { var r = ct.Rect; stSel.Text = $"✂ {r.Width} × {r.Height}"; }
+            else stSel.Text = "";
+            if (transient != null && (DateTime.Now - transientAt).TotalSeconds > 6) { transient = null; stHint.Text = tool?.Hint; }
+        }
+
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            clipHasImage = ImageIO.ClipboardHasImage();
+            RefreshCommands();
+        }
+
+        // ---- klávesy ----
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            var focused = Control.FromHandle(msg.HWnd);
+            bool typing = focused is TextBoxBase || focused is ComboBox || focused is UpDownBase || (focused?.Parent is UpDownBase);
+            Keys key = keyData & Keys.KeyCode, mods = keyData & Keys.Modifiers;
+            bool editing = tool != null && tool.Editing;
+            if (editing && (mods == Keys.None || mods == Keys.Shift || keyData == (Keys.Control | Keys.Enter)))
+                return base.ProcessCmdKey(ref msg, keyData);
+            if (editing && mods == Keys.Control && (key == Keys.V || key == Keys.C || key == Keys.X || key == Keys.A))
+            {
+                if (key == Keys.V && Clipboard.ContainsText() && tool is TextTool tt) { tt.InsertText(Clipboard.GetText()); return true; }
+                if (key != Keys.V) return true;
+            }
+            if (typing && (mods == Keys.None || mods == Keys.Shift) && key != Keys.Escape && !(key >= Keys.F1 && key <= Keys.F24)) return base.ProcessCmdKey(ref msg, keyData);
+            // česká a slovenská klávesnice: „+“ je na klávese 1, takže Ctrl+„+“ přijde jako Ctrl+1
+            if (keyData == (Keys.Control | Keys.D1) && CzechLayout()) { cmds["zoomin"].Run(); return true; }
+            foreach (var c in cmds.Values)
+                if (keyData != Keys.None && (c.Keys == keyData || c.Keys2 == keyData || c.Keys3 == keyData))
+                {
+                    if (c.Enabled()) { c.Run(); RefreshCommands(); }
+                    return true;
+                }
+            if (mods == Keys.None && !typing)
+            {
+                var t = tools.FirstOrDefault(x => x.Key == key);
+                if (t != null && !(tool != null && tool.Busy)) { SelectTool(t); return true; }
+                if (key == Keys.Escape) { if (tool != null && tool.Escape()) { RefreshCommands(); return true; } }
+                if (key == Keys.Delete) { if (tool != null && tool.Delete()) { RefreshCommands(); return true; } }
+                if (key == Keys.OemOpenBrackets || key == Keys.OemCloseBrackets) { opts.NudgeWidth(key == Keys.OemCloseBrackets ? 1 : -1); return true; }
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        static bool CzechLayout()
+        {
+            try { var l = InputLanguage.CurrentInputLanguage.Culture.TwoLetterISOLanguageName; return l == "cs" || l == "sk"; } catch { return false; }
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space && !(tool != null && tool.Editing) && !(ActiveControl is TextBoxBase)) { spaceDown = true; if (!canvas.Capture) canvas.Cursor = Cursors.Hand; }
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space) { spaceDown = false; canvas.Cursor = tool?.Cursor ?? Cursors.Default; }
+            base.OnKeyUp(e);
+        }
+
+        // ---- přetažení souboru ----
+        protected override void OnDragEnter(DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] f && f.Any(ImageIO.IsImagePath))
+                e.Effect = DragDropEffects.Copy;
+            base.OnDragEnter(e);
+        }
+
+        protected override void OnDragDrop(DragEventArgs e)
+        {
+            if (e.Data.GetData(DataFormats.FileDrop) is string[] f)
+            {
+                var p = f.FirstOrDefault(ImageIO.IsImagePath);
+                if (p != null) BeginInvoke(new Action(() => Open(p, true)));
+            }
+            base.OnDragDrop(e);
+        }
+
+        // ---- okno ----
+        void RestoreWindow()
+        {
+            StartPosition = FormStartPosition.Manual;
+            var parts = Settings.Str("window.bounds").Split(',').Select(x => int.TryParse(x, out int v) ? v : int.MinValue).ToArray();
+            var area = Screen.PrimaryScreen.WorkingArea;
+            var r = parts.Length == 4 && parts.All(v => v != int.MinValue) ? new Rectangle(parts[0], parts[1], parts[2], parts[3]) : Rectangle.Empty;
+            if (r.Width < 400 || r.Height < 300 || !Screen.AllScreens.Any(sc => sc.WorkingArea.IntersectsWith(r)))
+                r = new Rectangle(area.X + area.Width / 10, area.Y + area.Height / 10, area.Width * 4 / 5, area.Height * 4 / 5);
+            Bounds = r;
+            MinimumSize = Ui.Sz(640, 420);
+            if (Settings.Bool("window.max") && opt.SelfTestDir == null) WindowState = FormWindowState.Maximized;
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            canvas.Focus();
+            if (doc != null) canvas.FitOrActual();
+            if (opt.ProbeFile != null)
+            {
+                EventHandler once = null;
+                once = (s, a) =>
+                {
+                    Application.Idle -= once;
+                    try { File.WriteAllText(opt.ProbeFile, Program.Clock.ElapsedMilliseconds.ToString()); } catch { }
+                    Close();
+                };
+                Application.Idle += once;
+            }
+            if (opt.SelfTestDir != null) BeginInvoke(new Action(() => SelfTest.Run(this, opt.SelfTestDir)));
+        }
+
+        public bool SkipSavePrompt;
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            tool?.Commit();
+            if (!SkipSavePrompt && opt.ProbeFile == null && opt.SelfTestDir == null && !AskSave()) { e.Cancel = true; return; }
+            Settings.Set("window.max", WindowState == FormWindowState.Maximized);
+            var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            Settings.Set("window.bounds", $"{b.X},{b.Y},{b.Width},{b.Height}");
+            Settings.Set("ui.history", hist.Visible);
+            if (opt.SelfTestDir == null && opt.ProbeFile == null) Settings.Save();
+            Application.Idle -= OnIdle;
+            base.OnFormClosing(e);
+        }
+
+        /// <summary>Neuložené změny: Ano = uložit, Ne = zahodit, Zrušit = nic. Vrací true, když se smí pokračovat.</summary>
+        public bool AskSave()
+        {
+            tool?.Commit();
+            if (doc == null || !doc.Dirty) return true;
+            var r = MessageBox.Show(this, $"Uložit změny v souboru „{doc.Title}“?", "Paint-Boy", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            if (r == DialogResult.Cancel) return false;
+            return r == DialogResult.No || Save();
+        }
+    }
+}
