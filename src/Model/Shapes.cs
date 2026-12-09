@@ -68,6 +68,7 @@ namespace PaintBoy.Model
         }
 
         public override bool Hit(PointF p) => DistToSegment(p, A, B) <= Width / 2 + HitTol + (Arrow ? HeadLen * 0.3f : 0);
+        public override RectangleF Frame() => RectangleF.Empty;
         public override IList<Handle> Handles() => new[] { new Handle(0, A, Cursors.Cross), new Handle(1, B, Cursors.Cross) };
         public override void Drag(int id, PointF p, Keys mods) { if (id == 0) A = Snap(B, p, mods); else B = Snap(A, p, mods); }
         public override void Move(float dx, float dy) { A = new PointF(A.X + dx, A.Y + dy); B = new PointF(B.X + dx, B.Y + dy); }

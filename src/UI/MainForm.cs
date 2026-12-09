@@ -46,16 +46,24 @@ namespace PaintBoy.UI
             AllowDrop = true;
             BackColor = Theme.Chrome;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            Program.Mark("ikona okna");
             c1 = Settings.Col("color.1"); c2 = Settings.Col("color.2");
             SuspendLayout();
             BuildTools();
+            Program.Mark("nástroje");
             BuildCommands();
+            Program.Mark("příkazy");
             BuildMenu();
+            Program.Mark("nabídky");
             BuildBar();
+            Program.Mark("lišta");
             opts = new OptionsBar(this);
+            Program.Mark("lišta voleb");
             palette = new Palette(this);
+            Program.Mark("paleta");
             hist = new HistoryPanel(this) { Dock = DockStyle.Right, Visible = Settings.Bool("ui.history") };
             BuildStatus();
+            Program.Mark("historie a stav");
             Controls.Add(canvas);
             Controls.Add(hist);
             Controls.Add(toolCol);
@@ -66,6 +74,7 @@ namespace PaintBoy.UI
             Controls.Add(menu);
             MainMenuStrip = menu;
             ResumeLayout(false);
+            Program.Mark("rozvržení");
             canvas.SpaceHeld = () => spaceDown;
             canvas.PointerMoved += p => stPos.Text = p.HasValue && doc != null && p.Value.X >= 0 && p.Value.Y >= 0 && p.Value.X < doc.Width && p.Value.Y < doc.Height
                 ? $"{(int)Math.Floor(p.Value.X)}, {(int)Math.Floor(p.Value.Y)} px" : "";
@@ -73,6 +82,7 @@ namespace PaintBoy.UI
             canvas.CanvasResizeRequested += sz => ResizeCanvas(sz.Width, sz.Height, ContentAlignment.TopLeft, "Velikost plátna");
             RestoreWindow();
             StartDoc();
+            Program.Mark("obrázek");
             SelectTool(tools.FirstOrDefault(t => t.Id == Settings.Str("tool")) ?? tools.First(t => t.Id == "arrow"));
             Application.Idle += OnIdle;
         }
@@ -269,8 +279,7 @@ namespace PaintBoy.UI
         protected override void OnActivated(EventArgs e)
         {
             base.OnActivated(e);
-            clipHasImage = ImageIO.ClipboardHasImage();
-            RefreshCommands();
+            BeginInvoke(new Action(() => { clipHasImage = ImageIO.ClipboardHasImage(); RefreshCommands(); }));   // až po vykreslení
         }
 
         // ---- klávesy ----
@@ -358,6 +367,7 @@ namespace PaintBoy.UI
 
         protected override void OnShown(EventArgs e)
         {
+            Program.Mark("zobrazeno");
             base.OnShown(e);
             canvas.Focus();
             if (doc != null) canvas.FitOrActual();
@@ -367,7 +377,8 @@ namespace PaintBoy.UI
                 once = (s, a) =>
                 {
                     Application.Idle -= once;
-                    try { File.WriteAllText(opt.ProbeFile, Program.Clock.ElapsedMilliseconds.ToString()); } catch { }
+                    Program.Mark("první vykreslení");
+                    try { File.WriteAllText(opt.ProbeFile, Program.Clock.ElapsedMilliseconds + "\n" + Program.Marks); } catch { }
                     Close();
                 };
                 Application.Idle += once;

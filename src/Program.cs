@@ -49,20 +49,29 @@ namespace PaintBoy
         }
         public static Options Opt;
         static UI.MainForm form;
+        static readonly System.Collections.Generic.List<string> marks = new System.Collections.Generic.List<string>();
+
+        /// <summary>Značka času startu (pro --startup-probe): kde se tráví čas do prvního vykreslení.</summary>
+        public static void Mark(string what) { if (Opt?.ProbeFile != null) marks.Add($"{Clock.Elapsed.TotalMilliseconds:0} {what}"); }
+        public static string Marks => string.Join("\n", marks);
 
         [STAThread]
         static int Main(string[] args)
         {
             Opt = Options.Parse(args);
+            Mark("Main");
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (s, e) => Crash(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Crash(e.ExceptionObject as Exception);
             App.Settings.Load(Opt.SettingsPath);
+            Mark("nastavení");
             UI.Ui.Init();
+            Mark("písma a DPI");
             if (Opt.MakeIcon != null) return UI.Glyphs.WriteAppIcon(Opt.MakeIcon) ? 0 : 1;
             form = new UI.MainForm(Opt);
+            Mark("okno sestavené");
             Application.Run(form);
             return Environment.ExitCode;
         }

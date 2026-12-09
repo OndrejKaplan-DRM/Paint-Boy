@@ -141,7 +141,8 @@ namespace PaintBoy.UI
         public override void Overlay(Graphics g)
         {
             if (live == null || creating) return;
-            C.DrawFrame(g, live.Extent());
+            var f = live.Frame();
+            if (!f.IsEmpty) C.DrawFrame(g, f);
             C.DrawHandles(g, live.Handles());
         }
 

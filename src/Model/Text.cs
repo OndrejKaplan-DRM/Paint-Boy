@@ -235,6 +235,8 @@ namespace PaintBoy.Model
             return new RectangleF(cx - w / 2, cy - h / 2, w, h);
         }
 
+        public override RectangleF Frame() => Body();
+
         public override RectangleF Extent()
         {
             var b = Body();
