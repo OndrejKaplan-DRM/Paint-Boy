@@ -34,9 +34,13 @@ namespace PaintBoy.Core
         public event Action Resized;
         object savedMarker;
 
+        /// <summary>Může mít průhledné pixely (plátno pak kreslí šachovnici). Počítá se při vzniku a po změně rozměru.</summary>
+        public bool MayHaveAlpha { get; private set; }
+
         public Doc(Bitmap b, string path = null)
         {
             Bmp = b; Path = path;
+            MayHaveAlpha = !Raster.IsOpaque(b);
             History = new History(this);
             savedMarker = History.Marker;
         }
@@ -53,6 +57,7 @@ namespace PaintBoy.Core
         internal void SetBitmap(Bitmap b)
         {
             Bmp = b;
+            MayHaveAlpha = !Raster.IsOpaque(b);
             Resized?.Invoke();
             Changed?.Invoke(Rectangle.Empty);
         }

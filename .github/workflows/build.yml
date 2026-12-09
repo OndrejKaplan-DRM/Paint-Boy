@@ -64,10 +64,11 @@ jobs:
               $null = $p.Handle
               $p.WaitForExit(60000) | Out-Null
             }
-            $inner = if (Test-Path $probe) { Get-Content $probe } else { '?' }
+            $inner = if (Test-Path $probe) { Get-Content $probe | Select-Object -First 1 } else { '?' }
             $lines += "start ${i}: proces od spuštění po konec $([int]$t.TotalMilliseconds) ms, od začátku programu po první vykreslení $inner ms"
           }
           $lines | Set-Content out\start.txt -Encoding UTF8
+          if (Test-Path out\probe5.txt) { "ms od začátku programu (poslední start):" | Set-Content out\start-kroky.txt -Encoding UTF8; Get-Content out\probe5.txt | Select-Object -Skip 1 | Add-Content out\start-kroky.txt -Encoding UTF8 }
           $lines
       - name: vydání (Releases → průběžné)
         if: env.TEST_RC == '0' && env.SELFTEST_RC == '0'

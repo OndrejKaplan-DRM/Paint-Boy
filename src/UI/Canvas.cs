@@ -166,8 +166,7 @@ namespace PaintBoy.UI
             if (clip.Width > 0 && clip.Height > 0)
             {
                 g.SetClip(clip);
-                checker.ResetTransform(); checker.TranslateTransform(originX, originY);
-                g.FillRectangle(checker, clip);
+                if (Doc.MayHaveAlpha) { checker.ResetTransform(); checker.TranslateTransform(originX, originY); g.FillRectangle(checker, clip); }
                 int sx0 = Math.Max(0, (int)Math.Floor((clip.X - originX) / Zoom) - 2), sy0 = Math.Max(0, (int)Math.Floor((clip.Y - originY) / Zoom) - 2);
                 int sx1 = Math.Min(Doc.Width, (int)Math.Ceiling((clip.Right - originX) / Zoom) + 2), sy1 = Math.Min(Doc.Height, (int)Math.Ceiling((clip.Bottom - originY) / Zoom) + 2);
                 if (sx1 > sx0 && sy1 > sy0)
@@ -178,11 +177,13 @@ namespace PaintBoy.UI
                     g.InterpolationMode = Zoom >= 1 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBilinear;
                     g.PixelOffsetMode = PixelOffsetMode.Half;
                     g.CompositingMode = CompositingMode.SourceOver;
-                    using (var ia = new ImageAttributes())
-                    {
-                        ia.SetWrapMode(WrapMode.TileFlipXY);
-                        g.DrawImage(Doc.Bmp, pts, src, GraphicsUnit.Pixel, ia);
-                    }
+                    if (Zoom >= 1) g.DrawImage(Doc.Bmp, pts, src, GraphicsUnit.Pixel);       // bez ImageAttributes je GDI+ výrazně rychlejší
+                    else
+                        using (var ia = new ImageAttributes())
+                        {
+                            ia.SetWrapMode(WrapMode.TileFlipXY);
+                            g.DrawImage(Doc.Bmp, pts, src, GraphicsUnit.Pixel, ia);
+                        }
                     if (Zoom >= 8) DrawGrid(g, sx0, sy0, sx1, sy1);
                 }
                 g.ResetClip();
