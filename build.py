@@ -15,6 +15,9 @@ import subprocess
 import sys
 import zipfile
 
+if hasattr(sys.stdout, "reconfigure"):     # Windows konzole v cp1252 neumí „ů“ (lekce PDF-boy 2026-12-07)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "dist", "PaintBoy")
 LIMIT_MB = json.load(open(os.path.join(ROOT, "project.json"), encoding="utf-8"))["budgets"]["disk_mb"]
