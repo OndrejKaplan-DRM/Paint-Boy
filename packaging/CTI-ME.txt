@@ -5,8 +5,11 @@ Potřebuje .NET Framework 4.8, který je součástí Windows 10 a 11.
 Nastavení se ukládá do PaintBoy.ini v této složce (když do ní jde zapisovat), jinak do %APPDATA%\PaintBoy.
 
 Nejrychlejší cesta se snímkem obrazovky:
-  Win+Shift+S (výstřižek Windows) → PaintBoy.exe → Ctrl+V → šipka (A), bublina (B), rámeček (R) → Ctrl+C nebo Ctrl+S
-  Nebo přímo v Paint-Boy: Ctrl+Shift+A = výřez obrazovky.
+  Win+Shift+S (výstřižek Windows) → PaintBoy.exe → Ctrl+V → šipka (A), bublina (B), rámeček (R), ✓ (V), ✗ (X) → Ctrl+C nebo Ctrl+S
+  Nebo přímo v Paint-Boy: Ctrl+Shift+A = výřez obrazovky. Hotový obrázek jde i přetáhnout tlačítkem na liště do Outlooku či Teams.
+
+Další tvary, prohnuté a zvlněné šipky, nadpisy a značky jsou v galerii vpravo (F9).
+Neuložená práce se průběžně zálohuje do složky „obnova“ vedle nastavení; po pádu ji Paint-Boy při dalším spuštění nabídne.
 
 F1 = všechny klávesy a nápověda. Licence MIT (LICENSE.txt).
 https://github.com/OndrejKaplan-DRM/Paint-Boy

@@ -1,12 +1,14 @@
 # Paint-Boy
 
-Rychlé a jednoduché kreslení ve stylu starého Malování, upravené pro **snímky obrazovky**: šipky, bubliny, které rostou s textem,
-rámečky, kroužky, čísla kroků ①②③, zvýrazňovač, značky ✓ ✗ a zakrytí citlivých údajů. Bez vrstev, bez sítě, bez instalace.
-Jedno exe (~0,25 MB) pro .NET Framework 4.8, který je součástí Windows 10 a 11.
+Rychlé a jednoduché kreslení ve stylu starého Malování, upravené pro **snímky obrazovky**: šipky rovné, prohnuté i zvlněné,
+bubliny, které rostou s textem, rámečky, kroužky, čísla kroků ①②③, zvýrazňovač, značky ✓ ✗ ! ?, nadpisy, tvary z galerie,
+zvýraznění oblasti a zakrytí citlivých údajů. Bez vrstev, bez sítě, bez instalace.
+Jedno exe (~0,35 MB) pro .NET Framework 4.8, který je součástí Windows 10 a 11.
 
 **Stáhnout:** [Releases → průběžné sestavení](https://github.com/OndrejKaplan-DRM/Paint-Boy/releases/tag/prubezne) → `PaintBoy-win.zip` → rozbalit kamkoli → `PaintBoy.exe`
 
-**Nejrychlejší cesta:** Win+Shift+S → `PaintBoy.exe` → Ctrl+V → `A` šipka, `B` bublina, `R` rámeček, `N` číslo → Ctrl+C (do mailu, Teams) nebo Ctrl+S (PNG).
+**Nejrychlejší cesta:** Win+Shift+S → `PaintBoy.exe` → Ctrl+V → `A` šipka, `B` bublina, `R` rámeček, `N` číslo, `V` ✓, `X` ✗ → Ctrl+C (do mailu, Teams),
+Ctrl+S (PNG) nebo přetažení tlačítkem na liště rovnou do Outlooku.
 Všechny klávesy: F1 v aplikaci.
 
 | Co hledáš | Kde |

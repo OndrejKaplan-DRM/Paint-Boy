@@ -36,6 +36,8 @@ namespace PaintBoy.Model
 
         /// <summary>Rámeček kolem živého objektu na plátně (prázdný = jen táhla).</summary>
         public virtual RectangleF Frame() => Extent();
+        /// <summary>Vodicí čáry k táhlům (řídicí body křivky); null = žádné.</summary>
+        public virtual IList<(PointF, PointF)> Guides() => null;
 
         public virtual bool Hit(PointF p) => RectangleF.Inflate(Extent(), Width / 2 + HitTol, Width / 2 + HitTol).Contains(p);
         public virtual bool IsEmpty => false;

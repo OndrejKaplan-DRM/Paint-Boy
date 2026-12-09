@@ -146,6 +146,10 @@ namespace PaintBoy.UI
             if (live == null || creating) return;
             var f = live.Frame();
             if (!f.IsEmpty) C.DrawFrame(g, f);
+            var gl = live.Guides();
+            if (gl != null)
+                using (var w = new Pen(Color.FromArgb(200, 255, 255, 255), 3)) using (var b = new Pen(Theme.Accent) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash })
+                    foreach (var (a, z) in gl) { var va = C.ToView(a); var vz = C.ToView(z); g.DrawLine(w, va, vz); g.DrawLine(b, va, vz); }
             C.DrawHandles(g, live.Handles());
         }
 
@@ -168,7 +172,7 @@ namespace PaintBoy.UI
         public int Family => family;
         public override string Hint => family == 0
             ? "Táhni od začátku ke " + (arrow ? "hrotu" : "konci") + " · Shift = po 15° · táhla upraví konce · Enter položí, Del smaže"
-            : family == 1 ? "Táhni od začátku ke konci · prostřední táhlo prohne oblouk · oblouk nebo esíčko a míra prohnutí v liště nahoře"
+            : family == 1 ? "Táhni od začátku ke konci · táhlo prohne oblouk (u volné křivky dvě táhla jako ve starém Malování) · tvar a míra prohnutí v liště nahoře"
             : "Táhni od začátku ke konci · táhlo nad vlnou mění výšku vln, prostřední prohne osu · tvar a délka vln v liště nahoře";
 
         protected override Obj Create(PointF p, MouseButtons b)
@@ -188,15 +192,26 @@ namespace PaintBoy.UI
             l.Shadow = Settings.Bool("shape.shadow");
             l.Form = family == 0 ? 0 : family == 1 ? Settings.Int("curve.form") : Settings.Int("wave.form");
             if (family == 1) l.Bend = Settings.Int("curve.bend") / 100f;
+            if (family == 1 && l.Form == 6) { var k = FreeCurve(); l.K1 = k[0]; l.K2 = k[1]; }
             l.Amp = Settings.Int("wave.amp"); l.Wave = Settings.Int("wave.len");
         }
 
         protected override void Shape(PointF from, PointF p, Keys mods) => ((LineObj)live).B = Obj.Snap(from, p, mods);
 
+        /// <summary>Řídicí body volné křivky z nastavení (procenta délky); naposledy tažený tvar se pamatuje.</summary>
+        static PointF[] FreeCurve()
+        {
+            var v = Settings.Str("curve.free").Split(',').Select(x => int.TryParse(x, out int i) ? i / 100f : float.NaN).ToArray();
+            if (v.Length != 4 || v.Any(float.IsNaN)) v = new[] { 0.33f, 0.3f, 0.67f, -0.3f };
+            return new[] { new PointF(v[0], v[1]), new PointF(v[2], v[3]) };
+        }
+
         protected override void Edited(int handle)
         {
             var l = (LineObj)live;
             if (handle == 2 && family == 1) Settings.Set("curve.bend", (int)Math.Round(l.Bend * 100));
+            if (handle == 4 || handle == 5)
+                Settings.Set("curve.free", string.Join(",", new[] { l.K1.X, l.K1.Y, l.K2.X, l.K2.Y }.Select(v => ((int)Math.Round(v * 100)).ToString())));
             if (handle == 3) Settings.Set("wave.amp", (int)Math.Round(l.Amp));
             if (handle >= 2) H.RefreshOptions();
         }

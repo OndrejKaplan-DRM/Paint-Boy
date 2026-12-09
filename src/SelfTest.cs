@@ -263,6 +263,13 @@ namespace PaintBoy
             Settings.Set("wave.form", 4); Use("wave"); Drag(new PointF(40, 588), new PointF(420, 588)); F.CurrentTool.Commit(); Settings.Set("wave.form", 3);
             var labels = D.History.Steps.Skip(D.History.Steps.Count - 3).Select(x => x.Label).ToArray();
             Need("prohnutá, zvlněná šipka a klikatice jsou kroky s vlastním názvem", labels.SequenceEqual(new[] { "Prohnutá šipka", "Zvlněná šipka", "Klikatice" }), string.Join(", ", labels));
+            Settings.Set("curve.form", 6); Use("curve"); Drag(new PointF(600, 150), new PointF(760, 150));
+            string free0 = Settings.Str("curve.free");
+            DragHandle(4, 0, -30);
+            var fc = (F.CurrentTool as ObjTool).Live as Model.LineObj;
+            Need("volná křivka: táhlo řídicího bodu ji ohne a tvar si pamatuje", fc != null && fc.Form == 6 && Settings.Str("curve.free") != free0, free0 + " → " + Settings.Str("curve.free"));
+            ShotWindow("okno-krivka.png");
+            F.CurrentTool.Commit(); Settings.Set("curve.form", 1);
 
             F.Gallery.Use(Fam("Hvězdy"), 0);
             Need("galerie: hvězda zvolí nástroj Tvar", F.CurrentTool.Id == "shape" && Settings.Int("shape.kind") == 5, F.CurrentTool.Id);

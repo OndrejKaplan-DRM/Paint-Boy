@@ -13,13 +13,14 @@ namespace PaintBoy.Model
         public bool Arrow;
         public int Head;      // 0 plná, 1 otevřená, 2 oboustranná, 3 bloková
         public int Dash;      // 0 plná, 1 čárkovaná, 2 tečkovaná
-        public int Form;      // 0 rovná, 1 oblouk, 2 esíčko, 3 vlnovka, 4 klikatice, 5 smyčky
+        public int Form;      // 0 rovná, 1 oblouk, 2 esíčko, 3 vlnovka, 4 klikatice, 5 smyčky, 6 volná křivka (dvě táhla jako ve starém Malování)
         public float Bend;    // prohnutí jako podíl délky (kladné = doleva při pohledu od A k B)
         public float Amp = 6, Wave = 24;   // výška a délka vlny v px
+        public PointF K1 = new PointF(0.33f, 0.3f), K2 = new PointF(0.67f, -0.3f);   // volná křivka: řídicí body (podíl délky podél AB, kolmo doleva)
 
-        public static readonly string[] Forms = { "Rovná", "Oblouk", "Esíčko", "Vlnovka", "Klikatice", "Smyčky" };
-        public bool Curved => Form == 1 || Form == 2;
-        public bool Wavy => Form >= 3;
+        public static readonly string[] Forms = { "Rovná", "Oblouk", "Esíčko", "Vlnovka", "Klikatice", "Smyčky", "Volná křivka" };
+        public bool Curved => Form == 1 || Form == 2 || Form == 6;
+        public bool Wavy => Form >= 3 && Form <= 5;
 
         public override string Kind => Arrow ? (Form == 0 ? "Šipka" : Curved ? "Prohnutá šipka" : "Zvlněná šipka")
                                              : (Form == 0 ? "Čára" : Curved ? "Křivka" : Form == 3 ? "Vlnovka" : Form == 4 ? "Klikatice" : "Smyčky");
@@ -40,7 +41,7 @@ namespace PaintBoy.Model
 
         Geo G()
         {
-            string key = string.Join("|", A.X, A.Y, B.X, B.Y, Form, Bend, Amp, Wave, Width, Head, Arrow);
+            string key = string.Join("|", A.X, A.Y, B.X, B.Y, Form, Bend, Amp, Wave, Width, Head, Arrow, K1.X, K1.Y, K2.X, K2.Y);
             if (key == geoKey) return geo;
             geo = Build(); geoKey = key;
             return geo;
@@ -119,7 +120,12 @@ namespace PaintBoy.Model
             var u = U; var n = N;
             int count = Math.Max(24, Math.Min(600, (int)(len / 2)));
             var pts = new PointF[count + 1];
-            if (Form == 2)
+            if (Form == 6)
+            {
+                var c1 = Ctrl(K1); var c2 = Ctrl(K2);
+                for (int i = 0; i <= count; i++) pts[i] = Cubic(A, c1, c2, B, i / (float)count);
+            }
+            else if (Form == 2)
             {
                 float h = 3.4641f * Bend * len;   // vrchol laloku = Bend × délka
                 var c1 = new PointF(A.X + u.X * len / 3 + n.X * h, A.Y + u.Y * len / 3 + n.Y * h);
@@ -138,6 +144,24 @@ namespace PaintBoy.Model
             pts[0] = A; pts[count] = B;
             return pts;
         }
+
+        /// <summary>Řídicí bod volné křivky v souřadnicích obrazu (k = podíl délky podél AB a kolmo doleva).</summary>
+        PointF Ctrl(PointF k)
+        {
+            float len = Dist(A, B); var u = U; var n = N;
+            return new PointF(A.X + u.X * k.X * len + n.X * k.Y * len, A.Y + u.Y * k.X * len + n.Y * k.Y * len);
+        }
+
+        PointF Frac(PointF p)
+        {
+            float len = Math.Max(1, Dist(A, B)); var u = U; var n = N;
+            float dx = p.X - A.X, dy = p.Y - A.Y;
+            return new PointF((dx * u.X + dy * u.Y) / len, (dx * n.X + dy * n.Y) / len);
+        }
+
+        /// <summary>Vodicí čáry od konců k řídicím bodům volné křivky (kreslí je plátno pod táhla).</summary>
+        public override IList<(PointF, PointF)> Guides() =>
+            Form == 6 && Dist(A, B) > 8 ? new[] { (A, Ctrl(K1)), (B, Ctrl(K2)) } : null;
 
         static PointF Cubic(PointF p0, PointF p1, PointF p2, PointF p3, float t)
         {
@@ -243,7 +267,8 @@ namespace PaintBoy.Model
         public override IList<Handle> Handles()
         {
             var hs = new List<Handle> { new Handle(0, A, Cursors.Cross), new Handle(1, B, Cursors.Cross) };
-            if (Form != 0 && Dist(A, B) > 8) hs.Add(new Handle(2, BendPoint(), Cursors.Hand));
+            if (Form == 6 && Dist(A, B) > 8) { hs.Add(new Handle(4, Ctrl(K1), Cursors.Hand)); hs.Add(new Handle(5, Ctrl(K2), Cursors.Hand)); }
+            else if (Form != 0 && Dist(A, B) > 8) hs.Add(new Handle(2, BendPoint(), Cursors.Hand));
             if (Wavy && Dist(A, B) > 8) hs.Add(new Handle(3, WavePoint(out _, out _), Cursors.SizeNS));
             return hs;
         }
@@ -259,6 +284,12 @@ namespace PaintBoy.Model
                 var basePt = new PointF(A.X + u.X * along * len, A.Y + u.Y * along * len);
                 Bend = Math.Max(-1.5f, Math.Min(1.5f, ((p.X - basePt.X) * n.X + (p.Y - basePt.Y) * n.Y) / len));
                 if ((mods & Keys.Shift) != 0) Bend = (float)Math.Round(Bend * 20) / 20;
+            }
+            else if (id == 4 || id == 5)
+            {
+                var k = Frac(p);
+                k = new PointF(Math.Max(-3, Math.Min(4, k.X)), Math.Max(-3, Math.Min(3, k.Y)));
+                if (id == 4) K1 = k; else K2 = k;
             }
             else if (id == 3)
             {

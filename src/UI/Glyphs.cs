@@ -113,6 +113,7 @@ namespace PaintBoy.UI
             ["wave"] = g => { g.Fn(3, 21, x => 12 + 4 * (float)Math.Sin((x - 3) * 0.95f)); },
             ["curve1"] = g => { g.Bz(3, 17, 7, 5, 17, 5, 21, 17); },
             ["curve2"] = g => { g.Bz(3, 18, 12, 0, 12, 24, 21, 6); },
+            ["curve6"] = g => { g.Bz(3, 19, 6, 3, 18, 21, 21, 5); g.pen.DashStyle = DashStyle.Dot; g.L(3, 19, 6, 4); g.L(21, 5, 18, 20); g.pen.DashStyle = DashStyle.Solid; g.Fc(g.ink, 6, 4, 1.4f); g.Fc(g.ink, 18, 20, 1.4f); },
             ["wave3"] = g => { g.Fn(3, 21, x => 12 + 3.8f * (float)Math.Sin((x - 3) * 0.7f)); },
             ["wave4"] = g => { g.Pl(3, 12, 6, 7.5f, 9, 16.5f, 12, 7.5f, 15, 16.5f, 18, 7.5f, 21, 12); },
             ["wave5"] = g => { var pts = new List<PointF>(); for (int i = 0; i <= 90; i++) { double t = i / 90.0 * 3 * 2 * Math.PI; pts.Add(new PointF((float)(3 + 18 * i / 90.0 - 2.6 * Math.Sin(t)) * g.s, (float)(12 - 4 * Math.Cos(t)) * g.s)); } g.g.DrawLines(g.pen, pts.ToArray()); },

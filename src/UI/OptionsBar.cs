@@ -266,6 +266,7 @@ namespace PaintBoy.UI
                 Sep("curve");
                 Toggle("curve", "curve1", "Oblouk", "curve.form", "1");
                 Toggle("curve", "curve2", "Esíčko", "curve.form", "2");
+                Toggle("curve", "curve6", "Volná křivka: dvě táhla jako ve starém Malování", "curve.form", "6");
                 Lbl("curve", "Prohnutí");
                 bend = Combo("curve", 58, new object[] { "-60 %", "-45 %", "-30 %", "-15 %", "15 %", "30 %", "45 %", "60 %", "90 %" }, true,
                     t => Settings.Set("curve.bend", NumS(t, 30)), "Jak moc se čára prohne (% délky; záporné = na druhou stranu); táhne se i prostředním táhlem");

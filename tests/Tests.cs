@@ -229,7 +229,7 @@ namespace PaintBoy.Tests
                 new PolyObj { Pts = { new PointF(30, 30), new PointF(160, 50), new PointF(100, 170) }, Closed = true, Width = 7, Fill = 2 },
             };
             // 0.2: čáry s tvarem, tvary z galerie, nadpisy, nové značky
-            for (int form = 1; form <= 5; form++)
+            for (int form = 1; form <= 6; form++)
                 for (int head = 0; head <= 3; head++)
                 {
                     objs.Add(new LineObj { A = new PointF(25, 150), B = new PointF(175, 60), Arrow = true, Head = head, Width = 5, Form = form, Bend = form == 2 ? 0.25f : 0.35f, Amp = 9, Wave = 22, Shadow = head == 0 });
@@ -285,6 +285,21 @@ namespace PaintBoy.Tests
                 a.C1 = Color.Black; a.Paint(b);
                 Need(Raster.Pixel(b, 196, 100).R < 80 && Raster.Pixel(b, 186, 105).R < 80 && Raster.Pixel(b, 186, 95).R < 80, "hlava zvlněné šipky leží souměrně na ose");
             }
+        }
+
+        public static void TestFreeCurveHandles()
+        {
+            var c = new LineObj { A = new PointF(0, 100), B = new PointF(200, 100), Form = 6 };
+            var hs = c.Handles();
+            Need(hs.Any(h => h.Id == 4) && hs.Any(h => h.Id == 5) && !hs.Any(h => h.Id == 2), "volná křivka má dvě řídicí táhla");
+            c.Drag(4, new PointF(40, 20), Keys.None);
+            Need(Math.Abs(c.K1.X - 0.2f) < 1e-4f && Math.Abs(c.K1.Y - 0.4f) < 1e-4f, "táhlo 4 = řídicí bod: " + c.K1);
+            var h4 = c.Handles().First(h => h.Id == 4).P;
+            Need(Math.Abs(h4.X - 40) < 0.01f && Math.Abs(h4.Y - 20) < 0.01f, "táhlo zůstane pod myší: " + h4);
+            c.Move(10, 0); c.B = new PointF(410, 100);
+            var h5 = c.Handles().First(h => h.Id == 5).P;
+            Need(Math.Abs(h5.X - (10 + 0.67f * 400)) < 0.1f, "řídicí body se natahují s křivkou: " + h5);
+            Need(c.Guides() != null && c.Guides().Count == 2 && new LineObj { Form = 1, B = new PointF(50, 0) }.Guides() == null, "vodicí čáry jen u volné křivky");
         }
 
         public static void TestShapeAdjustHandles()
