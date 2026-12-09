@@ -250,6 +250,7 @@ namespace PaintBoy.Model
             using (var path = new GraphicsPath(FillMode.Alternate))
             {
                 Setup(g);
+                g.CompositingQuality = CompositingQuality.AssumeLinear;   // ztmavení přesně o Dim % (HighQuality ve Windows míchá s gamou a ztmaví méně)
                 path.AddRectangle(new RectangleF(-2, -2, target.Width + 4, target.Height + 4));
                 var r = R;
                 if (Ellipse) path.AddEllipse(r); else path.AddRectangle(r);

@@ -287,7 +287,8 @@ namespace PaintBoy
             Use("question"); Click(new PointF(930, 345)); F.CurrentTool.Commit();
             Settings.Set("mark.badge", false);
             var badge = Raster.Pixel(D.Bmp, 917, 345);
-            Need("přímé značky ✓ ✗ ! ? (otazník v modrém kroužku)", badge.B > 180 && badge.R < 80 && Same(Raster.Pixel(D.Bmp, 930, 336), Color.White), badge.ToString());
+            int whiteish = Raster.Read(D.Bmp, new Rectangle(924, 336, 12, 18), out _).Count(p => (p & 0xFF) > 230 && ((p >> 8) & 0xFF) > 230 && ((p >> 16) & 0xFF) > 230);
+            Need("přímé značky ✓ ✗ ! ? (otazník v modrém kroužku)", badge.B > 180 && badge.R < 80 && whiteish >= 12, badge + ", bílých v otazníku " + whiteish);
 
             // rozbalená galerie a výběr symbolů na snímku okna
             var m = F.Gallery.Open(0); Pump();
@@ -356,6 +357,15 @@ namespace PaintBoy
                 && Same(Raster.Pixel(D.Bmp, 55, 55), Color.Black) && Same(Raster.Pixel(D.Bmp, 175, 55), bg),
                 $"díra {Raster.Pixel(D.Bmp, 100, 100)}, cíl {Raster.Pixel(D.Bmp, 220, 100)}, roh {Raster.Pixel(D.Bmp, 55, 55)}, roh v cíli {Raster.Pixel(D.Bmp, 175, 55)}");
             ls?.Deselect();
+            // kopie výběru (Ctrl+táhnutí) a Del: zmizí jen kopie, originál zůstane (v 0.1 ho Del přemazal barvou 2)
+            Use("select"); Drag(new PointF(180, 60), new PointF(260, 140));
+            var cs = (SelectTool)F.CurrentTool;
+            int stepsNow = D.History.Steps.Count;
+            typeof(SelectTool).GetMethod("Lift", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(cs, new object[] { true });
+            cs.Float.Move(-100, 0);
+            cs.Delete();
+            Need("Del na kopii výběru smaže jen kopii, originál zůstane", Same(Raster.Pixel(D.Bmp, 220, 100), red) && D.History.Steps.Count == stepsNow,
+                Raster.Pixel(D.Bmp, 220, 100) + ", kroků " + D.History.Steps.Count);
 
             // zvýraznění oblasti
             F.NewBlank(200, 120, Color.White);
