@@ -88,3 +88,41 @@ Volby z 0.1.0 znamenají: 2a přetažení obrázku z okna ven (Outlook, Teams), 
 | „mazání konkrétní barvy“ | guma v režimu „jen barva 1“ (maže jen pixely barvy 1 do tolerance) a kyblík v režimu „všude“ (nahradí barvu v celém obrázku) |
 | „speciální symbol“ | výběr symbolů se záložkami: řecká písmena, matematika, fyzika a jednotky, chemie, lékařství, šipky, indexy, značky; naposledy použité nahoře |
 | „48 barev“ | paleta dole má 3 řady po 16: odstíny šedé, základní barvy, světlé a tmavé odstíny |
+
+## 2026-12-09 19:06 – třetí zadání (po 0.2.0)
+
+> Super, Kristino.
+>
+> Tohle je docela hezky tool. Lehky...
+>
+> Vis, co bychom jeste mohli? Pridat vic klavesovych zkratek a schovat je za nejakou zalozku nahore, kde je uzivatel bude mit na rane:
+>
+> Udelej proto maly panel a dej tam i moznost si neco namapovat.
+>
+> Budeme premyslet tak, abychom v kazdem kroku usetrili nekolik sekund a kliknuti.
+>
+> Zacneme nazvem filu:
+> Vytvor ve Stazene soubory defaultni slozku "PaintBoyPics" nebo "PaintBoyOut" nebo neco takoveho, co uzivatele uvedomi, ze se jedna o vystupy tohoto programu.
+>
+> Defaultni nazev, at neobsahuje diakritiku a mezery, ale udelej ho vic "ajtackej" a "vyvojarskej" - treba "PaintBoyPic-datum"...
+>
+> Predpriprav se na rychly orez, vyrez, autosave, pridani textu, sipky, orez a potom ctrl c/ ctrl v...
+>
+> Podbidni rychle cerveny ramecek, sipku a bublinu s textem nebo neco takoveho
+>
+> Ke tvym volbam: 1 (a) X = křížek, Z = zakrytí zůstává · 2 (a) nadpisy všech 8 · 3 (a) lupa a (b) Ctrl+D duplikovat · 4 (a) obnova po pádu se ptá oknem
+>
+> Diky
+
+### Jak třetí zadání čtu (výklad Kristíny pro 0.3)
+
+| Bod | Výklad |
+|---|---|
+| „víc zkratek za záložkou nahoře, malý panel, možnost namapovat“ | v nabídkách nahoře záložka **Zkratky** (i Ctrl+K a tlačítko na liště) otevře malý panel: všechny zkratky po skupinách s hledáním; klik na klávesu a stisk nové ji přemapuje, kolize se vyřeší přesunem |
+| „v každém kroku ušetřit sekundy a kliknutí“ | Ctrl+S u nového obrázku uloží bez dialogu, nový obrázek se ukládá sám, ořez platí hned po puštění myši, **Hotovo** (Ctrl+Enter) zkopíruje celý obrázek a uloží ho, při spuštění se vloží obrázek ze schránky |
+| „složka ve Stažených souborech“ | `Stažené soubory\PaintBoyOut` (skutečná složka Stažené soubory, i přesunutá); vznikne při prvním uložení |
+| „název bez diakritiky a mezer, ajťácký“ | `PaintBoyPic-20261209-190612.png`; vzor jde změnit v panelu |
+| „rychlý ořez, výřez, autosave, text, šipky, ořez, Ctrl+C/Ctrl+V“ | ořez hned, výřez obrazovky beze změny (Ctrl+Shift+A), automatické ukládání nových obrázků, Hotovo zkopíruje a uloží |
+| „podbídni rychle červený rámeček, šipku a bublinu s textem“ | na liště skupina **Rychle**: červený rámeček, červená šipka, bublina a **popisek** (jedním tažením rámeček kolem místa a bublina vedle něj s kurzorem pro psaní) |
+| volby 3a, 3b | **lupa** (zvětšený výřez v kruhu se spojnicí k místu) a **Ctrl+D** (duplikuje výběr, živý objekt nebo naposledy položený objekt) |
+

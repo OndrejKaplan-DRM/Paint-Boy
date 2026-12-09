@@ -218,6 +218,17 @@ namespace PaintBoy.UI
             return true;
         }
 
+        /// <summary>Ctrl+D: kopie výběru o kousek vedle, plovoucí (jde hned táhnout).</summary>
+        public bool Duplicate()
+        {
+            var b = CopyContent();
+            if (b == null) return false;
+            var at = Region.Location;
+            PasteFloat(b, new PointF(at.X + 12, at.Y + 12));
+            fl.What = "Kopie výběru";
+            return true;
+        }
+
         public Bitmap CopyContent()
         {
             if (fl != null)
@@ -273,7 +284,9 @@ namespace PaintBoy.UI
         public override string Name => "Ořez";
         public override Keys Key => Keys.C;
         public override bool Busy => making || moving || handle >= 0;
-        public override string Hint => "Táhni oblast, která zůstane · táhla = úprava · Enter nebo dvojklik = oříznout · Esc = zrušit";
+        public override string Hint => Settings.Bool("crop.instant")
+            ? "Táhni oblast, která zůstane: ořízne se hned po puštění myši (Ctrl+Z vrátí) · pak se vrátí předchozí nástroj"
+            : "Táhni oblast, která zůstane · táhla = úprava · Enter nebo dvojklik = oříznout · Esc = zrušit";
         public bool HasRect => has;
         public Rectangle Rect => Rectangle.Intersect(Rectangle.Round(R), D.Bounds);
 
@@ -312,8 +325,17 @@ namespace PaintBoy.UI
 
         public override void Up(MouseEventArgs e, PointF p)
         {
+            bool made = making;
             if (making && (R.Width < 2 || R.Height < 2)) has = false;
             making = moving = false; handle = -1;
+            if (made && has && Settings.Bool("crop.instant"))
+            {
+                var r = Rect;
+                Apply();
+                H.RestorePreviousTool();
+                H.Status($"Oříznuto na {r.Width} × {r.Height} · Ctrl+Z vrátí");
+                return;
+            }
             C.Invalidate(); H.RefreshCommands(); H.RefreshOptions();
         }
 

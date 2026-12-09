@@ -56,6 +56,11 @@ namespace PaintBoy.Core
         public bool Untouched => Path == null && History.Steps.Count == 0;
         public string Title => Path == null ? "Bez názvu" : System.IO.Path.GetFileName(Path);
         public void MarkSaved() { savedMarker = History.Marker; Recovered = false; }
+        /// <summary>Uloženo v pozadí: platí stav historie z okamžiku, kdy vznikla kopie pro zápis.</summary>
+        public void MarkSaved(object marker) { savedMarker = marker; Recovered = false; }
+        public object Marker => History.Marker;
+        /// <summary>Cestu přidělil Paint-Boy ve složce výstupů (nový obrázek): smí se do ní ukládat bez ptaní.</summary>
+        public bool AutoNamed;
         public void Touch(Rectangle r) { Version++; Changed?.Invoke(r); }
 
         internal void SetBitmap(Bitmap b)

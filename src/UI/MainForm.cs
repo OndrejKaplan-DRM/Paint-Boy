@@ -26,7 +26,7 @@ namespace PaintBoy.UI
         Palette palette;
         HistoryPanel hist;
         readonly StatusStrip status = new StatusStrip();
-        ToolStripStatusLabel stHint, stPos, stSel, stSize, stZoom;
+        ToolStripStatusLabel stHint, stPos, stSel, stSize, stZoom, stSave;
         readonly Options opt;
         bool spaceDown, clipHasImage;
         public static readonly FlatRenderer Renderer = new FlatRenderer();
@@ -104,10 +104,10 @@ namespace PaintBoy.UI
                 new[] { T(new SelectTool(this)), T(new SelectTool(this, true)), T(new CropTool(this)), T(new PickerTool(this)) },
                 new[] { T(new BrushTool(this, "pencil", "Tužka", Keys.P)), T(new BrushTool(this, "pen", "Pero", Keys.E)), T(new BrushTool(this, "marker", "Fixa", Keys.M)),
                         T(new HighlighterTool(this)), T(new BrushTool(this, "eraser", "Guma", Keys.G)), T(new FillTool(this)) },
-                new[] { T(new TextTool(this)), T(new TitleTool(this)), T(new BubbleTool(this)), T(new NumberTool(this)) },
+                new[] { T(new TextTool(this)), T(new TitleTool(this)), T(new BubbleTool(this)), T(new CalloutTool(this)), T(new NumberTool(this)) },
                 new[] { T(new LineTool(this, true)), T(new LineTool(this, true, 1)), T(new LineTool(this, true, 2)),
                         T(new LineTool(this, false)), T(new LineTool(this, false, 1)), T(new LineTool(this, false, 2)) },
-                new[] { T(new BoxTool(this, false)), T(new BoxTool(this, true)), T(new PolygonTool(this)), T(new ShapeTool(this)) },
+                new[] { T(new BoxTool(this, false)), T(new BoxTool(this, true)), T(new PolygonTool(this)), T(new ShapeTool(this)), T(new MagnifierTool(this)) },
                 new[] { T(new MarkTool(this, "ok", "Fajfka – v pořádku", Keys.V, 0, "fajfka „tohle je v pořádku“")),
                         T(new MarkTool(this, "wrong", "Křížek – špatně", Keys.X, 1, "křížek „tohle je špatně“")),
                         T(new MarkTool(this, "warn", "Vykřičník – upozornění", Keys.U, 6, "vykřičník „na tohle upozorňuji“")),
@@ -179,7 +179,9 @@ namespace PaintBoy.UI
             stSel = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(110), TextAlign = ContentAlignment.MiddleLeft };
             stSize = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(150), TextAlign = ContentAlignment.MiddleLeft };
             stZoom = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(56), TextAlign = ContentAlignment.MiddleRight };
-            status.Items.AddRange(new ToolStripItem[] { stHint, stPos, stSel, stSize, stZoom });
+            stSave = new ToolStripStatusLabel { ForeColor = Color.FromArgb(30, 120, 60), ToolTipText = "Uloženo ve složce výstupů · klik ji otevře", IsLink = false };
+            stSave.Click += (s, e) => { if (doc?.Path != null) Output.Reveal(doc.Path); };
+            status.Items.AddRange(new ToolStripItem[] { stHint, stSave, stPos, stSel, stSize, stZoom });
         }
 
         // ---- IHost ----
@@ -221,7 +223,7 @@ namespace PaintBoy.UI
         {
             string id = o switch
             {
-                Model.BubbleObj _ => "bubble", Model.TitleObj _ => "title", Model.TextObj _ => "text",
+                Model.CalloutObj _ => "callout", Model.BubbleObj _ => "bubble", Model.TitleObj _ => "title", Model.TextObj _ => "text", Model.MagnifierObj _ => "magnifier",
                 Model.LineObj l => l.Arrow ? (l.Form == 0 ? "arrow" : l.Curved ? "arrowcurve" : "arrowwave") : (l.Form == 0 ? "line" : l.Curved ? "curve" : "wave"),
                 Model.BoxObj b => b.Ellipse ? "ellipse" : "rect",
                 Model.ShapeObj _ => "shape", Model.SpotlightObj _ => "spotlight",
@@ -265,6 +267,8 @@ namespace PaintBoy.UI
             hist.Bind(doc);
             Recovery.Discard();
             autosaved = doc.Version;
+            outSaved = doc.Version;
+            if (stSave != null) stSave.Text = "";
             UpdateTitle();
             RefreshCommands();
         }
@@ -300,8 +304,11 @@ namespace PaintBoy.UI
             bool typing = focused is TextBoxBase || focused is ComboBox || focused is UpDownBase || (focused?.Parent is UpDownBase);
             Keys key = keyData & Keys.KeyCode, mods = keyData & Keys.Modifiers;
             bool editing = tool != null && tool.Editing;
-            if (editing && (mods == Keys.None || mods == Keys.Shift || keyData == (Keys.Control | Keys.Enter)))
+            var bound = KeyMap.Find(cmds.Values, keyData);
+            // při psaní textu patří písmena textu; Ctrl+Enter text položí, a je-li to klávesa Hotovo, rovnou i hotovo
+            if (editing && (mods == Keys.None || mods == Keys.Shift || keyData == (Keys.Control | Keys.Enter) && bound == null))
                 return base.ProcessCmdKey(ref msg, keyData);
+            if (editing && (mods & (Keys.Control | Keys.Alt)) == (Keys.Control | Keys.Alt)) return base.ProcessCmdKey(ref msg, keyData);   // AltGr píše @ { } €
             if (editing && mods == Keys.Control && (key == Keys.V || key == Keys.C || key == Keys.X || key == Keys.A))
             {
                 if (key == Keys.V && Clipboard.ContainsText() && tool is TextTool tt) { tt.InsertText(Clipboard.GetText()); return true; }
@@ -309,23 +316,17 @@ namespace PaintBoy.UI
             }
             if (typing && (mods == Keys.None || mods == Keys.Shift) && key != Keys.Escape && !(key >= Keys.F1 && key <= Keys.F24)) return base.ProcessCmdKey(ref msg, keyData);
             // česká a slovenská klávesnice: „+“ je na klávese 1, takže Ctrl+„+“ přijde jako Ctrl+1
-            if (keyData == (Keys.Control | Keys.D1) && CzechLayout()) { cmds["zoomin"].Run(); return true; }
-            foreach (var c in cmds.Values)
-                if (keyData != Keys.None && (c.Keys == keyData || c.Keys2 == keyData || c.Keys3 == keyData))
-                {
-                    if (c.Enabled()) { c.Run(); RefreshCommands(); }
-                    return true;
-                }
-            if ((mods == Keys.None || mods == Keys.Shift) && !typing)
+            if (keyData == (Keys.Control | Keys.D1) && bound == null && CzechLayout() && cmds["zoomin"].Bound.Contains(Keys.Control | Keys.Oemplus)) { cmds["zoomin"].Run(); return true; }
+            if (bound != null)
             {
-                var t = tools.FirstOrDefault(x => x.Key != Keys.None && x.Key == keyData);
-                if (t != null && !(tool != null && tool.Busy)) { SelectTool(t); return true; }
+                if (bound.Tool != null) { if (!typing && !(tool != null && tool.Busy)) SelectTool(bound.Tool); }
+                else if (bound.Enabled()) { bound.Run(); RefreshCommands(); }
+                return true;
             }
             if (mods == Keys.None && !typing)
             {
                 if (key == Keys.Escape) { if (tool != null && tool.Escape()) { RefreshCommands(); return true; } }
                 if (key == Keys.Delete) { if (tool != null && tool.Delete()) { RefreshCommands(); return true; } }
-                if (key == Keys.OemOpenBrackets || key == Keys.OemCloseBrackets) { opts.NudgeWidth(key == Keys.OemCloseBrackets ? 1 : -1); return true; }
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }
@@ -400,7 +401,9 @@ namespace PaintBoy.UI
             }
             if (opt.SelfTestDir != null) BeginInvoke(new Action(() => SelfTest.Run(this, opt.SelfTestDir)));
             if (opt.ProbeFile == null && opt.SelfTestDir == null) BeginInvoke(new Action(OfferRecovery));
+            BeginInvoke(new Action(() => StartPaste()));
             StartAutosave();
+            StartOutput();
         }
 
         public bool SkipSavePrompt;
@@ -416,6 +419,7 @@ namespace PaintBoy.UI
             Settings.Set("ui.gallery", gallery.Visible);
             if (opt.SelfTestDir == null && opt.ProbeFile == null) Settings.Save();
             autosaveTimer?.Stop();
+            outTimer?.Stop();
             Recovery.Shutdown();
             Application.Idle -= OnIdle;
             base.OnFormClosing(e);
@@ -425,7 +429,9 @@ namespace PaintBoy.UI
         public bool AskSave()
         {
             tool?.Commit();
-            if (doc == null || !doc.Dirty) return true;
+            if (doc == null) return true;
+            if (OutAuto && (doc.Dirty || doc.AutoNamed && doc.Version != outSaved) && OutSaveNow()) return true;    // nový obrázek se uloží sám do složky výstupů
+            if (!doc.Dirty) return true;
             var r = MessageBox.Show(this, $"Uložit změny v souboru „{doc.Title}“?", "Paint-Boy", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) return false;
             return r == DialogResult.No || Save();

@@ -1,10 +1,60 @@
-# Funkce Paint-Boy 0.2
+# Funkce Paint-Boy 0.3
 
-Úplný seznam kláves je v aplikaci (F1) a vzniká z jediného místa (`BuildCommands` a třídy nástrojů). Tady je přehled podle práce.
+Úplný seznam kláves je v aplikaci (F1 a panel **Zkratky**, Ctrl+K) a vzniká z jediného místa (`BuildCommands`, `BuildQuickCommands`
+a třídy nástrojů). Klávesy si jde změnit; níže jsou výchozí. Tady je přehled podle práce.
+
+## Rychlá cesta (0.3)
+
+Snímek obrazovky → popisek → do mailu nebo Teams během pár vteřin:
+
+1. Win+Shift+S (výstřižek Windows), pak spustit Paint-Boy: obrázek ze schránky se **vloží sám** (ne ten, který Paint-Boy
+   sám naposledy zkopíroval). V běžícím Paint-Boyi Ctrl+V.
+2. **Ořez** `C`: táhni oblast, ořízne se hned po puštění myši a vrátí se předchozí nástroj (Ctrl+Z vrátí ořez).
+3. Lišta **Rychle**: **Rámeček**, **Šipka**, **Bublina** (červeně) a **Popisek** = rámeček kolem místa a vedle bublina
+   s textem, jejíž ocas míří k rámečku; po tažení rámečku se rovnou píše.
+4. **Hotovo** (Ctrl+Enter): položí rozdělaný objekt (i text), zkopíruje celý obrázek do schránky a nový obrázek uloží.
+   Pak Ctrl+V v Outlooku nebo Teams.
+
+## Výstupy: složka PaintBoyOut
+
+Nový obrázek (ze schránky, výřez obrazovky, nový prázdný) ukládá Paint-Boy do **Stažené soubory\PaintBoyOut** pod jménem
+**PaintBoyPic-RRRRMMDD-HHMMSS.png** (bez diakritiky a mezer; druhý ve stejné vteřině dostane `-2`). Složku vytvoří
+při prvním uložení. Stažené soubory hledá podle Windows, takže funguje i přesunutá složka.
+
+- **Samo-ukládání:** upravený nový obrázek se 1,5 s po poslední změně uloží v pozadí (vždy do stejného souboru); stavový
+  řádek ukáže ✓ a jméno souboru, klik na něj otevře složku. Neupravené vložení ze schránky se samo neukládá (nezaplní složku).
+- **Ctrl+S** u nového obrázku uloží hned, bez dialogu. **Uložit jako** začíná ve složce výstupů.
+- **Otevřený soubor se sám nikdy nepřepíše** (ani Hotovo); ten uloží jen Ctrl+S.
+- Při zavření, novém obrázku nebo otevření jiného se nový obrázek uloží sám, **bez otázky**. U otevřeného souboru se Paint-Boy ptá dál.
+- Složku otevře Ctrl+Shift+E. Složku, šablonu jména (ve `{…}` je formát data a času) a všechny volby rychlosti mění
+  panel Zkratky → **Výstup a rychlost**.
+
+## Panel Zkratky (záložka nahoře, Ctrl+K, ⌨ na liště)
+
+Seznam všech příkazů a nástrojů po skupinách (Rychlé, Nástroje, Soubor, Úpravy, Obrázek, Barvy, Zobrazení, Nápověda)
+s hledáním podle názvu i klávesy. **Klik na klávesu** a stisk nové ji změní, **+** přidá další (až 3), **Del** smaže,
+**Esc** zruší, **↺** vrátí výchozí, **Výchozí vše** vrátí všechno. Když nová klávesa patřila jinému příkazu, ten ji ztratí
+a panel to napíše. Nejde přiřadit Ctrl+Alt (na české klávesnici AltGr píše @ { } €), Alt+písmeno (nabídky), Esc, Enter,
+mezerník, šipky a Del. Vlastní klávesy se ukládají do `PaintBoy.ini` (`keys.map`, jen rozdíly proti výchozím)
+a hned se ukážou v nabídkách, bublinách lišty i v nápovědě F1.
+
+## Nové klávesy 0.3
+
+| Klávesa | Co |
+|---|---|
+| Ctrl+Enter | Hotovo: položit, zkopírovat celý obrázek, uložit nový obrázek |
+| Ctrl+D | kopie výběru, živého objektu nebo naposledy položeného objektu o 12 px vedle |
+| Alt+1 … Alt+9 | rychlá barva 1: červená, černá, bílá, žlutá, zelená, modrá, oranžová, fialová, šedá (přebarví i živý objekt) |
+| Tab | předchozí nástroj (šipka ↔ text…) |
+| Shift+B | Popisek (rámeček + bublina) |
+| Shift+O | Lupa |
+| Ctrl+K | panel Zkratky |
+| Ctrl+Shift+E | otevřít složku výstupů |
 
 ## Rozvržení okna
 
-Nahoře nabídky (Soubor, Úpravy, Obrázek, Nástroje, Barvy, Zobrazení, Nápověda), lišta příkazů a lišta voleb zvoleného nástroje.
+Nahoře nabídky (Soubor, Úpravy, Obrázek, Nástroje, Barvy, Zobrazení, **Zkratky**, Nápověda), lišta příkazů se skupinou
+**Rychle** (Rámeček, Šipka, Bublina, Popisek, Hotovo) a lišta voleb zvoleného nástroje.
 Vlevo nástroje ve **dvou sloupcích** po skupinách (v nízkém okně ve třech). Vpravo **galerie tvarů a značek** (F9) a pod ní
 **historie kroků** (F8). Dole paleta (barva 1 a 2, **48 barev**, 256 barev, vlastní) a stavový řádek (nápověda nástroje,
 poloha kurzoru, výběr, rozměr, zoom).
@@ -15,7 +65,7 @@ poloha kurzoru, výběr, rozměr, zoom).
 |---|---|---|
 | S | Výběr | obdélník; táhnutí uvnitř = přesun, s Ctrl kopie; táhla = velikost; šipky po 1 px; Del smaže; otočení a překlopení |
 | Shift+S | Laso | volný výběr obtažením; přesun, kopie, otočení jako u výběru; mimo obrys se nic nepřenáší |
-| C | Ořez | táhni oblast, která zůstane; okolí ztmavne; Enter nebo dvojklik ořízne |
+| C | Ořez | táhni oblast, která zůstane; ořízne se hned po puštění a vrátí se předchozí nástroj (volba „ořez hned“; vypnutá = táhla, Enter) |
 | K | Kapátko | levé = barva 1, pravé = barva 2, pak se vrátí předchozí nástroj |
 | P | Tužka | 1 px bez vyhlazení jako ve starém Malování |
 | E | Pero | hladká čára |
@@ -26,6 +76,7 @@ poloha kurzoru, výběr, rozměr, zoom).
 | T | Text | 10 písem, tučně, kurzíva, podklad nebo obrys pro čitelnost, symboly Ω; táhnutím šířka řádku |
 | Shift+T | Nadpis | výrazný styl: plakát, neon, razítko, komiks, duha, 3D, páska, obrys; barva 1 = písmo, barva 2 = obrys |
 | B | Bublina | klik = kam ukazuje, táhnutí = kde je; velikost podle textu, zalamuje; zaoblená, ovál, obdélník, myšlenka |
+| Shift+B | Popisek | táhni rámeček kolem místa; bublina se přidá vpravo (kde není místo, vlevo, pod, nad) a rovnou se píše; ocas míří k rámečku; táhla rámečku i bubliny |
 | N | Číslo kroku | ①②③ s automatickým pořadím; číslice na klávesnici číslo změní |
 | A | Šipka | plná, otevřená, oboustranná, bloková; Shift po 15°; stín |
 | Shift+A | Prohnutá šipka | oblouk, esíčko nebo volná křivka se dvěma táhly; prostřední táhlo prohne |
@@ -37,6 +88,7 @@ poloha kurzoru, výběr, rozměr, zoom).
 | O | Elipsa | totéž; Shift = kruh |
 | Y | Mnohoúhelník | klikej body, klik na první uzavře, dvojklik dokončí |
 | Shift+R | Tvar | trojúhelník, kosodélník, lichoběžník, kosočtverec, n-úhelník, hvězda, výbuch, srdce, mrak, zakroužkování, kříž |
+| Shift+O | Lupa | táhni od místa, které chceš zvětšit, tam, kde má být kruh (klik = vedle); zvětšení 150–600 % a průměr v liště; táhla: velikost lupy, velikost výřezu (mění zvětšení), střed výřezu |
 | V | ✓ Fajfka | „tohle je v pořádku“ |
 | X | ✗ Křížek | „tohle je špatně“ |
 | U | ! Vykřičník | „na tohle upozorňuji“ |
@@ -45,12 +97,12 @@ poloha kurzoru, výběr, rozměr, zoom).
 | Z | Zakrytí | černě (bezpečné), okolní barvou, pixelace, rozmazání |
 | – | Zvýraznění oblasti | z galerie (Rámečky): okolí obdélníku nebo elipsy se ztmaví o zvolenou míru |
 
-Pravé tlačítko kreslí barvou 2. `[` a `]` mění tloušťku. Esc položí objekt, Del ho smaže, šipky ho posunou.
+Pravé tlačítko kreslí barvou 2. `[` a `]` mění tloušťku (na české klávesnici klávesy `ú` a `)`). Esc položí objekt, Del ho smaže, šipky ho posunou.
 Ve verzi 0.1 bylo zakrytí na X; od 0.2 je X křížek a zakrytí Z.
 
 ## Galerie tvarů a značek (vpravo, F9)
 
-Osm rodin ve dvou sloupcích: **Šipky, Čáry, Tvary, Hvězdy, Značky, Bubliny, Nadpisy, Rámečky** (72 variant). Klik na rodinu
+Osm rodin ve dvou sloupcích: **Šipky, Čáry, Tvary, Hvězdy, Značky, Bubliny, Nadpisy, Rámečky** (74 variant; v 0.3 přibyl popisek a lupa). Klik na rodinu
 použije naposledy zvolenou variantu, šipka ▾ (nebo pravé tlačítko) ukáže všechny s náhledem. Náhledy kreslí skutečný objekt,
 takže vždy odpovídají tomu, co nástroj nakreslí. Volba z galerie přepne nástroj a nastaví jeho volby (např. hlavu šipky,
 tvar vlny, počet cípů); když je nástroj už zvolený, změní i právě kreslený objekt.
@@ -96,7 +148,7 @@ Otevře PNG, JPG, BMP, GIF, TIFF, ICO a přes kodeky Windows i WebP, HEIC, JPEG 
 JPG, BMP, GIF (256 barev; snímky s málo barvami přesně), TIFF – vždy přes dočasný soubor. Naposledy otevřené s mazáním seznamu.
 Ctrl+V vloží obrázek ze schránky (do prázdného obrázku po startu rovnou jako celý obrázek, jinak jako plovoucí výběr),
 Ctrl+Shift+V jako nový obrázek, Ctrl+C bez výběru zkopíruje celý obrázek. Výřez obrazovky Ctrl+Shift+A, celá obrazovka Ctrl+Shift+F.
-Přetažení souboru do okna ho otevře. Při zavření se zeptá na uložení.
+Přetažení souboru do okna ho otevře. Při zavření se u otevřeného souboru zeptá na uložení; nový obrázek se uloží sám do složky výstupů.
 
 ## Výběr a laso
 

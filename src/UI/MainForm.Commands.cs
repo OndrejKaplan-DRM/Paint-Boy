@@ -10,32 +10,6 @@ using PaintBoy.Core;
 
 namespace PaintBoy.UI
 {
-    sealed class Cmd
-    {
-        public string Id, Text, Icon, Group;
-        public Keys Keys, Keys2, Keys3;
-        public Action Run;
-        public Func<bool> Enabled = () => true;
-        public Func<bool> Checked;
-        public readonly List<ToolStripItem> Items = new List<ToolStripItem>();
-        public string KeyText => Keys == Keys.None ? "" : KeyName(Keys);
-
-        public static string KeyName(Keys k)
-        {
-            var parts = new List<string>();
-            if ((k & Keys.Control) != 0) parts.Add("Ctrl");
-            if ((k & Keys.Shift) != 0) parts.Add("Shift");
-            if ((k & Keys.Alt) != 0) parts.Add("Alt");
-            var c = k & Keys.KeyCode;
-            parts.Add(c switch
-            {
-                Keys.Oemplus => "+", Keys.Add => "+", Keys.OemMinus => "−", Keys.Subtract => "−", Keys.D0 => "0", Keys.D1 => "1",
-                Keys.Delete => "Del", Keys.Escape => "Esc", Keys.OemOpenBrackets => "[", Keys.OemCloseBrackets => "]", _ => c.ToString()
-            });
-            return string.Join("+", parts);
-        }
-    }
-
     sealed partial class MainForm
     {
         readonly Dictionary<string, Cmd> cmds = new Dictionary<string, Cmd>();
@@ -45,7 +19,9 @@ namespace PaintBoy.UI
 
         Cmd Add(string group, string id, string text, string icon, Keys keys, Action run, Func<bool> enabled = null, Func<bool> check = null, Keys keys2 = Keys.None, Keys keys3 = Keys.None)
         {
-            var c = new Cmd { Group = group, Id = id, Text = text, Icon = icon, Keys = keys, Keys2 = keys2, Keys3 = keys3, Run = run, Enabled = enabled ?? (() => true), Checked = check };
+            var c = new Cmd { Group = group, Id = id, Text = text, Icon = icon, Run = run, Enabled = enabled ?? (() => true), Checked = check,
+                Default = new[] { keys, keys2, keys3 }.Where(k => k != Keys.None).ToArray() };
+            c.Bound.AddRange(c.Default);
             cmds[id] = c;
             return c;
         }
@@ -106,6 +82,8 @@ namespace PaintBoy.UI
 
             Add("Nápověda", "keys", "Klávesové zkratky a nápověda", "help", Keys.F1, () => Dialogs.Help(this));
             Add("Nápověda", "about", "O aplikaci", null, Keys.None, () => Dialogs.About(this));
+            BuildQuickCommands();
+            KeyMap.Load(cmds, Settings.Str("keys.map"));
         }
 
         bool LiveObject => tool is ObjTool ot && ot.Live != null || Sel?.Float != null;
@@ -124,9 +102,9 @@ namespace PaintBoy.UI
         {
             var c = cmds[id];
             var b = new ToolStripButton { Image = Glyphs.Get(c.Icon, Glyphs.IconSize), DisplayStyle = ToolStripItemDisplayStyle.Image, Tag = c, AccessibleName = c.Text,
-                ToolTipText = (tip ?? c.Text) + (c.Keys != Keys.None ? $" ({c.KeyText})" : ""), AutoSize = false, Size = new Size(Ui.S(28), Ui.S(26)) };
+                AutoSize = false, Size = new Size(Ui.S(28), Ui.S(26)) };
             b.Click += (s, e) => { if (c.Enabled()) { c.Run(); RefreshCommands(); canvas.Focus(); } };
-            c.Items.Add(b);
+            Track(b, c, tip ?? c.Text);
             return b;
         }
 
@@ -145,10 +123,10 @@ namespace PaintBoy.UI
             var file = Top("&Soubor", "new", "open");
             recentMenu = new ToolStripMenuItem("Naposledy otevřené");
             file.DropDownItems.Add(recentMenu);
-            foreach (var id in new[] { "-", "save", "saveas", "-", "capture", "capturefull", "-", "print", "preview", "-", "props", "-", "exit" })
+            foreach (var id in new[] { "-", "save", "saveas", "outdir", "-", "done", "-", "capture", "capturefull", "-", "print", "preview", "-", "props", "-", "exit" })
                 file.DropDownItems.Add(id == "-" ? (ToolStripItem)new ToolStripSeparator() : MenuItem(id));
             file.DropDownOpening += (s, e) => FillRecent();
-            Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");
+            Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "duplicate", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");
             Top("&Obrázek", "cropsel", "trim", "-", "resize", "canvas", "-", "rotr", "rotl", "rot180", "rotangle", "fliph", "flipv", "-", "invert", "gray");
             var tm = new ToolStripMenuItem("&Nástroje");
             var listed = toolGroups.SelectMany(g => g).ToList();
@@ -157,8 +135,9 @@ namespace PaintBoy.UI
                 if (tm.DropDownItems.Count > 0) tm.DropDownItems.Add(new ToolStripSeparator());
                 foreach (var t in g)
                 {
-                    var tt = t;
-                    var mi = new ToolStripMenuItem(t.Name, t.Image(Ui.S(16)), (s, e) => SelectTool(tt)) { ShortcutKeyDisplayString = t.Key == Keys.None ? "" : Cmd.KeyName(t.Key) };
+                    var tt = t; var c = cmds["t." + t.Id];
+                    var mi = new ToolStripMenuItem(t.Name, t.Image(Ui.S(16)), (s, e) => SelectTool(tt)) { ShortcutKeyDisplayString = c.KeyText, Tag = c };
+                    c.Items.Add(mi);
                     tm.DropDownItems.Add(mi);
                 }
             }
@@ -166,7 +145,8 @@ namespace PaintBoy.UI
             menu.Items.Add(tm);
             Top("&Barvy", "swap", "more", "custom", "-", "palreset");
             Top("&Zobrazení", "zoomin", "zoomout", "fit", "actual", "-", "history", "gallery");
-            Top("&Nápověda", "keys", "about");
+            menu.Items.Add(ShortcutsTab());
+            Top("&Nápověda", "keys", "shortcuts", "outdir", "-", "about");
         }
 
         void FillRecent()
@@ -192,8 +172,11 @@ namespace PaintBoy.UI
             bar.GripStyle = ToolStripGripStyle.Hidden;
             bar.ImageScalingSize = new Size(Glyphs.IconSize, Glyphs.IconSize);
             bar.Padding = new Padding(Ui.S(4), Ui.S(2), Ui.S(4), Ui.S(2));
-            foreach (var id in new[] { "new", "open", "save", "drag", "|", "capture", "|", "paste", "copy", "cut", "|", "undo", "redo", "|", "cropsel", "rotl", "rotr", "fliph", "resize", "canvas", "|", "zoomout" })
+            foreach (var id in new[] { "new", "open", "save", "drag", "|", "capture", "|", "paste", "copy", "cut", "|", "undo", "redo", "|" })
                 bar.Items.Add(id == "|" ? new ToolStripSeparator() : id == "drag" ? DragOutButton() : (ToolStripItem)Button(id));
+            AddQuickButtons();
+            foreach (var id in new[] { "|", "cropsel", "rotl", "rotr", "fliph", "resize", "canvas", "|", "zoomout" })
+                bar.Items.Add(id == "|" ? new ToolStripSeparator() : (ToolStripItem)Button(id));
             zoomBox = new ToolStripComboBox { AutoSize = false, Width = Ui.S(72), DropDownStyle = ComboBoxStyle.DropDown, FlatStyle = FlatStyle.System, ToolTipText = "Zoom (Ctrl+kolečko)" };
             zoomBox.Items.AddRange(new object[] { "Na okno", "10 %", "25 %", "50 %", "75 %", "100 %", "150 %", "200 %", "300 %", "400 %", "800 %", "1600 %" });
             zoomBox.SelectedIndexChanged += (s, e) => ApplyZoomText(zoomBox.Text);
@@ -203,6 +186,8 @@ namespace PaintBoy.UI
                 bar.Items.Add(id == "|" ? (ToolStripItem)new ToolStripSeparator() : Button(id));
             var help = Button("keys"); help.Alignment = ToolStripItemAlignment.Right;
             bar.Items.Add(help);
+            var keysBtn = Button("shortcuts"); keysBtn.Alignment = ToolStripItemAlignment.Right;
+            bar.Items.Add(keysBtn);
         }
 
         void ApplyZoomText(string t)
@@ -228,7 +213,7 @@ namespace PaintBoy.UI
                 }
             }
             if (cmds.TryGetValue("paste", out var p))
-                foreach (var it in p.Items) it.ToolTipText = clipHasImage ? "Vložit obrázek ze schránky (Ctrl+V)" : "Vložit (Ctrl+V) – schránka teď obrázek nemá";
+                foreach (var it in p.Items) if (it is ToolStripButton) it.ToolTipText = (clipHasImage ? "Vložit obrázek ze schránky" : "Vložit – schránka teď obrázek nemá") + (p.Keys != Keys.None ? $" ({p.KeyText})" : "");
             UpdateTitle();
         }
 
@@ -256,6 +241,11 @@ namespace PaintBoy.UI
             return Directory.Exists(f) ? f : Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
         }
 
+        static string OutFolderOr(string key)
+        {
+            try { return Output.Ensure(); } catch { return Folder(key); }
+        }
+
         public bool Open(string path, bool ask)
         {
             if (ask && !AskSave()) return false;
@@ -279,7 +269,19 @@ namespace PaintBoy.UI
         {
             tool?.Commit();
             if (doc.Path != null && ImageIO.CanSave(doc.Path)) return SaveTo(doc.Path);
+            if (doc.Path == null && Settings.Bool("out.quick") && SaveOut()) return true;     // nový obrázek: hned do složky výstupů, bez dialogu
             return SaveAs();
+        }
+
+        /// <summary>Nový obrázek do složky výstupů pod jménem ze šablony (PaintBoyPic-datum).</summary>
+        bool SaveOut()
+        {
+            string path;
+            try { path = Output.NewPath(DateTime.Now); }
+            catch (Exception ex) { Status("Složka výstupů nejde vytvořit: " + ex.Message); return false; }
+            if (!SaveTo(path)) return false;
+            doc.AutoNamed = true;
+            return true;
         }
 
         public bool SaveAs()
@@ -287,16 +289,18 @@ namespace PaintBoy.UI
             tool?.Commit();
             string fmt = Settings.Str("save.format");
             int idx = Math.Max(0, Array.IndexOf(ImageIO.SaveExt, "." + fmt));
-            string name = doc.Path != null ? Path.GetFileNameWithoutExtension(doc.Path) : "Obrázek " + DateTime.Now.ToString("yyyy-MM-dd HHmmss");
+            string name = doc.Path != null ? Path.GetFileNameWithoutExtension(doc.Path) : Output.Name(Settings.Str("out.name"), DateTime.Now);
             using (var d = new SaveFileDialog { Filter = ImageIO.SaveFilter, FilterIndex = idx + 1, FileName = name, AddExtension = true, OverwritePrompt = true,
-                InitialDirectory = doc.Path != null ? Path.GetDirectoryName(doc.Path) : Folder("folder.save"), Title = "Uložit obrázek" })
+                InitialDirectory = doc.Path != null ? Path.GetDirectoryName(doc.Path) : OutFolderOr("folder.save"), Title = "Uložit obrázek" })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return false;
                 string path = d.FileName;
                 if (!ImageIO.CanSave(path)) path += ImageIO.SaveExt[Math.Max(0, Math.Min(ImageIO.SaveExt.Length - 1, d.FilterIndex - 1))];
                 Settings.Set("save.format", Path.GetExtension(path).TrimStart('.').ToLowerInvariant().Replace("jpeg", "jpg").Replace("tiff", "tif"));
                 Settings.Set("folder.save", Path.GetDirectoryName(path));
-                return SaveTo(path);
+                if (!SaveTo(path)) return false;
+                doc.AutoNamed = false;      // jméno zvolil uživatel: dál se ukládá jen na Ctrl+S
+                return true;
             }
         }
 
@@ -306,7 +310,7 @@ namespace PaintBoy.UI
             {
                 ImageIO.Save(doc.Bmp, path, Settings.Int("jpeg.quality"));
                 doc.Path = path; doc.MarkSaved(); doc.Scratch = false;
-                Recovery.Discard(); autosaved = doc.Version;
+                Recovery.Discard(); autosaved = doc.Version; outSaved = doc.Version;
                 Settings.AddRecent(path);
                 UpdateTitle();
                 Status($"Uloženo: {Path.GetFileName(path)} ({new FileInfo(path).Length / 1024.0:0.#} kB)");
@@ -388,7 +392,7 @@ namespace PaintBoy.UI
 
         void CopyImage(Bitmap b, string what)
         {
-            try { ImageIO.ToClipboard(b); Status($"Zkopírován {what} ({b.Width} × {b.Height}) – vlož ho kamkoli Ctrl+V"); clipHasImage = true; }
+            try { ImageIO.ToClipboard(b); Status($"Zkopírován {what} ({b.Width} × {b.Height}) – vlož ho kamkoli Ctrl+V"); clipHasImage = true; RememberClip(); }
             catch (Exception) { Status("Schránku teď používá jiný program, zkus to znovu"); }
         }
 

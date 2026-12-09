@@ -106,21 +106,28 @@ namespace PaintBoy.Core
             }
             try
             {
-                Raster.SameDpi(out_, b);
-                string dir = Path.GetDirectoryName(Path.GetFullPath(path));
-                string tmp = Path.Combine(dir, "." + Path.GetFileName(path) + ".pbtmp");
-                using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
-                {
-                    if (codec != null) out_.Save(fs, codec, ep); else out_.Save(fs, fmt);
-                }
-                if (File.Exists(path)) File.Replace(tmp, path, null, true);
-                else File.Move(tmp, path);
+                lock (saveGate) Write(out_, b, path, fmt, codec, ep);
             }
             finally
             {
                 if (own) out_.Dispose();
                 ep?.Dispose();
             }
+        }
+
+        static readonly object saveGate = new object();     // ukládání v pozadí a Ctrl+S do stejného souboru se nesmí potkat
+
+        static void Write(Bitmap out_, Bitmap b, string path, ImageFormat fmt, ImageCodecInfo codec, EncoderParameters ep)
+        {
+            Raster.SameDpi(out_, b);
+            string dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            string tmp = Path.Combine(dir, "." + Path.GetFileName(path) + ".pbtmp");
+            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+            {
+                if (codec != null) out_.Save(fs, codec, ep); else out_.Save(fs, fmt);
+            }
+            if (File.Exists(path)) File.Replace(tmp, path, null, true);
+            else File.Move(tmp, path);
         }
 
         /// <summary>Obrázek ze schránky: PNG (zachová průhlednost), bitmapa, nebo zkopírovaný soubor.</summary>

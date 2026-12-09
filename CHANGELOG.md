@@ -1,5 +1,26 @@
 # Změny
 
+## 0.3.0 – 2026-12-09
+
+Podle třetího zadání (docs/ZADANI.md): víc kláves schovaných za záložkou nahoře s možností přemapování, výstupy do vlastní
+složky, rychlá cesta snímek → popisek → Ctrl+C/V. Volby k 0.2: 1a, 2a, 3ab (lupa a Ctrl+D), 4a.
+
+- **Panel Zkratky** (záložka v nabídce, Ctrl+K, ⌨ na liště): všechny příkazy a nástroje po skupinách, hledání, klávesa se
+  změní kliknutím a stiskem nové, + další klávesa, Del smaže, ↺ a Výchozí vše; střety vyřeší sám, AltGr a vyhrazené klávesy
+  odmítne. Vlastní klávesy v `keys.map`, hned v nabídkách, bublinách i F1. Druhá záložka **Výstup a rychlost**.
+- **Výstupy do Stažené soubory\PaintBoyOut** jako **PaintBoyPic-RRRRMMDD-HHMMSS.png** (šablona jména jde změnit).
+  Upravený nový obrázek se ukládá sám v pozadí; Ctrl+S u nového obrázku bez dialogu; Uložit jako začíná ve složce výstupů.
+  Otevřený soubor se sám nikdy nepřepisuje. Nový obrázek se při zavření neptá (je uložený). Ctrl+Shift+E otevře složku.
+- **Hotovo** (Ctrl+Enter, tlačítko na liště): položí rozdělaný objekt, zkopíruje celý obrázek a nový obrázek uloží.
+- **Lišta Rychle:** červený Rámeček, Šipka, Bublina a **Popisek** (nový nástroj Shift+B: rámeček kolem místa a bublina
+  s textem vedle, ocas míří k rámečku, po tažení se rovnou píše).
+- **Lupa** (Shift+O, galerie Rámečky): zvětšený výřez v kroužku se spojnicí; 150–600 %, ostré pixely u celých násobků.
+- **Ctrl+D:** kopie výběru, živého objektu nebo naposledy položeného objektu o 12 px vedle.
+- **Ořez hned po puštění myši** a návrat k předchozímu nástroji (Ctrl+Z vrátí; volba v panelu).
+- **Při startu se vloží obrázek ze schránky** (ne vlastní výsledek z minula; volba v panelu).
+- Klávesy navíc: Alt+1…9 rychlé barvy, Tab předchozí nástroj; `[` a `]` (na české klávesnici `ú` a `)`) jdou přemapovat.
+- Galerie bez písmen kláves v názvech (po přemapování by lhala).
+
 ## 0.2.0 – 2026-12-09
 
 Podle druhého zadání po vyzkoušení 0.1.0 (docs/ZADANI.md, volby 2abcd a 3b).

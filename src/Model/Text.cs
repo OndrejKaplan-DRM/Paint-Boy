@@ -214,7 +214,7 @@ namespace PaintBoy.Model
         public override Obj Clone() { var o = (TextObj)base.Clone(); o.Editing = false; o.layoutKey = null; return o; }
     }
 
-    sealed class BubbleObj : TextObj
+    class BubbleObj : TextObj
     {
         public PointF Tail;
         public int Style;                   // 0 zaoblená, 1 ovál, 2 obdélník, 3 myšlenka
@@ -222,7 +222,7 @@ namespace PaintBoy.Model
 
         public override string Kind => "Bublina";
         public override string Icon => "bubble";
-        float Pad => Math.Max(6, Px * 0.6f);
+        protected float Pad => Math.Max(6, Px * 0.6f);
         bool Oval => Style == 1 || Style == 3;
 
         public RectangleF Body()

@@ -103,6 +103,20 @@ namespace PaintBoy.UI
 
         protected virtual void BeforeCommit() { }
 
+        /// <summary>Ctrl+D: položí živý objekt a hned vedle začne jeho kopii.</summary>
+        public bool DuplicateLive()
+        {
+            if (live == null || live.IsEmpty) return false;
+            var c = live.Clone();
+            Commit();
+            c.Move(12, 12);
+            live = c;
+            step = Hist.Begin(c.Kind, c.Icon, c.Bounds(), c);
+            Redraw();
+            H.RefreshCommands();
+            return true;
+        }
+
         public void Cancel()
         {
             if (step != null) Hist.Cancel(step);
@@ -509,7 +523,7 @@ namespace PaintBoy.UI
     }
 
     /// <summary>Bublina: klikni tam, kam má ukazovat, a táhni, kde má být; velikost se řídí textem.</summary>
-    sealed class BubbleTool : TextTool
+    class BubbleTool : TextTool
     {
         public BubbleTool(IHost h) : base(h) { }
         public override string Id => "bubble";
@@ -517,7 +531,7 @@ namespace PaintBoy.UI
         public override Keys Key => Keys.B;
         public override Cursor Cursor => Cursors.Cross;
         public override string Hint => "Klikni, kam má bublina ukazovat, a táhni na místo bubliny · piš · velikost se řídí textem · táhla: ocas, šířka řádku, přesun";
-        BubbleObj Bb => live as BubbleObj;
+        protected BubbleObj Bb => live as BubbleObj;
 
         protected override Obj Create(PointF p, MouseButtons b)
         {

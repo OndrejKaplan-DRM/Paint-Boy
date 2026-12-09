@@ -106,10 +106,10 @@ namespace PaintBoy.UI
                 } },
                 new Family { Name = "Značky", Items = new[]
                 {
-                    V("Fajfka – v pořádku (V)", "ok", Set(("mark.badge", false)), () => St(0)),
-                    V("Křížek – špatně (X)", "wrong", Set(("mark.badge", false)), () => St(1)),
-                    V("Vykřičník – upozornění (U)", "warn", Set(("mark.badge", false)), () => St(6)),
-                    V("Otazník – co je to? (Q)", "question", Set(("mark.badge", false)), () => St(7)),
+                    V("Fajfka – v pořádku", "ok", Set(("mark.badge", false)), () => St(0)),
+                    V("Křížek – špatně", "wrong", Set(("mark.badge", false)), () => St(1)),
+                    V("Vykřičník – upozornění", "warn", Set(("mark.badge", false)), () => St(6)),
+                    V("Otazník – co je to?", "question", Set(("mark.badge", false)), () => St(7)),
                     V("Fajfka v kroužku", "ok", Set(("mark.badge", true)), () => St(8)),
                     V("Křížek v kroužku", "wrong", Set(("mark.badge", true)), () => St(9)),
                     V("Vykřičník v kroužku", "warn", Set(("mark.badge", true)), () => St(10)),
@@ -120,7 +120,9 @@ namespace PaintBoy.UI
                     V("Zákaz", "stamp", Set(("stamp.kind", 11)), () => St(11)),
                 } },
                 new Family { Name = "Bubliny", Items = BubbleObj.Styles.Select((n, i) => V("Bublina – " + n.ToLowerInvariant(), "bubble", Set(("bubble.kind", i)),
-                    () => new BubbleObj { Pos = new PointF(26, 10), Tail = new PointF(6, 70), Text = "Aa", SizePt = 11, Style = i, Width = 3, C1 = Ink, C2 = Color.White })).ToArray() },
+                    () => new BubbleObj { Pos = new PointF(26, 10), Tail = new PointF(6, 70), Text = "Aa", SizePt = 11, Style = i, Width = 3, C1 = Ink, C2 = Color.White }))
+                    .Concat(new[] { V("Popisek: rámeček a bublina", "callout", Set(("bubble.kind", 0)),
+                        () => new CalloutObj { Target = new RectangleF(4, 44, 34, 28), Pos = new PointF(46, 6), Text = "Aa", SizePt = 11, Width = 3, FrameWidth = 4, C1 = Ink, C2 = Color.White }) }).ToArray() },
                 new Family { Name = "Nadpisy", MenuIcon = 34, Items = TitleObj.Styles.Select((n, i) => V("Nadpis – " + n.ToLowerInvariant(), "title",
                     Set(("title.style", i), ("title.font", TitleObj.StyleFonts[i])),
                     () => new TitleObj { Pos = new PointF(20, 14), Text = "Aa", Style = i, SizePt = 30, FontName = TitleObj.StyleFonts[i], Bold = true,
@@ -133,6 +135,7 @@ namespace PaintBoy.UI
                     V("Zakroužkování od ruky", "shape", () => ShapeTool.Choose(9), () => Sh(9)),
                     V("Zvýraznění oblasti (ztmavit okolí)", "spotlight", Set(("spot.ellipse", false)), null, "spotlight"),
                     V("Zvýraznění kruhem", "spotlight", Set(("spot.ellipse", true)), null, "spotellipse"),
+                    V("Lupa: zvětšený výřez", "magnifier", null, null, "magnifier"),
                     V("Zakrytí černě", "redact", Set(("redact.mode", 0)), null, "redact"),
                     V("Zakrytí okolní barvou", "redact", Set(("redact.mode", 1)), null, "redact1"),
                     V("Pixelace", "redact", Set(("redact.mode", 2)), null, "pixelate"),

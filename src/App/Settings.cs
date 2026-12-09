@@ -94,6 +94,17 @@ namespace PaintBoy.App
             D("new.width", 1024, "šířka nového obrázku", 1, 30000),
             D("new.height", 768, "výška nového obrázku", 1, 30000),
             D("save.format", "png", "výchozí formát ukládání"),
+            D("out.dir", "", "složka výstupů (prázdné = Stažené soubory\\PaintBoyOut)"),
+            D("out.name", "PaintBoyPic-{yyyyMMdd-HHmmss}", "jméno nového obrázku; ve {…} je formát data a času"),
+            D("out.auto", true, "nový obrázek se po úpravě sám ukládá do složky výstupů (otevřený soubor nikdy)"),
+            D("out.quick", true, "Ctrl+S u nového obrázku uloží hned do složky výstupů, bez dialogu"),
+            D("start.paste", true, "při startu vložit obrázek ze schránky (ne vlastní výsledek z minula)"),
+            D("crop.instant", true, "ořez hned po puštění myši (Ctrl+Z vrátí)"),
+            D("done.minimize", false, "Hotovo (Ctrl+Enter) po zkopírování schová okno na lištu"),
+            D("keys.map", "", "vlastní klávesy: příkaz=Ctrl+Shift+A|…; prázdné = výchozí"),
+            D("clip.seq", 0, "pořadí schránky po posledním vlastním zkopírování (Windows)"),
+            D("magnifier.zoom", 200, "lupa: zvětšení v %", 125, 800),
+            D("magnifier.size", 160, "lupa: průměr kruhu v px", 40, 1200),
         };
 
         static readonly Dictionary<string, Def> defs = Schema.ToDictionary(d => d.Key, StringComparer.OrdinalIgnoreCase);

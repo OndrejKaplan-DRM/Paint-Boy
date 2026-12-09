@@ -11,6 +11,7 @@ using System.Windows.Forms;
 using PaintBoy.App;
 using PaintBoy.Core;
 using PaintBoy.Model;
+using PaintBoy.UI;
 
 namespace PaintBoy.Tests
 {
@@ -244,6 +245,13 @@ namespace PaintBoy.Tests
                 objs.Add(new TitleObj { Pos = new PointF(55, 75), Text = "Nadpis\nŽluť", Style = st, SizePt = 18, FontName = TitleObj.StyleFonts[st], Bold = true });
             for (int type = 6; type < StampObj.Names.Length; type++)
                 objs.Add(new StampObj { R = new RectangleF(50, 50, 70, 70), Type = type, Shadow = type % 2 == 1 });
+            // 0.3: popisek (rámeček + bublina) a lupa
+            objs.Add(new CalloutObj { Target = new RectangleF(20, 110, 70, 50), Pos = new PointF(110, 30), Text = "Tady", Width = 2, FrameWidth = 6, Shadow = true });
+            objs.Add(new CalloutObj { Target = new RectangleF(100, 100, 80, 80), Pos = new PointF(20, 20), Text = "Popisek\nna dva řádky", Width = 3, FrameWidth = 3, Round = true, Style = 1 });
+            objs.Add(new CalloutObj { Target = new RectangleF(40, 40, 120, 120), Pos = new PointF(60, 80), Text = "Uvnitř", Width = 2, FrameWidth = 4 });
+            objs.Add(new CalloutObj { Target = new RectangleF(30, 30, 140, 140), FrameWidth = 5 });
+            objs.Add(new MagnifierObj { S = new PointF(50, 150), Rs = 18, D = new PointF(130, 70), Rd = 50, Width = 4, Shadow = true });
+            objs.Add(new MagnifierObj { S = new PointF(100, 100), Rs = 30, D = new PointF(110, 90), Rd = 60, Width = 2 });
             foreach (var o in objs)
                 using (var b = Raster.New(200, 200, Color.White))
                 {
@@ -474,6 +482,82 @@ namespace PaintBoy.Tests
             using (var n = Noise(80, 80, 8))
             using (var q = Quantize.To8bpp(n))
                 Need(q.Palette.Entries.Length <= 256 && q.PixelFormat == PixelFormat.Format8bppIndexed, "256 barev");
+        }
+
+        public static void TestMagnifierCopiesSource()
+        {
+            using (var b = Raster.New(300, 200, Color.White))
+            {
+                using (var g = Graphics.FromImage(b)) using (var br = new SolidBrush(Color.Blue)) g.FillRectangle(br, 40, 40, 20, 20);
+                var m = new MagnifierObj { S = new PointF(50, 50), Rs = 15, D = new PointF(200, 100), Rd = 60, Width = 3, C1 = Color.Red };
+                m.Paint(b);
+                Need(Raster.Pixel(b, 200, 100).ToArgb() == Color.Blue.ToArgb(), "střed lupy má barvu zdroje: " + Raster.Pixel(b, 200, 100));
+                Need(Raster.Pixel(b, 150, 100).ToArgb() == Color.White.ToArgb(), "okraj zdroje mimo modrý čtverec je bílý: " + Raster.Pixel(b, 150, 100));
+                Need(Raster.Pixel(b, 50, 50).ToArgb() == Color.Blue.ToArgb(), "zdroj zůstal: " + Raster.Pixel(b, 50, 50));
+                Need(Math.Abs(m.Zoom - 4) < 0.01f, "zvětšení 4×");
+                m.Drag(0, new PointF(200 + 80, 100), Keys.None);
+                Need(Math.Abs(m.Rd - 80) < 0.5f && Math.Abs(m.Zoom - 4) < 0.01f, "táhlo lupy zvětší kruh a zvětšení nechá");
+                m.Drag(1, new PointF(50 + 40, 50), Keys.None);
+                Need(Math.Abs(m.Rs - 40) < 0.5f && Math.Abs(m.Zoom - 2) < 0.01f, "táhlo zdroje mění zvětšení");
+            }
+        }
+
+        public static void TestCalloutTailFollowsFrame()
+        {
+            var c = new CalloutObj { Target = new RectangleF(20, 120, 60, 40), Pos = new PointF(150, 20), Text = "Tady", FrameWidth = 3, Width = 2 };
+            var a = c.Anchor();
+            Need(a.X == 80 && a.Y == 120, "ocas míří na roh rámečku nejblíž bublině: " + a);
+            c.Drag(20 + 4, new PointF(100, 200), Keys.None);
+            Need(c.Target.Right > 80 || c.Target.Bottom > 160, "táhlo rámečku mění rámeček: " + c.Target);
+            var before = c.Pos; c.Move(10, 5);
+            Need(c.Pos.X == before.X + 10 && c.Target.X >= 20 + 10 - 0.01f, "přesun posune rámeček i bublinu");
+            var empty = new CalloutObj { Target = new RectangleF(10, 10, 50, 50) };
+            Need(!empty.IsEmpty && empty.Label == "Rámeček", "popisek bez textu zůstane jako rámeček");
+            Need(new CalloutObj().IsEmpty, "prázdný popisek bez rámečku je prázdný");
+        }
+
+        public static void TestOutputNames()
+        {
+            var t = new DateTime(2026, 12, 9, 19, 6, 12);
+            Need(Output.Name(Output.DefaultName, t) == "PaintBoyPic-20261209-190612", "výchozí jméno: " + Output.Name(Output.DefaultName, t));
+            Need(Output.Name("Snímek obrazovky {yyyy-MM-dd}", t) == "Snimek-obrazovky-2026-12-09", "bez diakritiky a mezer: " + Output.Name("Snímek obrazovky {yyyy-MM-dd}", t));
+            Need(Output.Name("  ", t).StartsWith("PaintBoyPic-2026"), "prázdná šablona = výchozí");
+            Need(Output.Clean("Žluťoučký kůň: \"úpěl\" / ďábelské ódy?") == "Zlutoucky-kun-upel-dabelske-ody", "čištění: " + Output.Clean("Žluťoučký kůň: \"úpěl\" / ďábelské ódy?"));
+            Need(Output.Clean("///") == "PaintBoyPic", "nic nezbude = výchozí");
+            string dir = Path.Combine(Tmp, "vystup");
+            Directory.CreateDirectory(dir);
+            var p1 = Output.NextPath(dir, "a", ".png"); File.WriteAllText(p1, "x");
+            var p2 = Output.NextPath(dir, "a", ".png"); File.WriteAllText(p2, "x");
+            Need(Path.GetFileName(p1) == "a.png" && Path.GetFileName(p2) == "a-2.png" && Path.GetFileName(Output.NextPath(dir, "a", ".png")) == "a-3.png", "volné jméno a, a-2, a-3");
+            Need(Output.Downloads().Length > 3 && Output.Dir.EndsWith(Output.FolderName), "složka výstupů ve Stažených souborech: " + Output.Dir);
+            Settings.Set("out.dir", dir);
+            Need(Output.Dir == dir, "vlastní složka výstupů");
+            Settings.Set("out.dir", "");
+        }
+
+        public static void TestKeyMap()
+        {
+            foreach (var k in new[] { Keys.Control | Keys.Shift | Keys.A, Keys.Alt | Keys.D3, Keys.OemOpenBrackets, Keys.Control | Keys.Return, Keys.F2, Keys.Shift | Keys.B, Keys.Tab })
+                Need(KeyMap.Parse(KeyMap.Format(k)) == k, "zápis a čtení klávesy " + KeyMap.Format(k));
+            Need(KeyMap.Parse("Ctrl+Nesmysl") == Keys.None && KeyMap.Parse("") == Keys.None && KeyMap.Parse("Ctrl+") == Keys.None, "neplatný zápis = žádná klávesa");
+            Need(KeyMap.Reserved(Keys.Control | Keys.Alt | Keys.E) != null, "Ctrl+Alt je AltGr");
+            Need(KeyMap.Reserved(Keys.Escape) != null && KeyMap.Reserved(Keys.Space) != null && KeyMap.Reserved(Keys.Alt | Keys.S) != null && KeyMap.Reserved(Keys.ControlKey) != null, "vyhrazené klávesy");
+            Need(KeyMap.Reserved(Keys.Control | Keys.Enter) == null && KeyMap.Reserved(Keys.Alt | Keys.D1) == null && KeyMap.Reserved(Keys.D) == null, "běžné klávesy jdou");
+            Cmd C(string id, params Keys[] d) { var c = new Cmd { Id = id, Text = id, Default = d }; c.Bound.AddRange(d); return c; }
+            var cmds = new Dictionary<string, Cmd> { ["a"] = C("a", Keys.Control | Keys.A), ["b"] = C("b", Keys.B, Keys.Shift | Keys.B), ["c"] = C("c") };
+            var had = KeyMap.Assign(cmds.Values, cmds["c"], Keys.B, -1);
+            Need(had == cmds["b"] && cmds["c"].Bound.SequenceEqual(new[] { Keys.B }) && cmds["b"].Bound.SequenceEqual(new[] { Keys.Shift | Keys.B }), "přiřazení vezme klávesu jinému příkazu");
+            string saved = KeyMap.Save(cmds.Values);
+            Need(saved.Contains("c=B") && saved.Contains("b=Shift+B") && !saved.Contains("a="), "uloží jen změněné: " + saved);
+            KeyMap.ResetAll(cmds.Values);
+            Need(cmds["b"].Bound.Count == 2 && cmds["c"].Bound.Count == 0, "výchozí vše");
+            KeyMap.Load(cmds, saved);
+            Need(cmds["c"].Bound.SequenceEqual(new[] { Keys.B }) && !cmds["b"].Bound.Contains(Keys.B) && KeyMap.Find(cmds.Values, Keys.B) == cmds["c"], "načtení vlastních kláves a vyřešení střetu");
+            KeyMap.Load(cmds, "a=Ctrl+Alt+Q|F5;neznamy=F6;b=");
+            Need(cmds["a"].Bound.SequenceEqual(new[] { Keys.F5 }) && cmds["b"].Bound.Count == 0, "vyhrazené a neznámé se přeskočí, prázdné = bez klávesy");
+            KeyMap.Reset(cmds.Values, cmds["b"]);
+            Need(cmds["b"].Bound.Count == 2 && cmds["c"].Bound.Count == 0, "výchozí jednoho příkazu si vezme klávesu zpět");
+            Need(Cmd.KeyName(Keys.Control | Keys.Shift | Keys.D0) == "Ctrl+Shift+0" && Cmd.KeyName(Keys.Alt | Keys.D1) == "Alt+1" && Cmd.KeyName(Keys.Control | Keys.Return) == "Ctrl+Enter", "jména kláves");
         }
 
         public static void TestSettingsSchema()

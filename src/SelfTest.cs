@@ -16,7 +16,7 @@ using PaintBoy.UI;
 
 namespace PaintBoy
 {
-    static class SelfTest
+    static partial class SelfTest
     {
         sealed class Check { public string Name, Detail; public bool Ok; }
         static readonly List<Check> checks = new List<Check>();
@@ -64,6 +64,8 @@ namespace PaintBoy
         static void Steps()
         {
             var sw = Stopwatch.StartNew();
+            Settings.Set("out.dir", Path.Combine(dir, "vystupy"));      // výstupy zkoušky ne do Stažených souborů
+            Settings.Set("crop.instant", false);                          // starší kroky čekají na Enter; rychlý ořez má vlastní krok
             F.NewBlank(960, 600, Color.White);
             FakeScreen(D.Bmp);
             D.MarkSaved();
@@ -401,6 +403,7 @@ namespace PaintBoy
             var bad = F.Gallery.Families.SelectMany(f => f.Items).Where(v => Gallery.Icon(v, 24) == null || !F.Tools.Any(t => t.Id == v.Tool)).Select(v => v.Name).ToList();
             Need("galerie: " + F.Gallery.Families.Sum(f => f.Items.Length) + " variant v " + F.Gallery.Families.Count + " rodinách má ikonu a nástroj", bad.Count == 0, string.Join(", ", bad));
 
+            Steps03();
             SymbolSheet();
         }
 

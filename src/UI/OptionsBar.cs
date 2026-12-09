@@ -19,7 +19,7 @@ namespace PaintBoy.UI
         readonly Dictionary<string, ToolStripItem> anchors = new Dictionary<string, ToolStripItem>();
         readonly List<(ToolStripButton b, string key, string val)> toggles = new List<(ToolStripButton, string, string)>();
         readonly ToolStripLabel title = new ToolStripLabel { Font = Ui.Bold };
-        ToolStripComboBox width, font, size, back, bubble, tol, nsize, ssize, rstrength, bend, amp, wlen, skind, sides, tstyle, tfont, tsize, msize, etol, sdim;
+        ToolStripComboBox width, font, size, back, bubble, tol, nsize, ssize, rstrength, bend, amp, wlen, skind, sides, tstyle, tfont, tsize, msize, etol, sdim, mzoom, msz;
         ToolStripLabel sidesLbl;
         NumericUpDown next;
         ToolStripLabel redactWarn;
@@ -41,6 +41,7 @@ namespace PaintBoy.UI
             ["number"] = new[] { "number", "shadow" },
             ["ok"] = new[] { "mark", "shadow" }, ["wrong"] = new[] { "mark", "shadow" }, ["warn"] = new[] { "mark", "shadow" }, ["question"] = new[] { "mark", "shadow" },
             ["stamp"] = new[] { "stamp", "shadow" }, ["redact"] = new[] { "redact" }, ["spotlight"] = new[] { "spot" },
+            ["callout"] = new[] { "bubble", "width", "round", "font", "symbol", "shadow" }, ["magnifier"] = new[] { "magnifier", "width", "shadow" },
         };
 
         static readonly Dictionary<string, string> widthKeys = new Dictionary<string, string>
@@ -49,6 +50,7 @@ namespace PaintBoy.UI
             ["rect"] = "width.shape", ["ellipse"] = "width.shape", ["polygon"] = "width.shape", ["shape"] = "width.shape",
             ["arrow"] = "width.arrow", ["arrowcurve"] = "width.arrow", ["arrowwave"] = "width.arrow",
             ["line"] = "width.line", ["curve"] = "width.line", ["wave"] = "width.line", ["bubble"] = "width.bubble",
+            ["callout"] = "width.shape", ["magnifier"] = "width.shape",
         };
 
         public OptionsBar(MainForm f)
@@ -137,7 +139,8 @@ namespace PaintBoy.UI
             Group("width", () =>
             {
                 Sep("width"); Lbl("width", "Tloušťka");
-                width = Combo("width", 52, new object[] { 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 48, 64 }, true, t => { if (widthKey != null) Settings.Set(widthKey, Num(t, Settings.Int(widthKey))); }, "Tloušťka v px ( [ a ] )");
+                width = Combo("width", 52, new object[] { 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 48, 64 }, true, t => { if (widthKey != null) Settings.Set(widthKey, Num(t, Settings.Int(widthKey))); },
+                    $"Tloušťka v px ({F.Commands["widthdown"].KeyText} a {F.Commands["widthup"].KeyText})");
             });
             // obrys / výplň
             Group("fill", () =>
@@ -342,6 +345,14 @@ namespace PaintBoy.UI
                 Lbl("spot", "Ztmavení");
                 sdim = Combo("spot", 58, new object[] { "30 %", "40 %", "50 %", "55 %", "60 %", "70 %", "80 %" }, true, t => Settings.Set("spot.dim", Num(t, 55)), "Jak moc se okolí ztmaví");
             });
+            // lupa
+            Group("magnifier", () =>
+            {
+                Sep("magnifier"); Lbl("magnifier", "Zvětšení");
+                mzoom = Combo("magnifier", 68, new object[] { "150 %", "200 %", "250 %", "300 %", "400 %", "600 %" }, true, t => Settings.Set("magnifier.zoom", Num(t, 200)), "Kolikrát lupa zvětší (táhlo u výřezu ho mění taky)");
+                Lbl("magnifier", "Průměr");
+                msz = Combo("magnifier", 52, new object[] { 80, 120, 160, 200, 240, 320, 400 }, true, t => Settings.Set("magnifier.size", Num(t, 160)), "Průměr lupy v px");
+            });
             // výběr
             Group("selops", () =>
             {
@@ -369,8 +380,9 @@ namespace PaintBoy.UI
         ToolStripButton CmdButton(string id)
         {
             var c = F.Commands[id];
-            var b = new ToolStripButton { Image = Glyphs.Get(c.Icon, Glyphs.IconSize), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = c.Text + (c.Keys != Keys.None ? $" ({c.KeyText})" : "") };
+            var b = new ToolStripButton { Image = Glyphs.Get(c.Icon, Glyphs.IconSize), DisplayStyle = ToolStripItemDisplayStyle.Image };
             b.Click += (s, e) => { if (c.Enabled()) { c.Run(); F.RefreshCommands(); F.Canvas.Focus(); } };
+            F.Track(b, c, c.Text);
             return b;
         }
 
@@ -452,6 +464,8 @@ namespace PaintBoy.UI
             if (msize != null) msize.Text = Settings.Int("stamp.size").ToString();
             if (etol != null) etol.Text = Settings.Int("eraser.tol") + " %";
             if (sdim != null) sdim.Text = Settings.Int("spot.dim") + " %";
+            if (mzoom != null) mzoom.Text = Settings.Int("magnifier.zoom") + " %";
+            if (msz != null) msz.Text = Settings.Int("magnifier.size").ToString();
             syncing = false;
             SyncToggles();
         }

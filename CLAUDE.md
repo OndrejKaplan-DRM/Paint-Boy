@@ -16,7 +16,9 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Otázka | Soubor |
 |---|---|
 | Zadání doslova, výklad, rešerše | `docs/ZADANI.md`, `docs/RESERSE.md` |
-| Nástroje, příkazy, klávesy | `src/UI/MainForm.Commands.cs` → `BuildCommands` (jediné místo; nápověda F1 se z něj generuje), nástroje `MainForm.BuildTools` |
+| Nástroje, příkazy, klávesy | `src/UI/MainForm.Commands.cs` → `BuildCommands` (+ `MainForm.Quick.cs` → `BuildQuickCommands`; jediné místo, F1 i panel Zkratky se z něj generují), nástroje `MainForm.BuildTools` |
+| Přemapování kláves | `src/UI/KeyMap.cs` (`Cmd`, vyhrazené klávesy, `keys.map`), panel `src/UI/Shortcuts.cs`; každý nástroj má příkaz `t.<id>` |
+| Výstupy, samo-ukládání, Hotovo | `src/App/Output.cs` (Stažené soubory\PaintBoyOut, jména), `src/UI/MainForm.Quick.cs` (`OutTick`, `OutSaveNow`, `DoneCmd`) |
 | Nastavení a jeho meze | `src/App/Settings.cs` → `Schema` (jediné místo) |
 | Pixely, historie, soubory (bez okna) | `src/Core/` (`Raster`, `History` + `Doc`, `ImageIO`, `Quantize`) |
 | Objekty (šipka, tvary, text, bublina…) | `src/Model/` |
@@ -35,7 +37,8 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 - `Raster` zamyká vždy **celý** obraz a posun počítá sám (libgdiplus v Mono zapisuje zámek podoblasti na špatné místo).
 - Nový příkaz = řádek v `BuildCommands`; nový nástroj = třída v `UI/Tools.cs` nebo `UI/ObjTools.cs` + řádek v `BuildTools` + skupina voleb
   v `OptionsBar.map`; nová nastavitelná hodnota = řádek v `Settings.Schema`.
-- Originál je svatý: ukládá se přes dočasný soubor (`ImageIO.Save`). Aplikace nesmí na síť.
+- Originál je svatý: ukládá se přes dočasný soubor (`ImageIO.Save`). Sám (samo-ukládání, Hotovo) se ukládá jen nový obrázek
+  (`Doc.Path == null` nebo `Doc.AutoNamed`), otevřený soubor nikdy. Aplikace nesmí na síť.
 - Repo je veřejné: žádné skutečné snímky Ondřeje, jména ani cesty. Zkušební obrázek kreslí `SelfTest.FakeScreen`.
 - Deník piš při události: `std.py log dec|bug|exp|warn|win` hned po rozhodnutí, nalezené příčině nebo skončeném pokusu.
 - Před commitem: `python build.py --test`, `python build.py --selftest` a `std.py check . --ratchet`.
@@ -47,7 +50,8 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 
 - Česky, tyká; vývojářka je Kristína (ženský rod). Rozhodnutí nabízet jako rychlé volby („1a 2b“) s doporučením. Nepochlebovat.
 - Cílový stroj T460 (i5-6200U, 8 GB, 1920×1080 při 125 %). Chce rychlost, jasnost, důležité „na ráně“, zbytek v nabídkách.
-- Nesnáší podbízení (vyskakovací nabídky, reklamy, widgety). Chce kompaktní text. Při zavření se má vždy zeptat na uložení.
+- Nesnáší podbízení (vyskakovací nabídky, reklamy, widgety). Chce kompaktní text. Při zavření se má zeptat na uložení
+  (pravidlo z PDF-boy); v 0.3 se nový obrázek ukládá sám do PaintBoyOut a při zavření se neptá – Ondřejova volba k tomu čeká (TODO).
 - Nedávat mu technické úkoly (čísla z dialogů, měření): údaj ať ukáže aplikace sama; ptát se na to, co vidí.
 
 ## Pasti (ověřené; důkazy v deníku)

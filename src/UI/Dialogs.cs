@@ -205,20 +205,24 @@ namespace PaintBoy.UI
 
         public static void Help(MainForm f)
         {
+            string K(string id) => f.Commands.TryGetValue(id, out var c) && c.Keys != Keys.None ? c.KeyText : "–";
             var lines = new List<string> { "PAINT-BOY – rychlé kreslení a popisky do snímků obrazovky", "",
-                "Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy → Ctrl+V → šipka (A), bublina (B) → Ctrl+C nebo Ctrl+S.", "",
+                $"Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy (obrázek ze schránky se vloží sám) → ořez ({K("t.crop")}) → šipka ({K("t.arrow")}), popisek ({K("t.callout")}) → Hotovo ({K("done")}): zkopíruje a uloží.",
+                $"Nový obrázek se po úpravě sám ukládá do Stažené soubory\\{Output.FolderName} jako PaintBoyPic-datum.png; Ctrl+S ho uloží hned, bez dialogu.",
+                $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}).", "",
                 "NÁSTROJE (písmeno = klávesa)" };
-            foreach (var t in f.Tools) lines.Add($"  {(t.Key == Keys.None ? "" : Cmd.KeyName(t.Key)),-8} {t.Name} – {t.Hint}");
+            foreach (var t in f.Tools) lines.Add($"  {f.ToolKeyText(t),-8} {t.Name} – {t.Hint}");
             lines.Add(""); lines.Add("PŘÍKAZY");
-            foreach (var g in f.Commands.Values.GroupBy(c => c.Group))
+            foreach (var g in f.Commands.Values.Where(c => c.Tool == null).GroupBy(c => c.Group))
             {
                 lines.Add("  " + g.Key);
-                foreach (var c in g) lines.Add($"    {(c.Keys != Keys.None ? c.KeyText : ""),-16} {c.Text}" + (c.Keys2 != Keys.None ? $" (také {Cmd.KeyName(c.Keys2)}" + (c.Keys3 != Keys.None ? ", " + Cmd.KeyName(c.Keys3) : "") + ")" : ""));
+                foreach (var c in g) lines.Add($"    {c.KeyText,-16} {c.Text}" + (c.Bound.Count > 1 ? " (také " + string.Join(", ", c.Bound.Skip(1).Select(Cmd.KeyName)) + ")" : ""));
             }
             lines.AddRange(new[] { "", "MYŠ A KLÁVESY",
                 "  Levé tlačítko = barva 1, pravé = barva 2 (u gumy naopak).",
                 "  Ctrl+kolečko = zoom, kolečko = posun, Shift+kolečko = posun do stran, mezerník+táhnutí nebo prostřední tlačítko = posun.",
-                "  [ a ] = tenčí a silnější čára. Shift = vodorovně, svisle, po 15°, čtverec a kruh.",
+                $"  {K("widthdown")} a {K("widthup")} = tenčí a silnější čára, Alt+1…9 = rychlé barvy (1 červená, 2 černá, 3 bílá, 4 žlutá, 5 zelená, 6 modrá), Tab = předchozí nástroj.",
+                "  Shift = vodorovně, svisle, po 15°, čtverec a kruh. Ctrl+D = kopie výběru nebo objektu kousek vedle.",
                 "  Esc položí objekt nebo zruší výběr, Enter položí, Del smaže, šipky posunou o 1 px (Shift 10 px).",
                 "  Dvojklik na text, bublinu, šipku nebo tvar ho otevře k úpravě (když přes něj nic dalšího nekreslíš).",
                 "  Táhla vpravo a dole od obrázku mění velikost plátna (šrafované se odřízne).",

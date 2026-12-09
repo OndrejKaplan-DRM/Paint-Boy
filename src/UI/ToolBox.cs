@@ -93,7 +93,8 @@ namespace PaintBoy.UI
             var t = At(e.Location);
             if (t == hover) return;
             hover = t;
-            tip.SetToolTip(this, t == null ? "" : t.Name + (t.Key != Keys.None ? $" ({Cmd.KeyName(t.Key)})" : ""));
+            string k = t == null ? "" : F.ToolKeyText(t);
+            tip.SetToolTip(this, t == null ? "" : t.Name + (k.Length > 0 ? $" ({k})" : ""));
             Invalidate();
         }
 
