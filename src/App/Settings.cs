@@ -33,7 +33,7 @@ namespace PaintBoy.App
             D("recent", "", "naposledy otevřené soubory, oddělené |"),
             D("color.1", "#E0201B", "barva 1 (levé tlačítko)"),
             D("color.2", "#FFFFFF", "barva 2 (pravé tlačítko, pozadí)"),
-            D("palette", "#FFFFFF,#D9D9D9,#F2A19F,#FFC9A4,#FFDF94,#FFF494,#D5EEA7,#A2DEB4,#94DBD6,#94D8F5,#A0C3EF,#AEB2EA,#D8B3D9,#FFB5D8,#CEBAA6,#BCC8D0,#A6A6A6,#7F7F7F,#E0201B,#FF7F27,#FFB300,#FFE600,#9BD62D,#22B14C,#00A99D,#00A2E8,#1E6FD9,#3F48CC,#A349A4,#FF4FA3,#8B5A2B,#5F7D8E,#404040,#000000,#7D120F,#8F4716,#8F6400,#8F8100,#577819,#13632B,#005F58,#005B82,#113E7A,#232872,#5B295C,#8F2C5B,#4E3218,#354650", "pracovní paleta 48 barev (3 řady: světlé, základní, tmavé; vlevo šedé)"),
+            D("palette", "#FFFFFF,#BFBFBF,#E0201B,#FF7F27,#FFB300,#FFE600,#9BD62D,#22B14C,#00A99D,#00A2E8,#1E6FD9,#3F48CC,#A349A4,#FF4FA3,#8B5A2B,#5F7D8E,#000000,#7F7F7F,#F2A19F,#FFC9A4,#FFDF94,#FFF494,#D5EEA7,#A2DEB4,#94DBD6,#94D8F5,#A0C3EF,#AEB2EA,#D8B3D9,#FFB5D8,#CEBAA6,#BCC8D0", "pracovní paleta 32 barev (2 řady: syté a světlé; vlevo bílá, černá a šedé)"),
             D("colors.custom", "", "vlastní barvy dialogu Barvy"),
             D("width.pencil", 1, "tloušťka tužky", 1, 8),
             D("width.pen", 3, "tloušťka pera", 1, 64),
@@ -46,7 +46,6 @@ namespace PaintBoy.App
             D("width.bubble", 2, "tloušťka obrysu bubliny", 1, 16),
             D("shape.fill", 0, "0 obrys, 1 výplň, 2 obrys s výplní", 0, 2),
             D("shape.round", false, "zaoblené rohy obdélníku"),
-            D("shape.shadow", false, "stín pod šipkami, tvary a bublinami"),
             D("arrow.head", 0, "0 plná, 1 otevřená, 2 oboustranná, 3 bloková", 0, 3),
             D("line.dash", 0, "0 plná, 1 čárkovaná, 2 tečkovaná", 0, 2),
             D("curve.form", 1, "prohnutá čára: 1 oblouk, 2 esíčko, 6 volná křivka", 1, 6),
@@ -68,8 +67,9 @@ namespace PaintBoy.App
             D("title.font", "Impact", "písmo nadpisu"),
             D("title.size", 32, "velikost nadpisu v bodech", 8, 300),
             D("bubble.wrap", 320, "zalomení textu bubliny v px (0 = nezalamovat)", 0, 4000),
+            D("text.script", 0, "psaní indexem: 0 normálně, 1 horní (x²), 2 dolní (x₂)", 0, 2),
             D("number.next", 1, "příští číslo kroku", 0, 9999),
-            D("number.size", 28, "průměr čísla kroku v px", 12, 200),
+            D("number.pt", 14, "velikost čísla kroku v bodech jako písmo (průměr kroužku = 2 × body v px)", 6, 150),
             D("number.shape", 0, "0 kruh, 1 čtverec", 0, 1),
             D("stamp.kind", 2, "značka: 0 fajfka, 1 křížek, 2 pozor, 3 otazník v kroužku, 4 info, 5 hvězda, 6 vykřičník, 7 otazník, 8–10 v kroužku, 11 zákaz", 0, 11),
             D("mark.badge", false, "přímé značky ✓ ✗ ! ? v barevném kroužku"),
@@ -96,15 +96,12 @@ namespace PaintBoy.App
             D("save.format", "png", "výchozí formát ukládání"),
             D("out.dir", "", "složka výstupů (prázdné = Stažené soubory\\PaintBoyOut)"),
             D("out.name", "PaintBoyPic-{yyyyMMdd-HHmmss}", "jméno nového obrázku; ve {…} je formát data a času"),
-            D("out.auto", true, "nový obrázek se po úpravě sám ukládá do složky výstupů (otevřený soubor nikdy)"),
             D("out.quick", true, "Ctrl+S u nového obrázku uloží hned do složky výstupů, bez dialogu"),
             D("start.paste", true, "při startu vložit obrázek ze schránky (ne vlastní výsledek z minula)"),
             D("crop.instant", true, "ořez hned po puštění myši (Ctrl+Z vrátí)"),
             D("done.minimize", false, "Hotovo (Ctrl+Enter) po zkopírování schová okno na lištu"),
             D("keys.map", "", "vlastní klávesy: příkaz=Ctrl+Shift+A|…; prázdné = výchozí"),
             D("clip.seq", 0, "pořadí schránky po posledním vlastním zkopírování (Windows)"),
-            D("magnifier.zoom", 200, "lupa: zvětšení v %", 125, 800),
-            D("magnifier.size", 160, "lupa: průměr kruhu v px", 40, 1200),
         };
 
         static readonly Dictionary<string, Def> defs = Schema.ToDictionary(d => d.Key, StringComparer.OrdinalIgnoreCase);
@@ -205,13 +202,13 @@ namespace PaintBoy.App
 
         public static string ToHex(Color c) => c.A == 255 ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
 
-        public const int PaletteSize = 48;
+        public const int PaletteSize = 32;
 
         public static List<Color> Palette()
         {
             var list = Str("palette").Split(',').Select(x => ParseColor(x, Color.Empty)).Where(c => !c.IsEmpty).ToList();
             var def = defs["palette"].Default.Split(',').Select(x => ParseColor(x, Color.Black)).ToList();
-            if (list.Count < PaletteSize) return def;      // starší paleta 16 barev → nová výchozí 48
+            if (list.Count != PaletteSize) return def;     // starší paleta 16 nebo 48 barev → nová výchozí 32
             return list.Take(PaletteSize).ToList();
         }
 

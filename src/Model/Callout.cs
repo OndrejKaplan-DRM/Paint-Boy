@@ -1,4 +1,4 @@
-// Popisek (rámeček kolem místa + bublina s textem, ocas míří k rámečku) a lupa (zvětšený výřez v kroužku).
+// Popisek: rámeček kolem místa + bublina s textem, ocas míří k rámečku.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -94,98 +94,5 @@ namespace PaintBoy.Model
 
         public override void Move(float dx, float dy) { base.Move(dx, dy); Target.Offset(dx, dy); }
         public override string Label => string.IsNullOrWhiteSpace(Text) ? "Rámeček" : base.Label.Replace(base.Kind, Kind);
-    }
-
-    /// <summary>Lupa: zdrojový kroužek S (poloměr Rs) zvětšený do kruhu D (poloměr Rd); spojnice mezi nimi.</summary>
-    sealed class MagnifierObj : Obj
-    {
-        public PointF S, D;
-        public float Rs = 40, Rd = 80;
-        Bitmap src; int sx, sy;
-
-        public MagnifierObj() { Width = 3; C2 = Color.White; }
-        public float Zoom => Rd / Math.Max(1, Rs);
-        public override string Kind => "Lupa";
-        public override string Label => $"Lupa {Math.Round(Zoom * 100)} %";
-        public override string Icon => "magnifier";
-        static RectangleF Circle(PointF c, float r) => new RectangleF(c.X - r, c.Y - r, 2 * r, 2 * r);
-
-        public override RectangleF Extent() => RectangleF.Union(Circle(S, Rs), Circle(D, Rd));
-
-        /// <summary>Spojnice od okraje zdroje k okraji lupy (prázdná, když se kruhy překrývají).</summary>
-        (PointF a, PointF b)? Link()
-        {
-            float dx = D.X - S.X, dy = D.Y - S.Y, len = (float)Math.Sqrt(dx * dx + dy * dy);
-            if (len <= Rs + Rd + 2) return null;
-            float ux = dx / len, uy = dy / len;
-            return (new PointF(S.X + ux * Rs, S.Y + uy * Rs), new PointF(D.X - ux * Rd, D.Y - uy * Rd));
-        }
-
-        /// <summary>Nejdřív si vezme pixely zdroje (pod lupou jsou původní, krok je vrácený), pak kreslí.</summary>
-        public override void Paint(Bitmap target)
-        {
-            int n = (int)Math.Ceiling(2 * Rs) + 4;
-            sx = (int)Math.Floor(S.X - Rs) - 2; sy = (int)Math.Floor(S.Y - Rs) - 2;
-            src = new Bitmap(Math.Max(1, n), Math.Max(1, n), PixelFormat.Format32bppArgb);
-            var part = Rectangle.Intersect(new Rectangle(sx, sy, n, n), Raster.Bounds(target));
-            if (part.Width > 0 && part.Height > 0) using (var piece = Raster.Copy(target, part)) Raster.Put(src, piece, part.X - sx, part.Y - sy);
-            try { base.Paint(target); }
-            finally { src.Dispose(); src = null; }
-        }
-
-        protected override void Render(Graphics g, bool sil)
-        {
-            var dr = Circle(D, Rd);
-            if (sil) using (var b = new SolidBrush(Color.Black)) g.FillEllipse(b, dr);
-            else
-            {
-                var state = g.Save();
-                using (var clip = new GraphicsPath()) { clip.AddEllipse(dr); g.SetClip(clip); }
-                using (var b = new SolidBrush(C2)) g.FillRectangle(b, RectangleF.Inflate(dr, 1, 1));
-                if (src != null)
-                {
-                    bool whole = Math.Abs(Zoom - Math.Round(Zoom)) < 0.01;
-                    g.InterpolationMode = whole ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
-                    g.PixelOffsetMode = PixelOffsetMode.Half;
-                    g.DrawImage(src, dr, new RectangleF(S.X - Rs - sx, S.Y - Rs - sy, 2 * Rs, 2 * Rs), GraphicsUnit.Pixel);
-                }
-                g.Restore(state);
-            }
-            var col = sil ? Color.Black : C1;
-            using (var pen = MakePen(col, Width)) g.DrawEllipse(pen, dr);
-            using (var pen = MakePen(col, Math.Max(1.5f, Width * 0.6f)))
-            {
-                g.DrawEllipse(pen, Circle(S, Rs));
-                var l = Link();
-                if (l.HasValue) g.DrawLine(pen, l.Value.a, l.Value.b);
-            }
-        }
-
-        public override bool Hit(PointF p)
-        {
-            if (Dist(p, D) <= Rd + Width / 2 + HitTol) return true;
-            if (Math.Abs(Dist(p, S) - Rs) <= Width / 2 + HitTol) return true;
-            var l = Link();
-            return l.HasValue && DistToSegment(p, l.Value.a, l.Value.b) <= Width / 2 + HitTol;
-        }
-
-        public override IList<Handle> Handles() => new[]
-        {
-            new Handle(0, new PointF(D.X + Rd * 0.7071f, D.Y + Rd * 0.7071f), Cursors.SizeNWSE),
-            new Handle(1, new PointF(S.X + Rs * 0.7071f, S.Y + Rs * 0.7071f), Cursors.SizeNWSE),
-            new Handle(2, S, Cursors.Cross),
-        };
-
-        /// <summary>0 = velikost lupy (zvětšení zůstane), 1 = velikost zdroje (mění zvětšení), 2 = co se zvětšuje.</summary>
-        public override void Drag(int id, PointF p, Keys mods)
-        {
-            if (id == 2) { S = p; return; }
-            if (id == 0) { float z = Zoom; Rd = Math.Max(16, Math.Min(1200, Dist(p, D))); Rs = Math.Max(2, Rd / z); return; }
-            Rs = Math.Max(Rd / 10, Math.Min(Rd / 1.1f, Dist(p, S)));
-        }
-
-        public override void Move(float dx, float dy) => D = new PointF(D.X + dx, D.Y + dy);
-
-        public override Obj Clone() { var o = (MagnifierObj)base.Clone(); o.src = null; return o; }
     }
 }

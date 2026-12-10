@@ -1,5 +1,6 @@
-// Zkouška 0.3 ve skutečném okně: klávesy (jedinečné, přemapování v panelu, střety, AltGr), popisek, lupa, Ctrl+D,
-// rychlý ořez, Hotovo, samo-ukládání nového obrázku do složky výstupů (otevřený soubor nikdy), vložení při startu.
+// Zkouška 0.3–0.4 ve skutečném okně: klávesy (jedinečné, přemapování v panelu, střety, AltGr), zjednodušený panel a lišta,
+// panely vpravo, popisek a text (klik vedle jen položí, index), mnohoúhelník, číslo kroku, Ctrl+D, rychlý ořez, Hotovo,
+// Ctrl+S nového obrázku do složky výstupů (otevřený soubor nikdy), žádné tiché ukládání, vložení při startu, arch ikon.
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -31,31 +32,69 @@ namespace PaintBoy
             var reserved = cmds.Values.SelectMany(c => c.Default.Where(k => KeyMap.Reserved(k) != null).Select(k => c.Id + " " + Cmd.KeyName(k))).ToList();
             Need("žádná výchozí klávesa není vyhrazená (AltGr, Esc, mezerník…)", reserved.Count == 0, string.Join(", ", reserved));
 
-            // popisek z lišty: rámeček kolem pole, bublina vedle, rovnou se píše
+            // panel vlevo: jeden sloupec s každodenními nástroji; v nabídce Nástroje jsou všechny
+            var panel = F.ToolBox.Tools.Select(t => t.Id).ToList();
+            Need($"panel vlevo: jeden sloupec, {panel.Count} nástrojů (bez lupy, vlnovky, zahnuté šipky, mnohoúhelníku)", F.ToolBox.Columns == 1 && panel.Count <= 18 &&
+                !panel.Intersect(new[] { "magnifier", "wave", "arrowwave", "arrowcurve", "curve", "polygon", "callout" }).Any() && !F.Tools.Any(t => t.Id == "magnifier"),
+                F.ToolBox.Columns + " sl.: " + string.Join(" ", panel));
+            var noMenu = cmds.Values.Where(c => c.Tool != null && !c.Items.OfType<ToolStripMenuItem>().Any()).Select(c => c.Id).ToList();
+            Need($"nabídka Nástroje má všech {F.Tools.Count} nástrojů", noMenu.Count == 0, string.Join(", ", noMenu));
+            var barIds = F.Bar.Items.Cast<ToolStripItem>().Select(i => (i.Tag as Cmd)?.Id).Where(x => x != null).ToList();
+            Need("lišta nahoře bez dvojic s panelem (ořez, šipka, bublina) a s Hotovo", barIds.Contains("done") && !barIds.Intersect(new[] { "cropsel", "quickarrow", "quickbubble", "quickframe", "cut", "rotl" }).Any(),
+                string.Join(" ", barIds));
+            Need("paleta 32 barev ve 2 řadách", Settings.Palette().Count == 32);
+
+            // panely vpravo jdou vypnout a znovu zapnout (chyba z 0.3: po vypnutí obou se už neukázaly)
+            cmds["gallery"].Run(); cmds["history"].Run(); Pump();
+            bool off = !F.Gallery.Visible && !F.History.Visible;
+            cmds["history"].Run(); cmds["gallery"].Run(); Pump();
+            Need("galerie a historie: po vypnutí obou jdou zase zapnout", off && F.Gallery.Visible && F.History.Visible && F.Gallery.Parent.Visible, $"vypnuto {off}, galerie {F.Gallery.Visible}, historie {F.History.Visible}");
+
+            // popisek: rámeček kolem pole, bublina vedle, rovnou se píše; klik vedle ho jen položí
             F.NewBlank(960, 600, Color.White);
             FakeScreen(D.Bmp);
             D.MarkSaved();
             F.Canvas.SetZoom(1);
-            F.SetColor(Color.Black, 1);
-            cmds["quickcallout"].Run(); Pump();
-            Need("Popisek na liště zvolí nástroj a červenou", F.CurrentTool.Id == "callout" && F.C1.ToArgb() == MainForm.QuickRed.ToArgb(), F.CurrentTool.Id + " " + F.C1);
+            F.SetColor(MainForm.QuickRed, 1);
+            Use("callout");
             Drag(new PointF(104, 112), new PointF(416, 150));
             Type("Tady chybí jméno");
             var co = (F.CurrentTool as ObjTool)?.Live as Model.CalloutObj;
             Need("popisek: rámeček kolem pole, bublina vpravo a rovnou se píše", co != null && co.Editing && co.Text == "Tady chybí jméno" && co.Body().Left > co.Target.Right,
                 co == null ? "nic" : co.Target + " " + co.Body());
             ShotWindow("okno-popisek.png");
-            F.CurrentTool.Commit();
+            int steps = D.History.Steps.Count;
+            Click(new PointF(700, 400));
+            Need("klik vedle popisek jen položí, nový nevznikne", (F.CurrentTool as ObjTool)?.Live == null && D.History.Steps.Count == steps && D.History.Top.Label.StartsWith("Popisek"),
+                D.History.Steps.Count + " " + D.History.Top.Label);
             var fr = Raster.Pixel(D.Bmp, 104, 131);
-            Need("popisek: červený rámeček v obrázku a krok „Popisek“", fr.R > 200 && fr.G < 90 && D.History.Top.Label.StartsWith("Popisek"), fr + " " + D.History.Top.Label);
-
-            // lupa: modré tlačítko zvětšené vedle
-            Use("magnifier");
-            Drag(new PointF(130, 460), new PointF(340, 470));
+            Need("popisek: červený rámeček v obrázku", fr.R > 200 && fr.G < 90, fr.ToString());
+            Use("text"); Click(new PointF(600, 480)); Type("Klikni zde");
+            steps = D.History.Steps.Count;
+            Click(new PointF(300, 560));
+            Need("text: klik vedle ho jen položí", (F.CurrentTool as ObjTool)?.Live == null && D.History.Steps.Count == steps, D.History.Steps.Count.ToString());
+            Click(new PointF(300, 560));
+            Need("text: další klik začne nový", (F.CurrentTool as ObjTool)?.Live is Model.TextObj);
+            Type("H"); F.CurrentTool.OptionsChanged();
+            Settings.Set("text.script", 2); Type("2O"); Settings.Set("text.script", 1); Type("2"); Settings.Set("text.script", 0);
+            var tx = (F.CurrentTool as ObjTool)?.Live as Model.TextObj;
+            Need("dolní a horní index: H₂O²", tx?.Text == "H₂O²", tx?.Text ?? "nic");
             F.CurrentTool.Commit();
-            var lc = Raster.Pixel(D.Bmp, 340, 470);
-            Need("lupa: uprostřed kruhu je zvětšený zdroj (modré tlačítko)", lc.B > 150 && lc.R < 90 && D.History.Top.Label.StartsWith("Lupa"), lc + " " + D.History.Top.Label);
-            ShotWindow("okno-lupa.png");
+
+            // mnohoúhelník: klávesa jiného nástroje uprostřed kreslení ho položí a přepne
+            Use("polygon"); Click(new PointF(500, 300)); Click(new PointF(600, 320)); Click(new PointF(560, 400));
+            Key(Keys.A);
+            Need("mnohoúhelník nezamrzne: klávesa A uprostřed kreslení přepne na šipku", F.CurrentTool.Id == "arrow" && (D.History.Top.Label.StartsWith("Mnohoúhelník") || D.History.Top.Label.StartsWith("Lomená")), F.CurrentTool.Id + " " + D.History.Top.Label);
+
+            // číslo kroku: velikost v bodech jako písmo, u nového obrázku od 1
+            Settings.Set("number.pt", 32); Use("number"); Click(new PointF(800, 100));
+            var num = (F.CurrentTool as ObjTool)?.Live as Model.NumberObj;
+            Need("číslo kroku: velikost 32 bodů = kroužek 64 px", num != null && Math.Abs(num.D - 64) < 0.1, num?.D.ToString() ?? "nic");
+            F.CurrentTool.Commit();
+            Settings.Set("number.next", 67);
+            F.NewBlank(300, 200, Color.White);
+            Need("číslo kroku: nový obrázek čísluje zase od 1", Settings.Int("number.next") == 1, Settings.Int("number.next").ToString());
+            F.NewBlank(960, 600, Color.White); FakeScreen(D.Bmp); D.MarkSaved();
 
             // Ctrl+D: živý objekt, pak poslední objekt, pak výběr
             Use("arrow"); Drag(new PointF(600, 220), new PointF(700, 170));
@@ -92,19 +131,17 @@ namespace PaintBoy
             }
             catch (Exception ex) { Need("Hotovo zkopíruje celý obrázek", Environment.OSVersion.Platform != PlatformID.Win32NT, "bez schránky: " + ex.Message); }
 
-            // samo-ukládání po další úpravě (v pozadí)
+            // žádné tiché ukládání: upravený obrázek zůstane neuložený, dokud ho neuloží Hotovo, Ctrl+S nebo Ano při otázce
             string first = D.Path;
             Use("rect"); Drag(new PointF(300, 300), new PointF(420, 380)); F.CurrentTool.Commit();
-            bool dirty = D.Dirty, started = F.OutTick(true);
-            for (int i = 0; i < 100 && D.Dirty; i++) { Thread.Sleep(50); Pump(); }
-            Need("upravený nový obrázek se v pozadí sám uloží do stejného souboru", dirty && started && !D.Dirty && D.Path == first && SameAsFile(first), $"před {dirty}, začalo {started}, po {D.Dirty}");
+            for (int i = 0; i < 10; i++) { Thread.Sleep(50); Pump(); }
+            Need("po úpravě se nic neuloží samo (při zavření se Paint-Boy zeptá)", D.Dirty && SameAsFile(first) == false, "neuloženo " + D.Dirty);
+            Need("oznámení na plátně po Hotovo (Zkopírováno a uloženo)", (F.Canvas.ToastText ?? "").IndexOf("uloženo", StringComparison.OrdinalIgnoreCase) >= 0, F.Canvas.ToastText ?? "nic");
 
             // Ctrl+S nového obrázku bez dialogu; nový obrázek se před zavřením uloží sám
             F.NewBlank(300, 200, Color.White);
             Use("rect"); Drag(new PointF(20, 20), new PointF(120, 90)); F.CurrentTool.Commit();
             Need("Ctrl+S nového obrázku uloží hned do složky výstupů (bez dialogu)", F.Save() && D.AutoNamed && Path.GetDirectoryName(D.Path) == outDir && D.Path != first && SameAsFile(D.Path), D.Path);
-            Use("ellipse"); Drag(new PointF(150, 40), new PointF(260, 150)); F.CurrentTool.Commit();
-            Need("nový obrázek se před zavřením nebo novým obrázkem uloží sám, bez otázky", D.Dirty && F.AskSave() && !D.Dirty && SameAsFile(D.Path));
             int files = Directory.GetFiles(outDir).Length;
             Need("ve složce výstupů jsou jen hotové obrázky (žádné dočasné soubory)", files == 2 && Directory.GetFiles(outDir, "*.pbtmp").Length == 0,
                 string.Join(", ", Directory.GetFiles(outDir).Select(Path.GetFileName)));
@@ -115,9 +152,8 @@ namespace PaintBoy
             var hash0 = File.ReadAllBytes(orig);
             F.Open(orig, false);
             Use("rect"); Drag(new PointF(10, 10), new PointF(90, 60)); F.CurrentTool.Commit();
-            bool tick = F.OutTick(true);
             F.DoneCmd(); Pump();
-            Need("otevřený soubor se sám nikdy nepřepíše (ani Hotovo)", !tick && !D.AutoNamed && File.ReadAllBytes(orig).SequenceEqual(hash0) && D.Dirty, $"tick {tick}, auto {D.AutoNamed}");
+            Need("otevřený soubor se sám nikdy nepřepíše (ani Hotovo)", !D.AutoNamed && File.ReadAllBytes(orig).SequenceEqual(hash0) && D.Dirty, $"auto {D.AutoNamed}");
             D.MarkSaved();
 
             // panel zkratek: přemapování, střet, vyhrazená klávesa, výchozí vše
@@ -125,12 +161,12 @@ namespace PaintBoy
             var p = F.ShortcutsPanel;
             Need("panel Zkratky ukáže příkazy a nástroje po skupinách", p != null && p.List.RowCount > 60, p == null ? "nic" : p.List.RowCount + " řádků");
             ShotWindow("okno-zkratky.png", false);
-            p.List.Start(cmds["quickframe"], -1); p.List.Feed(Keys.Control | Keys.Shift | Keys.H);
-            Need("přemapování: nová klávesa se uloží do nastavení", cmds["quickframe"].Bound.Contains(Keys.Control | Keys.Shift | Keys.H) && Settings.Str("keys.map").Contains("quickframe=Ctrl+Shift+H"), Settings.Str("keys.map"));
+            p.List.Start(cmds["t.polygon"], -1); p.List.Feed(Keys.Control | Keys.Shift | Keys.H);
+            Need("přemapování: nová klávesa se uloží do nastavení", cmds["t.polygon"].Bound.Contains(Keys.Control | Keys.Shift | Keys.H) && Settings.Str("keys.map").Contains("t.polygon=") && Settings.Str("keys.map").Contains("Ctrl+Shift+H"), Settings.Str("keys.map"));
             F.NewBlank(400, 300, Color.White);
             Use("select"); Key(Keys.Control | Keys.Shift | Keys.H);
-            Need("nová klávesa hned funguje (Ctrl+Shift+H = červený rámeček)", F.CurrentTool.Id == "rect" && F.C1.ToArgb() == MainForm.QuickRed.ToArgb(), F.CurrentTool.Id);
-            p.List.Start(cmds["quickarrow"], -1); p.List.Feed(Keys.B);
+            Need("nová klávesa hned funguje (Ctrl+Shift+H = mnohoúhelník)", F.CurrentTool.Id == "polygon", F.CurrentTool.Id);
+            p.List.Start(cmds["t.arrow"], -1); p.List.Feed(Keys.B);
             var bubbleItem = cmds["t.bubble"].Items.OfType<ToolStripMenuItem>().FirstOrDefault();
             Key(Keys.B);
             Need("střet: B si vezme šipka, bublina ho ztratí (i v nabídce)", F.CurrentTool.Id == "arrow" && !cmds["t.bubble"].Bound.Contains(Keys.B) && bubbleItem?.ShortcutKeyDisplayString == "" && p.Note.Contains("ztratil"), p.Note);
@@ -144,6 +180,9 @@ namespace PaintBoy
             Key(Keys.B);
             Need("Výchozí vše vrátí B bublině", F.CurrentTool.Id == "bubble" && Settings.Str("keys.map") == "", Settings.Str("keys.map"));
             F.LastDropDown?.Close(); Pump();
+
+            using (var sheet = Glyphs.Sheet(Color.FromArgb(70, 70, 70))) sheet.Save(Path.Combine(dir, "ikony.png"), ImageFormat.Png);
+            ShotWindow("okno-04.png");
 
             // vložení ze schránky při startu
             F.NewBlank(640, 480, Color.White); D.Scratch = true;

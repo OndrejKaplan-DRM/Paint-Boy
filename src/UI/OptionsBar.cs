@@ -19,7 +19,7 @@ namespace PaintBoy.UI
         readonly Dictionary<string, ToolStripItem> anchors = new Dictionary<string, ToolStripItem>();
         readonly List<(ToolStripButton b, string key, string val)> toggles = new List<(ToolStripButton, string, string)>();
         readonly ToolStripLabel title = new ToolStripLabel { Font = Ui.Bold };
-        ToolStripComboBox width, font, size, back, bubble, tol, nsize, ssize, rstrength, bend, amp, wlen, skind, sides, tstyle, tfont, tsize, msize, etol, sdim, mzoom, msz;
+        ToolStripComboBox width, font, size, back, bubble, tol, nsize, ssize, rstrength, bend, amp, wlen, skind, sides, tstyle, tfont, tsize, msize, etol, sdim;
         ToolStripLabel sidesLbl;
         NumericUpDown next;
         ToolStripLabel redactWarn;
@@ -31,17 +31,17 @@ namespace PaintBoy.UI
             ["select"] = new[] { "selops" }, ["lasso"] = new[] { "selops" }, ["crop"] = new[] { "crop" },
             ["pencil"] = new[] { "width" }, ["pen"] = new[] { "width" }, ["marker"] = new[] { "width" }, ["eraser"] = new[] { "width", "erase" },
             ["highlighter"] = new[] { "width", "hl" }, ["fill"] = new[] { "fillmode", "tol" }, ["picker"] = new string[0],
-            ["text"] = new[] { "font", "back", "symbol", "shadow" }, ["bubble"] = new[] { "bubble", "width", "font", "symbol", "shadow" },
-            ["title"] = new[] { "title", "symbol" },
-            ["arrow"] = new[] { "width", "head", "dash", "shadow" }, ["line"] = new[] { "width", "dash", "shadow" },
-            ["arrowcurve"] = new[] { "width", "head", "curve", "dash", "shadow" }, ["curve"] = new[] { "width", "curve", "dash", "shadow" },
-            ["arrowwave"] = new[] { "width", "head", "wave", "dash", "shadow" }, ["wave"] = new[] { "width", "wave", "dash", "shadow" },
-            ["rect"] = new[] { "width", "fill", "round", "dash", "shadow" }, ["ellipse"] = new[] { "width", "fill", "dash", "shadow" },
-            ["polygon"] = new[] { "width", "fill", "dash", "shadow" }, ["shape"] = new[] { "shapekind", "width", "fill", "dash", "shadow" },
-            ["number"] = new[] { "number", "shadow" },
-            ["ok"] = new[] { "mark", "shadow" }, ["wrong"] = new[] { "mark", "shadow" }, ["warn"] = new[] { "mark", "shadow" }, ["question"] = new[] { "mark", "shadow" },
-            ["stamp"] = new[] { "stamp", "shadow" }, ["redact"] = new[] { "redact" }, ["spotlight"] = new[] { "spot" },
-            ["callout"] = new[] { "bubble", "width", "round", "font", "symbol", "shadow" }, ["magnifier"] = new[] { "magnifier", "width", "shadow" },
+            ["text"] = new[] { "font", "back", "index", "symbol" }, ["bubble"] = new[] { "bubble", "width", "font", "index", "symbol" },
+            ["title"] = new[] { "tfont", "tstyle", "index", "symbol" },
+            ["arrow"] = new[] { "width", "head", "dash" }, ["line"] = new[] { "width", "dash" },
+            ["arrowcurve"] = new[] { "width", "head", "curve", "dash" }, ["curve"] = new[] { "width", "curve", "dash" },
+            ["arrowwave"] = new[] { "width", "head", "wave", "dash" }, ["wave"] = new[] { "width", "wave", "dash" },
+            ["rect"] = new[] { "width", "fill", "round", "dash" }, ["ellipse"] = new[] { "width", "fill", "dash" },
+            ["polygon"] = new[] { "width", "fill", "dash" }, ["shape"] = new[] { "shapekind", "width", "fill", "dash" },
+            ["number"] = new[] { "number" },
+            ["ok"] = new[] { "mark" }, ["wrong"] = new[] { "mark" }, ["warn"] = new[] { "mark" }, ["question"] = new[] { "mark" },
+            ["stamp"] = new[] { "stamp" }, ["redact"] = new[] { "redact" }, ["spotlight"] = new[] { "spot" },
+            ["callout"] = new[] { "bubble", "width", "round", "font", "index", "symbol" },
         };
 
         static readonly Dictionary<string, string> widthKeys = new Dictionary<string, string>
@@ -50,7 +50,7 @@ namespace PaintBoy.UI
             ["rect"] = "width.shape", ["ellipse"] = "width.shape", ["polygon"] = "width.shape", ["shape"] = "width.shape",
             ["arrow"] = "width.arrow", ["arrowcurve"] = "width.arrow", ["arrowwave"] = "width.arrow",
             ["line"] = "width.line", ["curve"] = "width.line", ["wave"] = "width.line", ["bubble"] = "width.bubble",
-            ["callout"] = "width.shape", ["magnifier"] = "width.shape",
+            ["callout"] = "width.shape",
         };
 
         public OptionsBar(MainForm f)
@@ -94,7 +94,7 @@ namespace PaintBoy.UI
         }
         void Lbl(string group, string text) => Put(group, new ToolStripLabel(text) { ForeColor = Theme.Ink2 });
 
-        ToolStripButton Toggle(string group, string icon, string tip, string key, string val, string text = null)
+        ToolStripButton Toggle(string group, string icon, string tip, string key, string val, string text = null, bool clearable = false)
         {
             var b = new ToolStripButton
             {
@@ -105,6 +105,7 @@ namespace PaintBoy.UI
             {
                 string v = val;
                 if (val == null) v = Settings.Bool(key) ? "false" : "true";
+                else if (clearable && Settings.Str(key) == val) v = "0";
                 Settings.Set(key, v);
                 SyncToggles(); Changed();
             };
@@ -172,11 +173,6 @@ namespace PaintBoy.UI
                 Toggle("dash", "dash2", "Tečkovaná", "line.dash", "2");
             });
             // bublina
-            Group("bubble", () =>
-            {
-                Sep("bubble"); Lbl("bubble", "Bublina");
-                bubble = Combo("bubble", 92, BubbleObj.Styles, false, t => Settings.Set("bubble.kind", Math.Max(0, Array.IndexOf(BubbleObj.Styles, t))), "Tvar bubliny");
-            });
             // písmo
             Group("font", () =>
             {
@@ -189,10 +185,41 @@ namespace PaintBoy.UI
                 Toggle("font", "bold", "Tučně", "text.bold", null);
                 Toggle("font", "italic", "Kurzíva", "text.italic", null);
             });
+            Group("tfont", () =>
+            {
+                Sep("tfont"); Lbl("tfont", "Písmo");
+                tfont = Combo("tfont", 128, Fonts.Names, false, t => Settings.Set("title.font", t), "Písmo nadpisu");
+                tfont.ComboBox.DrawMode = DrawMode.OwnerDrawFixed;
+                tfont.ComboBox.ItemHeight = Ui.S(18);
+                tfont.ComboBox.DrawItem += DrawFontItem;
+                tsize = Combo("tfont", 46, new object[] { 16, 20, 24, 28, 32, 40, 48, 64, 72, 96, 128 }, true, t => Settings.Set("title.size", Num(t, 32)), "Velikost nadpisu v bodech");
+            });
             Group("back", () =>
             {
                 Sep("back");
                 back = Combo("back", 128, new object[] { "Bez podkladu", "Podklad barvou 2", "Obrys barvou 2" }, false, t => Settings.Set("text.back", Math.Max(0, back.Items.IndexOf(t))), "Podklad textu: na pestrém snímku pomůže obrys");
+            });
+            Group("tstyle", () =>
+            {
+                Sep("tstyle"); Lbl("tstyle", "Styl");
+                tstyle = Combo("tstyle", 88, TitleObj.Styles, false, t =>
+                {
+                    int i = Math.Max(0, Array.IndexOf(TitleObj.Styles, t));
+                    Settings.Set("title.style", i); Settings.Set("title.font", TitleObj.StyleFonts[i]);
+                    SyncValues();
+                }, "Styl nadpisu (náhledy v galerii vpravo)");
+            });
+            Group("bubble", () =>
+            {
+                Sep("bubble"); Lbl("bubble", "Bublina");
+                bubble = Combo("bubble", 92, BubbleObj.Styles, false, t => Settings.Set("bubble.kind", Math.Max(0, Array.IndexOf(BubbleObj.Styles, t))), "Tvar bubliny");
+            });
+            // horní a dolní index (H₂O, m²)
+            Group("index", () =>
+            {
+                Sep("index");
+                Toggle("index", null, "Horní index: další znaky píše nahoru (m², x³); znovu klik = normálně", "text.script", "1", "x²", true);
+                Toggle("index", null, "Dolní index: další znaky píše dolů (H₂O, CO₂); znovu klik = normálně", "text.script", "2", "x₂", true);
             });
             // symboly
             Group("symbol", () =>
@@ -201,12 +228,6 @@ namespace PaintBoy.UI
                 var sym = new ToolStripDropDownButton { Image = Glyphs.Get("symbol", Glyphs.IconSize), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "Vložit symbol", ShowDropDownArrow = false };
                 sym.DropDown = SymbolPicker.Make(s => F.InsertSymbol(s));
                 Put("symbol", sym);
-            });
-            // stín
-            Group("shadow", () =>
-            {
-                Sep("shadow");
-                Toggle("shadow", "shadow", "Stín pod objektem", "shape.shadow", null);
             });
             // tolerance výplně
             Group("tol", () =>
@@ -233,11 +254,11 @@ namespace PaintBoy.UI
                 next = new NumericUpDown { Minimum = 0, Maximum = 9999, Width = Ui.S(56), BorderStyle = BorderStyle.FixedSingle };
                 next.ValueChanged += (s, e) => { if (!syncing) Settings.Set("number.next", (int)next.Value); };
                 Put("number", new ToolStripControlHost(next) { AutoSize = false, Width = Ui.S(58) });
-                var from1 = new ToolStripButton("Od 1") { ToolTipText = "Začít znovu od jedničky" };
+                var from1 = new ToolStripButton("↺ Od 1") { ToolTipText = "Číslovat znovu od jedničky (nový obrázek začíná od 1 sám)" };
                 from1.Click += (s, e) => { Settings.Set("number.next", 1); SyncValues(); };
                 Put("number", from1);
                 Lbl("number", "Velikost");
-                nsize = Combo("number", 48, new object[] { 20, 24, 28, 32, 40, 48, 64 }, true, t => Settings.Set("number.size", Num(t, 28)), "Průměr čísla v px");
+                nsize = Combo("number", 48, new object[] { 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 64, 72 }, true, t => Settings.Set("number.pt", Num(t, 14)), "Velikost čísla v bodech, stejně jako u písma");
                 Toggle("number", null, "Kruh", "number.shape", "0", "◯");
                 Toggle("number", null, "Čtverec", "number.shape", "1", "▢");
             });
@@ -296,22 +317,6 @@ namespace PaintBoy.UI
                 sides = Combo("shapekind", 44, new object[] { 3, 4, 5, 6, 7, 8, 9, 10, 12, 16 }, true, t => Settings.Set("shape.sides", Num(t, 5)), "Počet stran mnohoúhelníku nebo cípů hvězdy");
             });
             // nadpis
-            Group("title", () =>
-            {
-                Sep("title"); Lbl("title", "Styl");
-                tstyle = Combo("title", 88, TitleObj.Styles, false, t =>
-                {
-                    int i = Math.Max(0, Array.IndexOf(TitleObj.Styles, t));
-                    Settings.Set("title.style", i); Settings.Set("title.font", TitleObj.StyleFonts[i]);
-                    SyncValues();
-                }, "Styl nadpisu (náhledy v galerii vpravo)");
-                Lbl("title", "Písmo");
-                tfont = Combo("title", 128, Fonts.Names, false, t => Settings.Set("title.font", t), "Písmo nadpisu");
-                tfont.ComboBox.DrawMode = DrawMode.OwnerDrawFixed;
-                tfont.ComboBox.ItemHeight = Ui.S(18);
-                tfont.ComboBox.DrawItem += DrawFontItem;
-                tsize = Combo("title", 50, new object[] { 16, 20, 24, 28, 32, 40, 48, 64, 72, 96, 128 }, true, t => Settings.Set("title.size", Num(t, 32)), "Velikost nadpisu v bodech");
-            });
             // přímé značky
             Group("mark", () =>
             {
@@ -344,14 +349,6 @@ namespace PaintBoy.UI
                 Toggle("spot", "ellipse", "Elipsa", "spot.ellipse", "true");
                 Lbl("spot", "Ztmavení");
                 sdim = Combo("spot", 58, new object[] { "30 %", "40 %", "50 %", "55 %", "60 %", "70 %", "80 %" }, true, t => Settings.Set("spot.dim", Num(t, 55)), "Jak moc se okolí ztmaví");
-            });
-            // lupa
-            Group("magnifier", () =>
-            {
-                Sep("magnifier"); Lbl("magnifier", "Zvětšení");
-                mzoom = Combo("magnifier", 68, new object[] { "150 %", "200 %", "250 %", "300 %", "400 %", "600 %" }, true, t => Settings.Set("magnifier.zoom", Num(t, 200)), "Kolikrát lupa zvětší (táhlo u výřezu ho mění taky)");
-                Lbl("magnifier", "Průměr");
-                msz = Combo("magnifier", 52, new object[] { 80, 120, 160, 200, 240, 320, 400 }, true, t => Settings.Set("magnifier.size", Num(t, 160)), "Průměr lupy v px");
             });
             // výběr
             Group("selops", () =>
@@ -445,7 +442,7 @@ namespace PaintBoy.UI
             if (bubble != null) bubble.SelectedIndex = Settings.Int("bubble.kind");
             if (tol != null) tol.Text = Settings.Int("fill.tolerance") + " %";
             if (next != null) next.Value = Settings.Int("number.next");
-            if (nsize != null) nsize.Text = Settings.Int("number.size").ToString();
+            if (nsize != null) nsize.Text = Settings.Int("number.pt").ToString();
             if (ssize != null) ssize.Text = Settings.Int("stamp.size").ToString();
             if (rstrength != null) rstrength.Text = Settings.Int("redact.strength").ToString();
             if (bend != null) bend.Text = Settings.Int("curve.bend") + " %";
@@ -464,8 +461,6 @@ namespace PaintBoy.UI
             if (msize != null) msize.Text = Settings.Int("stamp.size").ToString();
             if (etol != null) etol.Text = Settings.Int("eraser.tol") + " %";
             if (sdim != null) sdim.Text = Settings.Int("spot.dim") + " %";
-            if (mzoom != null) mzoom.Text = Settings.Int("magnifier.zoom") + " %";
-            if (msz != null) msz.Text = Settings.Int("magnifier.size").ToString();
             syncing = false;
             SyncToggles();
         }

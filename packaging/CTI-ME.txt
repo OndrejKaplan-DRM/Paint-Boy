@@ -5,11 +5,11 @@ Potřebuje .NET Framework 4.8, který je součástí Windows 10 a 11.
 Nastavení se ukládá do PaintBoy.ini v této složce (když do ní jde zapisovat), jinak do %APPDATA%\PaintBoy.
 
 Nejrychlejší cesta se snímkem obrazovky:
-  Win+Shift+S (výstřižek Windows) → PaintBoy.exe (obrázek ze schránky se vloží sám) → ořez (C) → Rámeček, Šipka, Bublina
-  nebo Popisek na liště → Hotovo (Ctrl+Enter): zkopíruje obrázek do schránky a uloží ho → Ctrl+V v Outlooku nebo Teams.
+  Win+Shift+S (výstřižek Windows) → PaintBoy.exe (obrázek ze schránky se vloží sám) → ořez (C) → šipka (A), rámeček (R),
+  bublina (B), text (T) → Hotovo (Ctrl+Enter): zkopíruje obrázek do schránky a uloží ho → Ctrl+V v Outlooku nebo Teams.
   Nebo přímo v Paint-Boy: Ctrl+Shift+A = výřez obrazovky. Hotový obrázek jde i přetáhnout tlačítkem na liště do Outlooku či Teams.
 
-Nové obrázky se ukládají samy do Stažené soubory\PaintBoyOut jako PaintBoyPic-datum-čas.png (Ctrl+S bez dialogu).
+Hotovo a Ctrl+S ukládají nové obrázky do Stažené soubory\PaintBoyOut jako PaintBoyPic-datum-čas.png (bez dialogu).
 Otevřený soubor se sám nikdy nepřepíše. Klávesy si změníš v záložce Zkratky nahoře (Ctrl+K).
 
 Další tvary, prohnuté a zvlněné šipky, nadpisy a značky jsou v galerii vpravo (F9).

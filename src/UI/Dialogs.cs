@@ -207,8 +207,8 @@ namespace PaintBoy.UI
         {
             string K(string id) => f.Commands.TryGetValue(id, out var c) && c.Keys != Keys.None ? c.KeyText : "–";
             var lines = new List<string> { "PAINT-BOY – rychlé kreslení a popisky do snímků obrazovky", "",
-                $"Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy (obrázek ze schránky se vloží sám) → ořez ({K("t.crop")}) → šipka ({K("t.arrow")}), popisek ({K("t.callout")}) → Hotovo ({K("done")}): zkopíruje a uloží.",
-                $"Nový obrázek se po úpravě sám ukládá do Stažené soubory\\{Output.FolderName} jako PaintBoyPic-datum.png; Ctrl+S ho uloží hned, bez dialogu.",
+                $"Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy (obrázek ze schránky se vloží sám) → ořez ({K("t.crop")}) → šipka ({K("t.arrow")}), bublina ({K("t.bubble")}) → Hotovo ({K("done")}): zkopíruje a uloží.",
+                $"Hotovo ({K("done")}) a Ctrl+S uloží nový obrázek do Stažené soubory\\{Output.FolderName} jako PaintBoyPic-datum.png bez dialogu; při zavření se Paint-Boy vždy zeptá.",
                 $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}).", "",
                 "NÁSTROJE (písmeno = klávesa)" };
             foreach (var t in f.Tools) lines.Add($"  {f.ToolKeyText(t),-8} {t.Name} – {t.Hint}");

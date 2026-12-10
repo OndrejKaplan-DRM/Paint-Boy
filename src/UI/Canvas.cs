@@ -193,6 +193,34 @@ namespace PaintBoy.UI
             if (Tool == null || !Tool.Busy) DrawEdgeHandles(g);
             Tool?.Overlay(g);
             if (edge >= 0) DrawEdgePreview(g);
+            DrawToast(g);
+        }
+
+        // ---- krátké oznámení vpravo dole (Uloženo, Zkopírováno): žádné okno, za 2,5 s zmizí ----
+        string toast; DateTime toastAt; Timer toastTimer;
+        public string ToastText => toast;
+
+        public void Toast(string text)
+        {
+            toast = text; toastAt = DateTime.Now;
+            if (toastTimer == null) { toastTimer = new Timer { Interval = 100 }; toastTimer.Tick += (s, e) => { if ((DateTime.Now - toastAt).TotalMilliseconds > 2600) { toast = null; toastTimer.Stop(); } Invalidate(); }; }
+            toastTimer.Start();
+            Invalidate();
+        }
+
+        void DrawToast(Graphics g)
+        {
+            if (toast == null) return;
+            double age = (DateTime.Now - toastAt).TotalMilliseconds;
+            int alpha = age < 2000 ? 255 : (int)Math.Max(0, 255 * (1 - (age - 2000) / 600));
+            if (alpha <= 0) return;
+            var sz = TextRenderer.MeasureText(g, toast, Ui.Bold);
+            var r = new Rectangle(ClientSize.Width - sz.Width - Ui.S(40), ClientSize.Height - sz.Height - Ui.S(30), sz.Width + Ui.S(24), sz.Height + Ui.S(14));
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var path = FlatRenderer.Round(r, Ui.S(6)))
+            using (var b = new SolidBrush(Color.FromArgb(alpha * 230 / 255, 32, 110, 60))) g.FillPath(b, path);
+            g.SmoothingMode = SmoothingMode.None;
+            TextRenderer.DrawText(g, toast, Ui.Bold, r, Color.FromArgb(alpha, 255, 255, 255), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
 
         void DrawGrid(Graphics g, int x0, int y0, int x1, int y1)

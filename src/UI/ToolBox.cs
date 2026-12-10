@@ -1,4 +1,4 @@
-// Nástroje vlevo: dvě řady ikon ve skupinách jako ve starém Malování (v nízkém okně tři); klik vybere, bublina ukáže klávesu.
+// Nástroje vlevo: jeden sloupec ikon ve skupinách (v nízkém okně dva nebo tři); klik vybere, bublina ukáže klávesu.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -15,7 +15,7 @@ namespace PaintBoy.UI
         readonly List<int> seps = new List<int>();
         readonly ToolTip tip = new ToolTip { InitialDelay = 350, ReshowDelay = 100 };
         Tool hover;
-        int cols = 2;
+        int cols = 1;
         bool laying;
         readonly int cell = Ui.S(30), gap = Ui.S(9), pad = Ui.S(4);
 
@@ -44,7 +44,7 @@ namespace PaintBoy.UI
             laying = true;
             try
             {
-                int want = HeightFor(2) <= Height ? 2 : 3;
+                int want = HeightFor(1) <= Height ? 1 : HeightFor(2) <= Height ? 2 : 3;
                 if (want != cols) { cols = want; Width = pad * 2 + cols * cell + Ui.S(1); }
                 cells.Clear(); seps.Clear();
                 int y = pad;

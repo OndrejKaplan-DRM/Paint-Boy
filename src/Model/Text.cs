@@ -196,18 +196,23 @@ namespace PaintBoy.Model
             Caret = ls[t].Start + IndexAtX(ls[t], x);
         }
 
-        public override bool Hit(PointF p) => RectangleF.Inflate(Extent(), HitTol, HitTol).Contains(p);
+        public override bool Hit(PointF p) => RectangleF.Inflate(Frame(), HitTol, HitTol).Contains(p);
+
+        /// <summary>Rámeček a táhla s odstupem od písmen, ať při psaní nic nepřekrývá text (Ondřej 2026-12-10).</summary>
+        protected float EditPad => Math.Max(5, Px * 0.2f);
+        public override RectangleF Frame() => RectangleF.Inflate(Extent(), EditPad, EditPad * 0.6f);
 
         public override IList<Handle> Handles()
         {
-            var e = Extent();
+            var e = Frame();
             return new[] { new Handle(0, new PointF(e.Left, e.Top), Cursors.SizeAll), new Handle(1, new PointF(e.Right, e.Top + e.Height / 2), Cursors.SizeWE) };
         }
 
         public override void Drag(int id, PointF p, Keys mods)
         {
-            if (id == 0) Pos = p;
-            else Wrap = Math.Max(Px * 2, p.X - Pos.X);
+            var f = Frame();
+            if (id == 0) Pos = new PointF(p.X + (Pos.X - f.Left), p.Y + (Pos.Y - f.Top));
+            else Wrap = Math.Max(Px * 2, p.X - (f.Right - Extent().Right) - Pos.X);
         }
 
         public override void Move(float dx, float dy) => Pos = new PointF(Pos.X + dx, Pos.Y + dy);

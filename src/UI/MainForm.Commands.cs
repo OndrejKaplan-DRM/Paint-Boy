@@ -54,7 +54,7 @@ namespace PaintBoy.UI
             Add("Úpravy", "selectall", "Vybrat vše", "select", Keys.Control | Keys.A, () => { SelectTool("select"); Sel.SelectAll(); });
             Add("Úpravy", "delete", "Smazat výběr nebo objekt", "cancel", Keys.None, () => tool?.Delete());
 
-            Add("Obrázek", "cropsel", "Oříznout podle výběru", "crop", Keys.Control | Keys.Shift | Keys.X, CropSelCmd, () => HasSel || tool is CropTool ct && ct.HasRect);
+            Add("Obrázek", "cropsel", "Oříznout (podle výběru, jinak táhni)", "crop", Keys.Control | Keys.Shift | Keys.X, CropSelCmd);
             Add("Obrázek", "trim", "Oříznout jednobarevné okraje", "trim", Keys.Control | Keys.Shift | Keys.T, TrimCmd);
             Add("Obrázek", "resize", "Velikost obrázku…", "resize", Keys.Control | Keys.W, ResizeCmd);
             Add("Obrázek", "canvas", "Velikost plátna…", "canvas", Keys.Control | Keys.Shift | Keys.W, CanvasCmd);
@@ -77,8 +77,8 @@ namespace PaintBoy.UI
             Add("Zobrazení", "zoomout", "Oddálit", "zoomout", Keys.Control | Keys.OemMinus, () => canvas.ZoomStep(-1), keys2: Keys.Control | Keys.Subtract, keys3: Keys.Control | Keys.PageDown);
             Add("Zobrazení", "fit", "Na velikost okna", "fit", Keys.Control | Keys.D0, () => canvas.SetZoom(canvas.FitZoom()));
             Add("Zobrazení", "actual", "Skutečná velikost (100 %)", "actual", Keys.Control | Keys.Shift | Keys.D0, () => canvas.SetZoom(1));
-            Add("Zobrazení", "history", "Historie kroků", "history", Keys.F8, () => { hist.Visible = !hist.Visible; SyncSide(); }, check: () => hist.Visible);
-            Add("Zobrazení", "gallery", "Galerie tvarů a značek", "shape", Keys.F9, () => { gallery.Visible = !gallery.Visible; SyncSide(); }, check: () => gallery.Visible);
+            Add("Zobrazení", "history", "Historie kroků", "history", Keys.F8, () => ToggleSide(true), check: () => SideShown(true));
+            Add("Zobrazení", "gallery", "Galerie tvarů a značek", "shape", Keys.F9, () => ToggleSide(false), check: () => SideShown(false));
 
             Add("Nápověda", "keys", "Klávesové zkratky a nápověda", "help", Keys.F1, () => Dialogs.Help(this));
             Add("Nápověda", "about", "O aplikaci", null, Keys.None, () => Dialogs.About(this));
@@ -92,7 +92,7 @@ namespace PaintBoy.UI
         {
             var c = cmds[id];
             var m = new ToolStripMenuItem(c.Text) { ShortcutKeyDisplayString = c.KeyText, Tag = c };
-            if (Glyphs.Has(c.Icon)) m.Image = Glyphs.Get(c.Icon, Ui.S(16));
+            if (Glyphs.Has(c.Icon)) m.Image = Glyphs.Get(c.Icon, Ui.S(18));
             m.Click += (s, e) => { if (c.Enabled()) { c.Run(); RefreshCommands(); } };
             c.Items.Add(m);
             return m;
@@ -111,7 +111,7 @@ namespace PaintBoy.UI
         void BuildMenu()
         {
             menu.Renderer = Renderer;
-            menu.ImageScalingSize = new Size(Ui.S(16), Ui.S(16));
+            menu.ImageScalingSize = new Size(Ui.S(18), Ui.S(18));      // ikony v nabídkách velké jako písmo (Ondřej 2026-12-10)
             menu.Padding = new Padding(Ui.S(4), Ui.S(1), 0, Ui.S(1));
             ToolStripMenuItem Top(string text, params string[] ids)
             {
@@ -136,7 +136,7 @@ namespace PaintBoy.UI
                 foreach (var t in g)
                 {
                     var tt = t; var c = cmds["t." + t.Id];
-                    var mi = new ToolStripMenuItem(t.Name, t.Image(Ui.S(16)), (s, e) => SelectTool(tt)) { ShortcutKeyDisplayString = c.KeyText, Tag = c };
+                    var mi = new ToolStripMenuItem(t.Name, t.Image(Ui.S(18)), (s, e) => SelectTool(tt)) { ShortcutKeyDisplayString = c.KeyText, Tag = c };
                     c.Items.Add(mi);
                     tm.DropDownItems.Add(mi);
                 }
@@ -172,10 +172,11 @@ namespace PaintBoy.UI
             bar.GripStyle = ToolStripGripStyle.Hidden;
             bar.ImageScalingSize = new Size(Glyphs.IconSize, Glyphs.IconSize);
             bar.Padding = new Padding(Ui.S(4), Ui.S(2), Ui.S(4), Ui.S(2));
-            foreach (var id in new[] { "new", "open", "save", "drag", "|", "capture", "|", "paste", "copy", "cut", "|", "undo", "redo", "|" })
+            // jen to, co se dělá pořád; ořez, otáčení a velikost jsou v nabídce Obrázek (Ondřej 2026-12-10: ubrat, nic dvakrát)
+            foreach (var id in new[] { "new", "open", "save", "drag", "|", "capture", "|", "paste", "copy", "|", "undo", "redo", "|" })
                 bar.Items.Add(id == "|" ? new ToolStripSeparator() : id == "drag" ? DragOutButton() : (ToolStripItem)Button(id));
-            AddQuickButtons();
-            foreach (var id in new[] { "|", "cropsel", "rotl", "rotr", "fliph", "resize", "canvas", "|", "zoomout" })
+            AddDoneButton();
+            foreach (var id in new[] { "|", "zoomout" })
                 bar.Items.Add(id == "|" ? new ToolStripSeparator() : (ToolStripItem)Button(id));
             zoomBox = new ToolStripComboBox { AutoSize = false, Width = Ui.S(72), DropDownStyle = ComboBoxStyle.DropDown, FlatStyle = FlatStyle.System, ToolTipText = "Zoom (Ctrl+kolečko)" };
             zoomBox.Items.AddRange(new object[] { "Na okno", "10 %", "25 %", "50 %", "75 %", "100 %", "150 %", "200 %", "300 %", "400 %", "800 %", "1600 %" });
@@ -314,6 +315,8 @@ namespace PaintBoy.UI
                 Settings.AddRecent(path);
                 UpdateTitle();
                 Status($"Uloženo: {Path.GetFileName(path)} ({new FileInfo(path).Length / 1024.0:0.#} kB)");
+                stSave.Text = "✓ " + Path.GetFileName(path);
+                canvas.Toast("✓ Uloženo: " + (doc.AutoNamed ? Output.FolderName + "\\" : "") + Path.GetFileName(path));
                 return true;
             }
             catch (Exception ex)
@@ -483,7 +486,7 @@ namespace PaintBoy.UI
         void CropSelCmd()
         {
             if (tool is CropTool ct && ct.HasRect) { ct.Apply(); return; }
-            if (!HasSel) return;
+            if (!HasSel) { if (!(tool is CropTool)) SelectTool("crop"); return; }      // jeden ořez: bez výběru se táhne nástrojem Ořez
             Sel.Commit();
             var r = Rectangle.Intersect(Sel.Sel, doc.Bounds);
             if (r.Width < 1 || r.Height < 1) return;

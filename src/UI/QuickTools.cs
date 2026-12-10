@@ -1,4 +1,4 @@
-// Nástroje rychlé cesty: popisek (táhni rámeček, bublina se přidá vedle a hned se píše) a lupa (táhni od místa k lupě).
+// Popisek: táhni rámeček, bublina se přidá vedle a hned se píše.
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -69,58 +69,6 @@ namespace PaintBoy.UI
             // Body() je kolem textu: posun textu tak, aby levý horní roh bubliny byl v pick
             c.Pos = new PointF(c.Pos.X + pick.X - body0.X, c.Pos.Y + pick.Y - body0.Y);
             _ = sz;
-        }
-    }
-
-    /// <summary>Lupa: táhni od místa, které chceš zvětšit, tam, kde má být kruh; klik dá lupu vpravo nahoru.</summary>
-    sealed class MagnifierTool : ObjTool
-    {
-        public MagnifierTool(IHost h) : base(h) { }
-        public override string Id => "magnifier";
-        public override string Name => "Lupa";
-        public override Keys Key => Keys.Shift | Keys.O;
-        public override string Hint => "Táhni od místa, které chceš zvětšit, tam, kde má být lupa · táhla: velikost lupy, velikost výřezu, střed výřezu · zvětšení v liště";
-        MagnifierObj M => live as MagnifierObj;
-
-        protected override Obj Create(PointF p, MouseButtons b)
-        {
-            var m = new MagnifierObj { S = p, D = p, C1 = Col(b) };
-            Apply(m);
-            m.D = Offset(m, p);
-            return m;
-        }
-
-        protected override void Apply(Obj o)
-        {
-            var m = (MagnifierObj)o;
-            float z = Settings.Int("magnifier.zoom") / 100f;
-            m.Rd = Settings.Int("magnifier.size") / 2f;
-            m.Rs = Math.Max(2, m.Rd / Math.Max(1.25f, z));
-            m.Width = Settings.Int("width.shape");
-            m.Shadow = Settings.Bool("shape.shadow");
-        }
-
-        /// <summary>Výchozí místo lupy: šikmo vpravo nahoru od zdroje, a když tam není místo, na opačnou stranu.</summary>
-        PointF Offset(MagnifierObj m, PointF p)
-        {
-            float d = (m.Rs + m.Rd) * 0.75f + 24;
-            float dx = p.X + d + m.Rd > D.Width ? -d : d, dy = p.Y - d - m.Rd < 0 ? d : -d;
-            return new PointF(p.X + dx, p.Y + dy);
-        }
-
-        protected override void Shape(PointF from, PointF p, Keys mods)
-        {
-            if (Math.Abs(p.X - from.X) + Math.Abs(p.Y - from.Y) < 8) return;
-            M.D = p;
-        }
-
-        protected override void Edited(int handle)
-        {
-            var m = M;
-            if (m == null) return;
-            Settings.Set("magnifier.size", (int)Math.Round(m.Rd * 2));
-            Settings.Set("magnifier.zoom", (int)Math.Round(m.Zoom * 100));
-            H.RefreshOptions();
         }
     }
 }

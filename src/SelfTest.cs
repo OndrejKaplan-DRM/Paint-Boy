@@ -328,7 +328,7 @@ namespace PaintBoy
             };
             var wrong = keys.Where(x => { Key(x.k); return F.CurrentTool.Id != x.id; }).Select(x => Cmd.KeyName(x.k) + "→" + F.CurrentTool.Id).ToList();
             Need("klávesy nových nástrojů (Shift+A, W, Shift+W, V, X, U, Q, Shift+S, Z…)", wrong.Count == 0, string.Join(", ", wrong));
-            Need("nástroje vlevo ve 2 sloupcích", F.ToolBox.Columns == 2, F.ToolBox.Columns + " sloupce, výška " + F.ToolBox.Height);
+            Need("nástroje vlevo v jednom sloupci", F.ToolBox.Columns == 1, F.ToolBox.Columns + " sloupce, výška " + F.ToolBox.Height);
 
             var red = Color.FromArgb(224, 32, 27); var blue = Color.FromArgb(30, 60, 200); var green = Color.FromArgb(34, 177, 76);
             // guma jen na barvu 1

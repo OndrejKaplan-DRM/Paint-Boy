@@ -28,6 +28,8 @@ namespace PaintBoy.UI
         protected virtual void Edited(int handle) { }
         protected virtual bool KeepEmpty => false;
         protected virtual bool BodyDown(MouseEventArgs e, PointF p) => false;
+        /// <summary>Klik mimo živý objekt ho jen položí (u textu a bublin), jinak rovnou začne nový.</summary>
+        protected virtual bool PlaceOnClickOutside => false;
         protected virtual Cursor BodyCursor(PointF p) => Cursors.SizeAll;
         /// <summary>Nastaví vlastnosti objektu z voleb na liště (tloušťka, styl…).</summary>
         protected virtual void Apply(Obj o) { }
@@ -44,7 +46,9 @@ namespace PaintBoy.UI
                     if (BodyDown(e, p)) return;
                     moving = true; last = p; return;
                 }
+                bool empty = live.IsEmpty;
                 Commit();
+                if (PlaceOnClickOutside && !empty) return;      // text: klik vedle ho jen položí, další klik teprve začne nový
             }
             start = p; creating = true;
             live = Create(p, e.Button);
@@ -203,7 +207,6 @@ namespace PaintBoy.UI
             l.Width = Settings.Int(arrow ? "width.arrow" : "width.line");
             l.Head = Settings.Int("arrow.head");
             l.Dash = Settings.Int("line.dash");
-            l.Shadow = Settings.Bool("shape.shadow");
             l.Form = family == 0 ? 0 : family == 1 ? Settings.Int("curve.form") : Settings.Int("wave.form");
             if (family == 1) l.Bend = Settings.Int("curve.bend") / 100f;
             if (family == 1 && l.Form == 6) { var k = FreeCurve(); l.K1 = k[0]; l.K2 = k[1]; }
@@ -253,7 +256,6 @@ namespace PaintBoy.UI
             x.Fill = Settings.Int("shape.fill");
             x.Round = Settings.Bool("shape.round");
             x.Dash = Settings.Int("line.dash");
-            x.Shadow = Settings.Bool("shape.shadow");
         }
 
         protected override void Shape(PointF from, PointF p, Keys mods)
@@ -299,11 +301,12 @@ namespace PaintBoy.UI
         protected override void Apply(Obj o)
         {
             var n = (NumberObj)o;
-            n.D = Settings.Int("number.size"); n.Square = Settings.Int("number.shape") == 1; n.Shadow = Settings.Bool("shape.shadow");
+            n.D = NumberObj.DiameterFor(Settings.Int("number.pt")); n.Square = Settings.Int("number.shape") == 1;
         }
 
         protected override void Shape(PointF from, PointF p, Keys mods) => ((NumberObj)live).Center = p;
         protected override void Created() { Settings.Set("number.next", ((NumberObj)live).N + 1); H.RefreshOptions(); }
+        protected override void Edited(int handle) { if (live is NumberObj n) { Settings.Set("number.pt", NumberObj.PtFor(n.D)); H.RefreshOptions(); } }
 
         public override bool KeyDown(KeyEventArgs e)
         {
@@ -351,7 +354,7 @@ namespace PaintBoy.UI
             Apply(o); return o;
         }
 
-        protected override void Apply(Obj o) { var s = (StampObj)o; s.Type = Settings.Int("stamp.kind"); s.Shadow = Settings.Bool("shape.shadow"); }
+        protected override void Apply(Obj o) { var s = (StampObj)o; s.Type = Settings.Int("stamp.kind"); }
 
         protected override void Shape(PointF from, PointF p, Keys mods)
         {
@@ -381,7 +384,7 @@ namespace PaintBoy.UI
         protected override void Apply(Obj o)
         {
             var x = (PolyObj)o;
-            x.Width = Settings.Int("width.shape"); x.Fill = Settings.Int("shape.fill"); x.Dash = Settings.Int("line.dash"); x.Shadow = Settings.Bool("shape.shadow");
+            x.Width = Settings.Int("width.shape"); x.Fill = Settings.Int("shape.fill"); x.Dash = Settings.Int("line.dash");
         }
 
         protected override void Created() { building = true; }
@@ -430,10 +433,11 @@ namespace PaintBoy.UI
         public override string Name => "Text";
         public override Keys Key => Keys.T;
         public override Cursor Cursor => Cursors.IBeam;
-        public override string Hint => "Klikni a piš · táhnutím zvolíš šířku řádku · Esc nebo klik vedle = položit · dvojklik = upravit znovu · Ω vloží symbol";
+        public override string Hint => "Klikni a piš · táhnutím zvolíš šířku řádku · Esc nebo klik vedle = položit · dvojklik = upravit znovu · Ω symbol · x² x₂ index";
         protected TextObj T => live as TextObj;
         public override bool Editing => T != null && T.Editing;
         protected override bool KeepEmpty => true;
+        protected override bool PlaceOnClickOutside => true;
 
         protected override Obj Create(PointF p, MouseButtons b)
         {
@@ -448,7 +452,7 @@ namespace PaintBoy.UI
             var t = (TextObj)o;
             t.FontName = Settings.Str("text.font"); t.SizePt = Settings.Int("text.size");
             t.Bold = Settings.Bool("text.bold"); t.Italic = Settings.Bool("text.italic");
-            if (!(t is BubbleObj)) { t.Back = Settings.Int("text.back"); t.Shadow = Settings.Bool("shape.shadow"); }
+            if (!(t is BubbleObj)) { t.Back = Settings.Int("text.back"); }
         }
 
         protected override void Shape(PointF from, PointF p, Keys mods)
@@ -472,7 +476,7 @@ namespace PaintBoy.UI
             if (!Editing) return false;
             if (c == '\b') T.Backspace();
             else if (c == '\r' || c == '\n') T.Insert("\n");
-            else if (c >= ' ' && c != '\u007f') T.Insert(c.ToString());
+            else if (c >= ' ' && c != '\u007f') T.Insert(Script(c, Settings.Int("text.script")).ToString());
             else return false;
             Redraw();
             return true;
@@ -500,6 +504,18 @@ namespace PaintBoy.UI
 
         public void InsertText(string s) { if (!Editing) return; T.Insert(s); Redraw(); }
 
+        const string Plain = "0123456789+-=()", Sup = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾", Sub = "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎";
+        const string SupL = "ni", SupLs = "ⁿⁱ", SubL = "aeoxhklmnpst", SubLs = "ₐₑₒₓₕₖₗₘₙₚₛₜ";
+        /// <summary>Horní a dolní index jako ve Wordu (H₂O, m²): znaky z Unicode; co tam není, zůstane normálně.</summary>
+        public static char Script(char c, int mode)
+        {
+            if (mode == 0) return c;
+            int i = Plain.IndexOf(c);
+            if (i >= 0) return (mode == 1 ? Sup : Sub)[i];
+            int j = (mode == 1 ? SupL : SubL).IndexOf(c);
+            return j >= 0 ? (mode == 1 ? SupLs : SubLs)[j] : c;
+        }
+
         public override void DoubleClick(PointF p)
         {
             if (T != null && !T.Editing && T.Hit(p)) { T.Editing = true; T.Caret = T.Text.Length; C.Invalidate(); return; }
@@ -512,7 +528,11 @@ namespace PaintBoy.UI
             if (T != null) { T.Editing = true; T.Caret = T.Text.Length; Redraw(); }
         }
 
-        protected override void BeforeCommit() { if (T != null) T.Editing = false; }
+        protected override void BeforeCommit()
+        {
+            if (T != null) T.Editing = false;
+            if (Settings.Int("text.script") != 0) { Settings.Set("text.script", 0); H.RefreshOptions(); }      // index platí jen pro rozepsaný text
+        }
         public override bool Escape() { if (live == null) return false; Commit(); return true; }
 
         public override void Overlay(Graphics g)
@@ -547,7 +567,7 @@ namespace PaintBoy.UI
             base.Apply(o);
             var bb = (BubbleObj)o;
             bb.Style = Settings.Int("bubble.kind"); bb.Wrap = Settings.Int("bubble.wrap");
-            bb.Width = Settings.Int("width.bubble"); bb.Shadow = Settings.Bool("shape.shadow");
+            bb.Width = Settings.Int("width.bubble");
         }
 
         protected override void Shape(PointF from, PointF p, Keys mods)

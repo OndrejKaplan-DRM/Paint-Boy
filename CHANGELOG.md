@@ -1,5 +1,23 @@
 # Změny
 
+## 0.4.0 – 2026-12-10
+
+Podle kritiky 0.3.0 (hlasová zpráva, docs/ZADANI.md: „přeplácané, mělo to být primitivní – ubírat a schovávat“).
+
+- **Méně na očích:** panel vlevo v jednom sloupci se 17 každodenními nástroji (zbytek v nabídce Nástroje, v galerii
+  a na klávesách); lišta nahoře bez dvojic s panelem (pryč Rámeček, Šipka, Bublina, Popisek, ořez, otočení, velikost,
+  vyjmout), zůstalo Hotovo; paleta 32 barev ve 2 řadách; volba stínu pod objektem pryč; lupa pryč celá.
+- **Ukládání:** nic se neukládá samo v pozadí; při zavření a novém obrázku se Paint-Boy vždy zeptá. Hotovo a Ctrl+S
+  uloží nový obrázek do PaintBoyOut bez dialogu a ukážou na plátně krátké „✓ Uloženo“.
+- **Opravy:** galerie a historie vpravo šly po vypnutí obou znovu zapnout jen naslepo (zůstaly skryté); klik vedle
+  popisku či textu vytvářel další a další (teď ho jen položí); uprostřed mnohoúhelníku nešel zvolit jiný nástroj
+  klávesou („zamrzlo“); Oříznout na liště bylo neaktivní (teď jeden ořez, v nabídce funguje i bez výběru).
+- **Číslo kroku:** u každého obrázku čísluje od 1, „↺ Od 1“ v liště; velikost v bodech jako písmo (kroužek = 2 × body).
+- **Text:** rámeček a táhla s odstupem od písmen; horní a dolní index (x², x₂); stejné pořadí voleb u textu, nadpisu
+  a bubliny (písmo → styl → index → symbol); písmo Tahoma místo Segoe Print.
+- **Ikony:** nová ikona aplikace; kapátko, guma, výplň, nadpis, 1:1 a popisek nakreslené znovu; ikony v nabídkách větší;
+  tlačítka 256 barev a Vlastní s obrázkem.
+
 ## 0.3.0 – 2026-12-09
 
 Podle třetího zadání (docs/ZADANI.md): víc kláves schovaných za záložkou nahoře s možností přemapování, výstupy do vlastní

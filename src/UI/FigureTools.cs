@@ -26,7 +26,7 @@ namespace PaintBoy.UI
         {
             var x = (ShapeObj)o;
             x.Type = Settings.Int("shape.kind"); x.Sides = Settings.Int("shape.sides"); x.Adjust = Settings.Int("shape.adjust") / 100f;
-            x.Width = Settings.Int("width.shape"); x.Fill = Settings.Int("shape.fill"); x.Dash = Settings.Int("line.dash"); x.Shadow = Settings.Bool("shape.shadow");
+            x.Width = Settings.Int("width.shape"); x.Fill = Settings.Int("shape.fill"); x.Dash = Settings.Int("line.dash");
         }
 
         protected override void Shape(PointF from, PointF p, Keys mods)
@@ -92,7 +92,6 @@ namespace PaintBoy.UI
         {
             var s = (StampObj)o;
             s.Type = StampObj.Badge(stroke, Settings.Bool("mark.badge"));
-            s.Shadow = Settings.Bool("shape.shadow");
         }
 
         protected override void Shape(PointF from, PointF p, Keys mods)

@@ -1,5 +1,5 @@
 // Panel Zkratky (záložka nahoře, Ctrl+K): hledání, přemapování kliknutím na klávesu, výchozí jedním klikem;
-// druhá záložka Výstup a rychlost: složka a jméno výstupů, samo-ukládání, vložení při startu, rychlý ořez, Hotovo.
+// druhá záložka Výstup a rychlost: složka a jméno výstupů, Ctrl+S bez dialogu, vložení při startu, rychlý ořez, Hotovo.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -157,7 +157,6 @@ namespace PaintBoy.UI
                 checks.Add((c, key)); p.Controls.Add(c); y += Ui.S(26);
                 return c;
             }
-            C("out.auto", "Nový obrázek se po úpravě sám uloží do složky výstupů (otevřený soubor nikdy)");
             C("out.quick", "Ctrl+S u nového obrázku uloží hned, bez dialogu");
             C("start.paste", "Při spuštění rovnou vložit obrázek ze schránky");
             C("crop.instant", "Ořez hned po puštění myši (Ctrl+Z vrátí)");
@@ -165,8 +164,8 @@ namespace PaintBoy.UI
             y += Ui.S(8);
             var tip = L("");
             tip.Size = new Size(w, Ui.S(60));
-            tip.Text = "Hotovo (" + F.Commands["done"].KeyText + ") položí rozdělaný objekt, zkopíruje celý obrázek do schránky a nový obrázek uloží. " +
-                       "Otevřený soubor se nikdy nepřepisuje sám – ten uloží Ctrl+S.";
+            tip.Text = "Hotovo (" + F.Commands["done"].KeyText + ") položí rozdělaný objekt, zkopíruje celý obrázek do schránky a nový obrázek uloží do složky výstupů. " +
+                       "Otevřený soubor se sám nikdy nepřepisuje – ten uloží Ctrl+S. Při zavření nebo novém obrázku se Paint-Boy vždy zeptá.";
             return p;
         }
 

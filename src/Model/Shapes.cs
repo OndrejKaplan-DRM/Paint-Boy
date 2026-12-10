@@ -132,6 +132,9 @@ namespace PaintBoy.Model
         public PointF Center;
         public int N = 1;
         public float D = 28;
+        /// <summary>Velikost jako u písma: číslice v kroužku jsou zhruba stejně vysoké jako text téže velikosti v bodech.</summary>
+        public static float DiameterFor(int pt) => Math.Max(12, pt * 2f);
+        public static int PtFor(float d) => (int)Math.Round(d / 2);
         public bool Square;
 
         public override string Kind => "Číslo " + N;

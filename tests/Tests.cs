@@ -245,13 +245,11 @@ namespace PaintBoy.Tests
                 objs.Add(new TitleObj { Pos = new PointF(55, 75), Text = "Nadpis\nŽluť", Style = st, SizePt = 18, FontName = TitleObj.StyleFonts[st], Bold = true });
             for (int type = 6; type < StampObj.Names.Length; type++)
                 objs.Add(new StampObj { R = new RectangleF(50, 50, 70, 70), Type = type, Shadow = type % 2 == 1 });
-            // 0.3: popisek (rámeček + bublina) a lupa
+            // 0.3: popisek (rámeček + bublina)
             objs.Add(new CalloutObj { Target = new RectangleF(20, 110, 70, 50), Pos = new PointF(110, 30), Text = "Tady", Width = 2, FrameWidth = 6, Shadow = true });
             objs.Add(new CalloutObj { Target = new RectangleF(100, 100, 80, 80), Pos = new PointF(20, 20), Text = "Popisek\nna dva řádky", Width = 3, FrameWidth = 3, Round = true, Style = 1 });
             objs.Add(new CalloutObj { Target = new RectangleF(40, 40, 120, 120), Pos = new PointF(60, 80), Text = "Uvnitř", Width = 2, FrameWidth = 4 });
             objs.Add(new CalloutObj { Target = new RectangleF(30, 30, 140, 140), FrameWidth = 5 });
-            objs.Add(new MagnifierObj { S = new PointF(50, 150), Rs = 18, D = new PointF(130, 70), Rd = 50, Width = 4, Shadow = true });
-            objs.Add(new MagnifierObj { S = new PointF(100, 100), Rs = 30, D = new PointF(110, 90), Rd = 60, Width = 2 });
             foreach (var o in objs)
                 using (var b = Raster.New(200, 200, Color.White))
                 {
@@ -353,13 +351,15 @@ namespace PaintBoy.Tests
         {
             Settings.Reset();
             var def = Settings.Palette();
-            Need(def.Count == 48 && def.Count(c => c.ToArgb() == Color.FromArgb(224, 32, 27).ToArgb()) == 1, "výchozí paleta 48 barev s červenou #E0201B");
-            Need(def.Take(2).Concat(def.Skip(16).Take(2)).Concat(def.Skip(32).Take(2)).All(c => c.R == c.G && c.G == c.B), "dva sloupce šedé vlevo");
+            Need(def.Count == 32 && def.Count(c => c.ToArgb() == Color.FromArgb(224, 32, 27).ToArgb()) == 1, "výchozí paleta 32 barev s červenou #E0201B");
+            Need(def.Take(2).Concat(def.Skip(16).Take(2)).All(c => c.R == c.G && c.G == c.B), "dva sloupce šedé vlevo (bílá, černá)");
             Settings.Set("palette", "#000000,#7F7F7F,#C3C3C3,#FFFFFF,#E0201B,#880015,#FF7F27,#FFC90E,#22B14C,#0B6623,#00A2E8,#3F48CC,#1A237E,#A349A4,#FF4FA3,#8B5A2B");
             Need(Settings.Palette().SequenceEqual(def), "stará paleta 16 barev → nová výchozí");
-            var mine = Enumerable.Range(0, 48).Select(i => Color.FromArgb(255, i * 5, 0, 0)).ToList();
+            Settings.Set("palette", string.Join(",", Enumerable.Repeat("#123456", 48)));
+            Need(Settings.Palette().SequenceEqual(def), "paleta 48 barev z 0.2–0.3 → nová výchozí 32");
+            var mine = Enumerable.Range(0, 32).Select(i => Color.FromArgb(255, i * 5, 0, 0)).ToList();
             Settings.SetPalette(mine);
-            Need(Settings.Palette().Select(c => c.ToArgb()).SequenceEqual(mine.Select(c => c.ToArgb())), "vlastní paleta 48 barev zůstane");
+            Need(Settings.Palette().Select(c => c.ToArgb()).SequenceEqual(mine.Select(c => c.ToArgb())), "vlastní paleta 32 barev zůstane");
             Settings.Reset();
         }
 
@@ -484,24 +484,6 @@ namespace PaintBoy.Tests
                 Need(q.Palette.Entries.Length <= 256 && q.PixelFormat == PixelFormat.Format8bppIndexed, "256 barev");
         }
 
-        public static void TestMagnifierCopiesSource()
-        {
-            using (var b = Raster.New(300, 200, Color.White))
-            {
-                using (var g = Graphics.FromImage(b)) using (var br = new SolidBrush(Color.Blue)) g.FillRectangle(br, 40, 40, 20, 20);
-                var m = new MagnifierObj { S = new PointF(50, 50), Rs = 15, D = new PointF(200, 100), Rd = 60, Width = 3, C1 = Color.Red };
-                m.Paint(b);
-                Need(Raster.Pixel(b, 200, 100).ToArgb() == Color.Blue.ToArgb(), "střed lupy má barvu zdroje: " + Raster.Pixel(b, 200, 100));
-                Need(Raster.Pixel(b, 150, 100).ToArgb() == Color.White.ToArgb(), "okraj zdroje mimo modrý čtverec je bílý: " + Raster.Pixel(b, 150, 100));
-                Need(Raster.Pixel(b, 50, 50).ToArgb() == Color.Blue.ToArgb(), "zdroj zůstal: " + Raster.Pixel(b, 50, 50));
-                Need(Math.Abs(m.Zoom - 4) < 0.01f, "zvětšení 4×");
-                m.Drag(0, new PointF(200 + 80, 100), Keys.None);
-                Need(Math.Abs(m.Rd - 80) < 0.5f && Math.Abs(m.Zoom - 4) < 0.01f, "táhlo lupy zvětší kruh a zvětšení nechá");
-                m.Drag(1, new PointF(50 + 40, 50), Keys.None);
-                Need(Math.Abs(m.Rs - 40) < 0.5f && Math.Abs(m.Zoom - 2) < 0.01f, "táhlo zdroje mění zvětšení");
-            }
-        }
-
         public static void TestCalloutTailFollowsFrame()
         {
             var c = new CalloutObj { Target = new RectangleF(20, 120, 60, 40), Pos = new PointF(150, 20), Text = "Tady", FrameWidth = 3, Width = 2 };
@@ -514,6 +496,21 @@ namespace PaintBoy.Tests
             var empty = new CalloutObj { Target = new RectangleF(10, 10, 50, 50) };
             Need(!empty.IsEmpty && empty.Label == "Rámeček", "popisek bez textu zůstane jako rámeček");
             Need(new CalloutObj().IsEmpty, "prázdný popisek bez rámečku je prázdný");
+        }
+
+        public static void TestEveryIconDraws()
+        {
+            var empty = new List<string>();
+            foreach (var n in Glyphs.Names)
+            {
+                var b = Glyphs.Get(n, 24, Color.Black);
+                int ink = 0;
+                for (int y = 0; y < 24; y++) for (int x = 0; x < 24; x++) if (b.GetPixel(x, y).A > 100) ink++;
+                if (ink < 12) empty.Add(n + " " + ink);
+            }
+            Need(empty.Count == 0, "prázdné ikony: " + string.Join(", ", empty));
+            var sheet = Environment.GetEnvironmentVariable("PB_ICON_SHEET");
+            if (!string.IsNullOrEmpty(sheet)) using (var s = Glyphs.Sheet(Color.FromArgb(70, 70, 70))) s.Save(sheet, System.Drawing.Imaging.ImageFormat.Png);
         }
 
         public static void TestOutputNames()
@@ -566,7 +563,7 @@ namespace PaintBoy.Tests
             Settings.Set("width.pen", 9999);
             Need(Settings.Int("width.pen") == 64, "mez tloušťky");
             Settings.Set("width.pen", 3);
-            Need(Settings.Palette().Count == Settings.PaletteSize, "paleta 48 barev");
+            Need(Settings.Palette().Count == Settings.PaletteSize, "paleta 32 barev");
             foreach (var d in Settings.Schema)
                 if (d.Min != double.MinValue && double.TryParse(d.Default, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v))
                     Need(v >= d.Min && v <= d.Max, $"výchozí {d.Key} = {d.Default} leží mimo meze {d.Min}–{d.Max}");

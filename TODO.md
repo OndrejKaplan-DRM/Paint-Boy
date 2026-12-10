@@ -1,12 +1,12 @@
 # Co dál
 
 ## Teď
-- [ ] Ondřej vyzkouší 0.3.0 na T460: start s obrázkem ve schránce, ořez hned po puštění, lišta Rychle (Rámeček, Šipka,
-      Bublina, Popisek), Hotovo (Ctrl+Enter) → Ctrl+V v Outlooku, složka Stažené soubory\PaintBoyOut, panel Zkratky (Ctrl+K)
-      a přemapování klávesy, lupa (Shift+O), Ctrl+D.
-- [ ] Ověřit ve Windows ručně: psaní do hledání v panelu Zkratky a stisk nové klávesy v panelu (zkouška v CI volá panel přímo,
-      ne přes klávesnici), Alt+1…9 bez pípnutí, Tab jako předchozí nástroj.
-- [ ] Zeptat se: nový obrázek se při zavření neptá (je uložený v PaintBoyOut) – sedí to, nebo se ptát vždy?
+- [ ] Ondřej vyzkouší 0.4.0 na T460: panel vlevo v jednom sloupci (vejde se při 125 %?), lišta bez dvojic, otázka na uložení
+      při Nový a zavření, „✓ Uloženo“ po Hotovo, číslo kroku od 1 a velikost v bodech, x² x₂ v textu, nové ikony.
+- [ ] Barva textu: Ondřej psal černě a text byl červený, se žlutou to šlo – nepodařilo se zopakovat; zeptat se, co přesně dělal.
+- [ ] Písmo textu mu přišlo rozmazané a nevýrazné (Arial 20): vyzkoušet ostřejší vyhlazení (TextContrast, nebo ClearType
+      jen na neprůhledném podkladu) a porovnat snímky z Windows.
+- [ ] Ověřit ve Windows ručně: psaní do hledání v panelu Zkratky a stisk nové klávesy v panelu, Alt+1…9 bez pípnutí.
 - [ ] Z 0.2 neověřeno na T460: obnova po skutečném pádu, přetažení do Outlooku a Teams, tisk na skutečnou tiskárnu.
 
 ## Další kroky (návrhy, neschválené)
@@ -17,6 +17,10 @@
 - [ ] Zmenšený náhled při zoomu < 100 % z mezipaměti (rychlejší překreslení 4K snímků).
 - [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
+
+## Hotovo v 0.4.0 (2026-12-10)
+- [x] Kritika 0.3 („přeplácané, ubírat a schovávat“): panel 1 sloupec, lišta bez dvojic, paleta 32, bez stínu a lupy,
+      otázka na uložení vždy, opravy panelů vpravo, popisku, mnohoúhelníku a ořezu, číslo kroku, index, ikony.
 
 ## Hotovo v 0.3.0 (2026-12-09)
 - [x] Panel Zkratky s přemapováním, výstupy do PaintBoyOut (PaintBoyPic-datum), samo-ukládání nových obrázků, Ctrl+S bez dialogu.

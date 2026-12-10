@@ -1,4 +1,4 @@
-// Paleta dole: barva 1 a 2, 48 pracovních barev ve 3 řadách (levé = 1, pravé = 2, dvojklik = změnit), mřížka 256 barev,
+// Paleta dole: barva 1 a 2, 32 pracovních barev ve 2 řadách (levé = 1, pravé = 2, dvojklik = změnit), mřížka 256 barev,
 // vlastní barva. Tamtéž jednoduché efekty nad pixely.
 using System;
 using System.Collections.Generic;
@@ -36,7 +36,7 @@ namespace PaintBoy.UI
 
         void Layout_()
         {
-            int pad = Ui.S(6), s = Ui.S(14), gap = Ui.S(2), y0 = Ui.S(4);
+            int pad = Ui.S(6), s = Ui.S(18), gap = Ui.S(2), y0 = Ui.S(6);
             swatch1 = new Rectangle(pad + Ui.S(4), y0 + Ui.S(2), Ui.S(26), Ui.S(26));
             swatch2 = new Rectangle(swatch1.X + Ui.S(14), y0 + Ui.S(16), Ui.S(26), Ui.S(26));
             swap = new Rectangle(swatch1.X + Ui.S(30), y0, Ui.S(12), Ui.S(12));
@@ -46,9 +46,9 @@ namespace PaintBoy.UI
                 int col = i % PerRow;
                 cells[i] = new Rectangle(x0 + col * (s + gap) + (col >= 2 ? Ui.S(5) : 0), y0 + (i / PerRow) * (s + gap), s, s);   // šedé sloupce zvlášť
             }
-            int h3 = s * 3 + gap * 2;
-            more = new Rectangle(cells[PerRow - 1].Right + Ui.S(12), y0, Ui.S(72), h3);
-            custom = new Rectangle(more.Right + Ui.S(6), y0, Ui.S(72), h3);
+            int h2 = s * 2 + gap;
+            more = new Rectangle(cells[PerRow - 1].Right + Ui.S(12), y0, Ui.S(96), h2);
+            custom = new Rectangle(more.Right + Ui.S(6), y0, Ui.S(88), h2);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -61,8 +61,8 @@ namespace PaintBoy.UI
             Swatch(g, swatch2, F.C2); Swatch(g, swatch1, first);
             g.TranslateTransform(swap.X, swap.Y); Glyphs.Draw(g, "swap", swap.Width, Theme.Ink2); g.ResetTransform();
             for (int i = 0; i < cells.Length; i++) Swatch(g, cells[i], colors[i]);
-            Button(g, more, "256 barev…");
-            Button(g, custom, "Vlastní…");
+            Button(g, more, "256 barev", false);
+            Button(g, custom, "Vlastní", true);
             using (var b = new SolidBrush(Theme.Ink2))
                 g.DrawString(hl ? "Barva zvýrazňovače" : "Levé tlačítko = barva 1, pravé = barva 2 · dvojklik změní barvu v paletě",
                     Ui.Small, b, custom.Right + Ui.S(12), Height / 2 - Ui.Small.Height / 2);
@@ -75,10 +75,39 @@ namespace PaintBoy.UI
             using (var p = new Pen(Color.FromArgb(120, 0, 0, 0))) g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
         }
 
-        static void Button(Graphics g, Rectangle r, string text)
+        /// <summary>Tlačítko s obrázkem: mřížka barev (256), nebo barevné kolo (vlastní barva).</summary>
+        static void Button(Graphics g, Rectangle r, string text, bool wheel)
         {
             using (var p = FlatRenderer.Round(r, Ui.S(3))) { g.FillPath(Brushes.White, p); using (var pen = new Pen(Theme.Line)) g.DrawPath(pen, p); }
-            TextRenderer.DrawText(g, text, Ui.Small, r, Theme.Ink, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            int d = Ui.S(22);
+            var ic = new Rectangle(r.X + Ui.S(7), r.Y + (r.Height - d) / 2, d, d);
+            if (wheel) Wheel(g, ic);
+            else
+            {
+                int n = 4, c = d / n;
+                for (int i = 0; i < n; i++)
+                    for (int j = 0; j < n; j++)
+                        using (var b = new SolidBrush(ColorFromHsv(j * 90 + i * 22, 0.85, 1 - i * 0.18))) g.FillRectangle(b, ic.X + j * c, ic.Y + i * c, c - 1, c - 1);
+            }
+            var tr = new Rectangle(ic.Right + Ui.S(4), r.Y, r.Right - ic.Right - Ui.S(6), r.Height);
+            TextRenderer.DrawText(g, text, Ui.Small, tr, Theme.Ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+        }
+
+        static void Wheel(Graphics g, Rectangle r)
+        {
+            var old = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
+            for (int a = 0; a < 360; a += 30)
+                using (var b = new SolidBrush(ColorFromHsv(a, 0.9, 1))) g.FillPie(b, r, a - 90, 31);
+            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, Rectangle.Inflate(r, -r.Width / 4, -r.Height / 4));
+            using (var p = new Pen(Color.FromArgb(90, 0, 0, 0))) g.DrawEllipse(p, r);
+            g.SmoothingMode = old;
+        }
+
+        static Color ColorFromHsv(double h, double s, double v)
+        {
+            h = ((h % 360) + 360) % 360; double c = v * s, x = c * (1 - Math.Abs(h / 60 % 2 - 1)), m = v - c, r = 0, gg = 0, b = 0;
+            if (h < 60) { r = c; gg = x; } else if (h < 120) { r = x; gg = c; } else if (h < 180) { gg = c; b = x; } else if (h < 240) { gg = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+            return Color.FromArgb((int)((r + m) * 255), (int)((gg + m) * 255), (int)((b + m) * 255));
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -111,6 +140,8 @@ namespace PaintBoy.UI
             if (swap.Contains(e.Location)) t = "Prohodit barvu 1 a 2";
             if (swatch1.Contains(e.Location)) t = "Barva 1 " + Settings.ToHex(F.C1) + " (klik = změnit)";
             if (swatch2.Contains(e.Location)) t = "Barva 2 " + Settings.ToHex(F.C2) + " (pozadí, výplň, guma)";
+            if (more.Contains(e.Location)) t = "Mřížka 256 barev";
+            if (custom.Contains(e.Location)) t = "Vlastní barva: libovolný odstín (levé = barva 1, pravé = barva 2)";
             if (tip.GetToolTip(this) != (t ?? "")) tip.SetToolTip(this, t ?? "");
         }
 

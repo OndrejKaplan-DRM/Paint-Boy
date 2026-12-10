@@ -126,3 +126,32 @@ Volby z 0.1.0 znamenají: 2a přetažení obrázku z okna ven (Outlook, Teams), 
 | „podbídni rychle červený rámeček, šipku a bublinu s textem“ | na liště skupina **Rychle**: červený rámeček, červená šipka, bublina a **popisek** (jedním tažením rámeček kolem místa a bublina vedle něj s kurzorem pro psaní) |
 | volby 3a, 3b | **lupa** (zvětšený výřez v kruhu se spojnicí k místu) a **Ctrl+D** (duplikuje výběr, živý objekt nebo naposledy položený objekt) |
 
+
+## 2026-12-10 01:06 – čtvrté zadání: kritika 0.3.0 (hlasová zpráva 22 min, přepis faster-whisper, výtah)
+
+Doslova v textu zprávy: „Kristíno zasílám kritiku. Docela dobré – jen je to už trochu přeplácané – mělo to být primitivní...
+Teď budeme spíše ubírat a schovávat. Díky“
+
+Z hlasovky (výtah, pořadí jako v nahrávce; citace zkrácené):
+
+| Téma | Co řekl | Jak to čtu (Kristína) |
+|---|---|---|
+| Ikona aplikace | „není hezká“ | nová ikona |
+| Paleta | místo 48 „jenom 32, dvě řádky“; tlačítka 256 barev a Vlastní „nevýrazná škatulka“, dát grafickou značku (jako ikona palety v nabídce Barvy) | 32 barev ve 2 řadách, tlačítka s obrázkem |
+| Panel vlevo | 2 sloupce? „jestli by tam nebyl lepší jenom jeden sloupeček“; „z toho už je moc“, v nabídce Nástroje může zůstat všechno | 1 sloupec s každodenními nástroji, zbytek v nabídce, galerii a klávesách |
+| Ikony | kapátko nepozná na první pohled; guma a výplň malinko předělat; ikona textu větší než ikona nadpisu, „není to intuitivní“; v nabídkách některé ikony menší než písmo; „zaměř se na velikost ikonek a jejich množství“ | nové ikony, větší kresba |
+| Nový soubor | „ani se mě to nezeptalo, jestli chci uložit ten předešlej – to by mělo“ | ptát se vždy; tiché ukládání v pozadí pryč |
+| Číslo v kroužku | „hezká funkce“, ale čísluje dál (66, 67), chybí vynulování; velikost 64 je v pixelech a je malá proti písmu 64 – „ať má stejnou jednotku jako písmo“ | čísla od 1 u každého obrázku + tlačítko „od 1“; velikost v bodech jako písmo |
+| Zahnutá šipka, vlnovka | „někam to schovej… zajímavé, ale málo běžné“ | jen galerie a nabídka |
+| Mnohoúhelník | „klikám a nějak to zamrzlo“; „bude se používat málo“ | z panelu pryč; klávesy nástrojů fungují i během kreslení |
+| Lupa | „tu ikonku, takovou tu lupu, tu dej úplně pryč, to se mi nelíbí“ | lupa pryč celá |
+| Písma | ponechat běžná, Impact a Comic Sans nechat; „místo Segoe Print dej jiný písmo“ | Tahoma místo Segoe Print |
+| Stín pod objektem | „taková hovadina… objekty co nejjednodušší“ | volba stínu pryč |
+| Text | táhla a kuličky rámečku překrývají písmo, při psaní text nepřečte; písmo mu přijde rozmazané a nevýrazné | rámeček s odstupem, při psaní bez táhel; ostřejší vyhlazení |
+| Nadpis | nejdřív „dej pryč“, pak „beru zpět, nadpis a písmo tam nech“; pořadí voleb u textu a nadpisu je jiné, „matoucí, buď konzistentní“; ikona symbolu malinko menší | stejné pořadí voleb |
+| Horní a dolní index | „H₂O₂ – co má Word“ | tlačítka x² a x₂ |
+| Hotovo | ukládá do Stažených, „chválím“; „měl by mi dát nějakou notifikaci, třeba uloženo“ | krátké oznámení na plátně |
+| Lišta nahoře | Šipka, Bublina „není to duplicita?“ (jsou i vlevo); ořez nahoře neaktivní, vlevo funguje, „mělo by tam být jednou“ | z lišty pryč duplicity, zůstane Hotovo |
+| Popisek | klik vedle vytvořil další a další popisek | klik vedle text jen položí |
+| Panely vpravo | po vypnutí galerie a historie „zmizely a už se neobjevily“ | chyba – oprava |
+| Zkratky | „dobrý“, Výchozí vše „dobře“ | beze změny |

@@ -1,4 +1,4 @@
-// Hlavní okno: nabídky, lišta příkazů, lišta voleb nástroje, nástroje vlevo (2 sloupce), plátno, galerie a historie vpravo, paleta, stav.
+// Hlavní okno: nabídky, lišta příkazů, lišta voleb nástroje, nástroje vlevo (1 sloupec), plátno, galerie a historie vpravo, paleta, stav.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -38,6 +38,8 @@ namespace PaintBoy.UI
         public Color C2 => c2;
         public Tool CurrentTool => tool;
         public IReadOnlyList<Tool> Tools => tools;
+        public ToolStrip Bar => bar;
+        public Control History => hist;
 
         public MainForm(Options o)
         {
@@ -63,8 +65,9 @@ namespace PaintBoy.UI
             Program.Mark("lišta voleb");
             palette = new Palette(this);
             Program.Mark("paleta");
-            hist = new HistoryPanel(this) { Dock = DockStyle.Fill, Visible = Settings.Bool("ui.history") };
-            gallery = new Gallery(this) { Visible = Settings.Bool("ui.gallery") };
+            showHist = Settings.Bool("ui.history"); showGallery = Settings.Bool("ui.gallery");
+            hist = new HistoryPanel(this) { Dock = DockStyle.Fill, Visible = showHist };
+            gallery = new Gallery(this) { Visible = showGallery };
             side.Width = hist.Width;
             side.BackColor = Theme.Chrome;
             side.Controls.Add(hist);
@@ -99,6 +102,7 @@ namespace PaintBoy.UI
         void BuildTools()
         {
             Tool T(Tool t) { tools.Add(t); return t; }
+            // nabídka Nástroje: všechno po skupinách
             var groups = new List<Tool[]>
             {
                 new[] { T(new SelectTool(this)), T(new SelectTool(this, true)), T(new CropTool(this)), T(new PickerTool(this)) },
@@ -107,7 +111,7 @@ namespace PaintBoy.UI
                 new[] { T(new TextTool(this)), T(new TitleTool(this)), T(new BubbleTool(this)), T(new CalloutTool(this)), T(new NumberTool(this)) },
                 new[] { T(new LineTool(this, true)), T(new LineTool(this, true, 1)), T(new LineTool(this, true, 2)),
                         T(new LineTool(this, false)), T(new LineTool(this, false, 1)), T(new LineTool(this, false, 2)) },
-                new[] { T(new BoxTool(this, false)), T(new BoxTool(this, true)), T(new PolygonTool(this)), T(new ShapeTool(this)), T(new MagnifierTool(this)) },
+                new[] { T(new BoxTool(this, false)), T(new BoxTool(this, true)), T(new PolygonTool(this)), T(new ShapeTool(this)) },
                 new[] { T(new MarkTool(this, "ok", "Fajfka – v pořádku", Keys.V, 0, "fajfka „tohle je v pořádku“")),
                         T(new MarkTool(this, "wrong", "Křížek – špatně", Keys.X, 1, "křížek „tohle je špatně“")),
                         T(new MarkTool(this, "warn", "Vykřičník – upozornění", Keys.U, 6, "vykřičník „na tohle upozorňuji“")),
@@ -116,9 +120,17 @@ namespace PaintBoy.UI
             };
             T(new SpotlightTool(this));
             toolGroups = groups;
-            toolBox = new ToolBox(this, groups);
+            // panel vlevo: jen to, co se používá každý den, v jednom sloupci (Ondřej 2026-12-10: ubírat, zbytek v nabídce a galerii)
+            Tool[] P(params string[] ids) => ids.Select(id => tools.First(t => t.Id == id)).ToArray();
+            panelGroups = new List<Tool[]>
+            {
+                P("select", "crop"), P("pencil", "highlighter", "eraser", "fill", "picker"), P("text", "title", "bubble", "number"),
+                P("arrow", "line"), P("rect", "ellipse"), P("stamp", "redact"),
+            };
+            toolBox = new ToolBox(this, panelGroups);
         }
 
+        List<Tool[]> panelGroups;
         List<Tool[]> toolGroups;
         public IReadOnlyList<Tool[]> ToolGroups => toolGroups;
         public ToolBox ToolBox => toolBox;
@@ -134,7 +146,12 @@ namespace PaintBoy.UI
             canvas.Focus();
         }
 
-        void SyncSide() { side.Visible = hist.Visible || gallery.Visible; }
+        // Viditelnost panelů vpravo si pamatujeme sami: Control.Visible vrací false, když je skrytý rodič (oba panely vypnuté),
+        // a pak by se je už nepovedlo zapnout (Ondřej 2026-12-10: „zmizely ty dva panely a už se neobjevily“).
+        bool showHist, showGallery;
+        void SyncSide() { hist.Visible = showHist; gallery.Visible = showGallery; side.Visible = showHist || showGallery; }
+        public void ToggleSide(bool history) { if (history) showHist = !showHist; else showGallery = !showGallery; SyncSide(); }
+        public bool SideShown(bool history) => history ? showHist : showGallery;
 
         public void SelectTool(Tool t)
         {
@@ -223,7 +240,7 @@ namespace PaintBoy.UI
         {
             string id = o switch
             {
-                Model.CalloutObj _ => "callout", Model.BubbleObj _ => "bubble", Model.TitleObj _ => "title", Model.TextObj _ => "text", Model.MagnifierObj _ => "magnifier",
+                Model.CalloutObj _ => "callout", Model.BubbleObj _ => "bubble", Model.TitleObj _ => "title", Model.TextObj _ => "text",
                 Model.LineObj l => l.Arrow ? (l.Form == 0 ? "arrow" : l.Curved ? "arrowcurve" : "arrowwave") : (l.Form == 0 ? "line" : l.Curved ? "curve" : "wave"),
                 Model.BoxObj b => b.Ellipse ? "ellipse" : "rect",
                 Model.ShapeObj _ => "shape", Model.SpotlightObj _ => "spotlight",
@@ -269,6 +286,7 @@ namespace PaintBoy.UI
             autosaved = doc.Version;
             outSaved = doc.Version;
             if (stSave != null) stSave.Text = "";
+            Settings.Set("number.next", 1);         // čísla kroků začínají u každého obrázku od 1
             UpdateTitle();
             RefreshCommands();
         }
@@ -319,7 +337,8 @@ namespace PaintBoy.UI
             if (keyData == (Keys.Control | Keys.D1) && bound == null && CzechLayout() && cmds["zoomin"].Bound.Contains(Keys.Control | Keys.Oemplus)) { cmds["zoomin"].Run(); return true; }
             if (bound != null)
             {
-                if (bound.Tool != null) { if (!typing && !(tool != null && tool.Busy)) SelectTool(bound.Tool); }
+                // jiný nástroj jde zvolit i uprostřed mnohoúhelníku (rozdělaný se položí); jen ne během tahu myší
+                if (bound.Tool != null) { if (!typing && MouseButtons == MouseButtons.None) SelectTool(bound.Tool); }
                 else if (bound.Enabled()) { bound.Run(); RefreshCommands(); }
                 return true;
             }
@@ -403,7 +422,6 @@ namespace PaintBoy.UI
             if (opt.ProbeFile == null && opt.SelfTestDir == null) BeginInvoke(new Action(OfferRecovery));
             BeginInvoke(new Action(() => StartPaste()));
             StartAutosave();
-            StartOutput();
         }
 
         public bool SkipSavePrompt;
@@ -415,11 +433,10 @@ namespace PaintBoy.UI
             Settings.Set("window.max", WindowState == FormWindowState.Maximized);
             var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             Settings.Set("window.bounds", $"{b.X},{b.Y},{b.Width},{b.Height}");
-            Settings.Set("ui.history", hist.Visible);
-            Settings.Set("ui.gallery", gallery.Visible);
+            Settings.Set("ui.history", showHist);
+            Settings.Set("ui.gallery", showGallery);
             if (opt.SelfTestDir == null && opt.ProbeFile == null) Settings.Save();
             autosaveTimer?.Stop();
-            outTimer?.Stop();
             Recovery.Shutdown();
             Application.Idle -= OnIdle;
             base.OnFormClosing(e);
@@ -430,7 +447,6 @@ namespace PaintBoy.UI
         {
             tool?.Commit();
             if (doc == null) return true;
-            if (OutAuto && (doc.Dirty || doc.AutoNamed && doc.Version != outSaved) && OutSaveNow()) return true;    // nový obrázek se uloží sám do složky výstupů
             if (!doc.Dirty) return true;
             var r = MessageBox.Show(this, $"Uložit změny v souboru „{doc.Title}“?", "Paint-Boy", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) return false;

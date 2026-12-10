@@ -79,7 +79,7 @@ namespace PaintBoy.UI
             ["zoomin"] = g => { g.C(10.5f, 10.5f, 6); g.L(15, 15, 20, 20); g.L(8, 10.5f, 13, 10.5f); g.L(10.5f, 8, 10.5f, 13); },
             ["zoomout"] = g => { g.C(10.5f, 10.5f, 6); g.L(15, 15, 20, 20); g.L(8, 10.5f, 13, 10.5f); },
             ["fit"] = g => { g.Pl(3.5f, 8, 3.5f, 3.5f, 8, 3.5f); g.Pl(16, 3.5f, 20.5f, 3.5f, 20.5f, 8); g.Pl(20.5f, 16, 20.5f, 20.5f, 16, 20.5f); g.Pl(8, 20.5f, 3.5f, 20.5f, 3.5f, 16); g.R(8, 8, 8, 8, 1); },
-            ["actual"] = g => { g.T("1:1", 12, 12, 11, true, g.ink); },
+            ["actual"] = g => { g.R(2, 5.5f, 20, 13, 2); g.T("1:1", 12, 12, 8.4f, true, g.ink); },
             ["help"] = g => { g.C(12, 12, 8.5f); g.T("?", 12, 12, 12, true, g.ink); },
             ["props"] = g => { g.R(4, 3.5f, 16, 17, 1.5f); g.L(8, 8.5f, 16, 8.5f); g.L(8, 12, 16, 12); g.L(8, 15.5f, 13, 15.5f); },
             ["swap"] = g => { g.Pl(5, 9, 5, 5, 15, 5); g.Pl(12.5f, 2.5f, 15, 5, 12.5f, 7.5f); g.Pl(19, 15, 19, 19, 9, 19); g.Pl(11.5f, 16.5f, 9, 19, 11.5f, 21.5f); },
@@ -90,10 +90,25 @@ namespace PaintBoy.UI
             ["pen"] = g => { g.Pg(4, 20, 6, 13, 15, 4, 20, 9, 11, 18); g.L(4, 20, 9.2f, 14.8f); g.Fc(g.ink, 10, 14, 1.1f); },
             ["marker"] = g => { g.Bar(Red, 4, 20.3f, 13, 20.3f, 3.2f); g.Pg(19.1f, 9.1f, 14.9f, 4.9f, 7.4f, 12.4f, 11.6f, 16.6f); g.Pl(8.3f, 13.3f, 5.6f, 18.2f, 10.7f, 15.7f); },
             ["highlighter"] = g => { g.Bar(Yellow, 3.5f, 20.3f, 20.5f, 20.3f, 3.6f); g.Pg(18.6f, 8.6f, 14.4f, 4.4f, 7.4f, 11.4f, 11.6f, 15.6f); g.Pl(8.3f, 12.3f, 6.2f, 16.8f, 10.7f, 14.7f); },
-            ["eraser"] = g => { g.Pg(9, 19.5f, 3.5f, 14, 13, 4.5f, 20.5f, 12, 13, 19.5f); g.L(8.3f, 9.2f, 15.8f, 16.7f); g.L(9, 19.5f, 20.5f, 19.5f); },
-            ["fill"] = g => { g.Pg(4, 11, 11, 4, 18, 11, 11, 18); g.L(7.5f, 7.5f, 3, 3); g.Fp(Blue, 18.6f, 13.5f, 21, 17.5f, 18.6f, 20.5f, 16.2f, 17.5f); },
-            ["picker"] = g => { g.Pl(4, 20, 4.5f, 17, 13, 8.5f); g.L(4, 20, 7, 19.5f); g.L(7, 19.5f, 15.5f, 11); g.Pg(12, 7.5f, 16.5f, 12, 18.5f, 10, 20, 8.5f, 15.5f, 4, 14, 5.5f); },
-            ["text"] = g => { g.L(5, 5.5f, 19, 5.5f); g.L(12, 5.5f, 12, 19); g.L(9.2f, 19, 14.8f, 19); g.L(5, 5.5f, 5, 8.2f); g.L(19, 5.5f, 19, 8.2f); },
+            ["eraser"] = g => {
+                g.Fp(Color.FromArgb(244, 154, 193), 9, 19.5f, 3.5f, 14, 8.3f, 9.2f, 15.8f, 16.7f, 13, 19.5f);
+                g.Pg(9, 19.5f, 3.5f, 14, 13, 4.5f, 20.5f, 12, 13, 19.5f); g.L(8.3f, 9.2f, 15.8f, 16.7f); g.L(9, 19.5f, 20.5f, 19.5f);
+            },
+            ["fill"] = g => {
+                var st = g.g.Save();
+                g.g.TranslateTransform(11 * g.s, 12 * g.s); g.g.RotateTransform(35); g.g.TranslateTransform(-11 * g.s, -12 * g.s);
+                g.Fp(Blue, 6.6f, 12.5f, 15.4f, 12.5f, 14.6f, 19, 7.4f, 19);
+                g.Pg(5.5f, 7.5f, 16.5f, 7.5f, 14.6f, 19, 7.4f, 19); g.A(6.5f, 2.5f, 9, 9, 180, 180);
+                g.g.Restore(st);
+                g.Fp(Blue, 19.3f, 12.5f, 21.3f, 16.8f, 20.3f, 18.6f, 18.3f, 18.6f, 17.3f, 16.8f);
+            },
+            ["picker"] = g => {
+                g.Fp(Blue, 7.9f, 14.1f, 9.9f, 16.1f, 6.2f, 19.6f, 4.4f, 17.8f);
+                g.Pg(13.1f, 9.1f, 14.9f, 10.9f, 6.2f, 19.6f, 4.4f, 17.8f); g.L(4.6f, 19.4f, 3.2f, 20.8f);
+                g.Bar(g.ink, 12.3f, 8.3f, 15.7f, 11.7f, 2.6f);
+                using (var p = new Pen(g.ink, 5.6f * g.s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.g.DrawLine(p, 16.3f * g.s, 7.7f * g.s, 19 * g.s, 5 * g.s);
+            },
+            ["text"] = g => { g.L(6.5f, 6, 17.5f, 6); g.L(12, 6, 12, 18.5f); g.L(9.5f, 18.5f, 14.5f, 18.5f); g.L(6.5f, 6, 6.5f, 8.3f); g.L(17.5f, 6, 17.5f, 8.3f); },
             ["bubble"] = g => { g.Pg(4, 4.8f, 20, 4.8f, 20, 15.8f, 12.6f, 15.8f, 8, 20, 8, 15.8f, 4, 15.8f); g.L(8, 8.6f, 16, 8.6f); g.L(8, 12, 13.5f, 12); },
             ["arrow"] = g => { g.L(4.5f, 19.5f, 16.5f, 7.5f); g.Fp(g.ink, 20, 4, 18.6f, 12.4f, 11.6f, 5.4f); },
             ["line"] = g => { g.L(4, 20, 20, 4); },
@@ -117,7 +132,7 @@ namespace PaintBoy.UI
             ["wave3"] = g => { g.Fn(3, 21, x => 12 + 3.8f * (float)Math.Sin((x - 3) * 0.7f)); },
             ["wave4"] = g => { g.Pl(3, 12, 6, 7.5f, 9, 16.5f, 12, 7.5f, 15, 16.5f, 18, 7.5f, 21, 12); },
             ["wave5"] = g => { var pts = new List<PointF>(); for (int i = 0; i <= 90; i++) { double t = i / 90.0 * 3 * 2 * Math.PI; pts.Add(new PointF((float)(3 + 18 * i / 90.0 - 2.6 * Math.Sin(t)) * g.s, (float)(12 - 4 * Math.Cos(t)) * g.s)); } g.g.DrawLines(g.pen, pts.ToArray()); },
-            ["title"] = g => { g.T("A", 13.4f, 13.4f, 18, true, Theme.Ink3); g.T("A", 11.6f, 11.6f, 18, true, g.ink); },
+            ["title"] = g => { g.T("A", 12, 10.2f, 20, true, g.ink); g.Bar(g.ink, 3, 21.2f, 21, 21.2f, 2.4f); },
             ["shape"] = g => { var pts = new float[20]; for (int i = 0; i < 10; i++) { double a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 == 0 ? 9 : 3.8; pts[2 * i] = 12 + (float)(Math.Cos(a) * r); pts[2 * i + 1] = 12.8f + (float)(Math.Sin(a) * r); } g.Pg(pts); },
             ["spotlight"] = g => { g.Fr(Theme.Ink3, 3.5f, 4.5f, 17, 15); g.Fr(Color.White, 8, 8.5f, 8, 7); g.R(3.5f, 4.5f, 17, 15); g.R(8, 8.5f, 8, 7); },
             ["spotellipse"] = g => { g.Fr(Theme.Ink3, 3.5f, 4.5f, 17, 15); g.Fc(Color.White, 12, 12, 5); g.R(3.5f, 4.5f, 17, 15); g.C(12, 12, 5); },
@@ -139,7 +154,7 @@ namespace PaintBoy.UI
             ["dash2"] = g => { for (int i = 0; i < 6; i++) g.Fc(g.ink, 3.5f + i * 3.4f, 12, 0.9f); },
             ["bold"] = g => { g.T("B", 12, 12, 15, true, g.ink); },
             ["italic"] = g => { g.L(10, 5, 16, 5); g.L(8, 19, 14, 19); g.L(13, 5, 11, 19); },
-            ["symbol"] = g => { g.T("Ω", 12, 12, 15, false, g.ink); },
+            ["symbol"] = g => { g.T("Ω", 12, 12.5f, 13, false, g.ink); },
             ["transparent"] = g => { for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) if ((i + j) % 2 == 0) g.Fr(Theme.Ink3, 4 + i * 4, 4 + j * 4, 4, 4); g.R(4, 4, 16, 16); },
             ["apply"] = g => { g.Pl(4.5f, 12.5f, 9.5f, 17.5f, 19.5f, 6.5f); },
             ["done"] = g => { g.R(4, 5, 16, 15.5f, 2); g.Pl(9, 5, 9, 3.5f, 15, 3.5f, 15, 5); g.Pl(7.8f, 12.8f, 10.8f, 15.8f, 16.4f, 9.6f); },
@@ -149,24 +164,60 @@ namespace PaintBoy.UI
                 foreach (float x in new[] { 6f, 9.3f, 12.6f, 15.9f }) { g.L(x, 9.8f, x + 0.6f, 9.8f); g.L(x + 1.6f, 12.4f, x + 2.2f, 12.4f); }
                 g.L(19, 9.8f, 19.4f, 9.8f); g.L(8, 15, 16, 15);
             },
-            ["callout"] = g => { g.R(3, 11, 9.5f, 9); g.Pg(11.5f, 3, 21, 3, 21, 9.5f, 15.5f, 9.5f, 12.5f, 11.8f, 13.4f, 9.5f, 11.5f, 9.5f); },
-            ["magnifier"] = g => { g.C(7, 16, 3.5f); g.C(15, 9, 6.5f); g.L(9.5f, 13.5f, 10.6f, 12.6f); g.L(12.6f, 9, 17.4f, 9); g.L(15, 6.6f, 15, 11.4f); },
+            ["callout"] = g => {
+                g.R(3, 12.5f, 8.5f, 8.5f);
+                g.R(10.5f, 2.5f, 11, 7.5f, 2);
+                g.Pl(12.6f, 10, 10.2f, 13.2f, 15.4f, 10);
+            },
             ["duplicate"] = g => { g.R(3.5f, 3.5f, 11.5f, 11.5f, 1.5f); g.R(9, 9, 11.5f, 11.5f, 1.5f); g.L(14.75f, 12.5f, 14.75f, 17); g.L(12.5f, 14.75f, 17, 14.75f); },
             ["outdir"] = g => { g.Pl(3.5f, 18.5f, 3.5f, 5.5f, 9, 5.5f, 11.2f, 8.2f, 20.5f, 8.2f, 20.5f, 18.5f, 3.5f, 18.5f); g.L(12, 10.5f, 12, 16.5f); g.Pl(9.4f, 14, 12, 16.6f, 14.6f, 14); },
             ["cancel"] = g => { g.L(6.5f, 6.5f, 17.5f, 17.5f); g.L(17.5f, 6.5f, 6.5f, 17.5f); },
-            ["app"] = g =>
-            {
+            ["app"] = g => {
                 using (var p = FlatRenderer.Round(new Rectangle(0, 0, (int)(24 * g.s), (int)(24 * g.s)), (int)(5 * g.s)))
-                using (var b = new SolidBrush(Blue)) g.g.FillPath(b, p);
-                g.Bar(Yellow, 4, 17.5f, 15, 17.5f, 4.2f);
-                using (var pen = new Pen(Color.White, 2.6f * g.s) { StartCap = LineCap.Round }) g.g.DrawLine(pen, 5 * g.s, 13 * g.s, 15 * g.s, 6.5f * g.s);
-                g.Fp(Color.White, 20, 3.5f, 17.4f, 10.8f, 12.6f, 4.8f);
+                using (var b = new SolidBrush(Color.FromArgb(30, 111, 217))) g.g.FillPath(b, p);
+                using (var bub = new GraphicsPath())
+                {
+                    var r = new RectangleF(3 * g.s, 3.5f * g.s, 14.5f * g.s, 10 * g.s); float d = 5 * g.s;
+                    bub.AddArc(r.Left, r.Top, d, d, 180, 90); bub.AddArc(r.Right - d, r.Top, d, d, 270, 90);
+                    bub.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                    bub.AddLine(10.5f * g.s, r.Bottom, 5.5f * g.s, 18 * g.s); bub.AddLine(5.5f * g.s, 18 * g.s, 6.5f * g.s, r.Bottom);
+                    bub.AddArc(r.Left, r.Bottom - d, d, d, 90, 90); bub.CloseFigure();
+                    g.g.FillPath(Brushes.White, bub);
+                }
+                g.Bar(Color.FromArgb(160, 185, 225), 6, 7, 14.5f, 7, 1.5f); g.Bar(Color.FromArgb(160, 185, 225), 6, 10.2f, 11.8f, 10.2f, 1.5f);
+                using (var w = new Pen(Color.White, 4.6f * g.s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.g.DrawLine(w, 20.6f * g.s, 20.6f * g.s, 15.2f * g.s, 15.2f * g.s);
+                g.Fp(Color.White, 11.2f, 11.2f, 19.4f, 13, 13, 19.4f);
+                using (var r = new Pen(Red, 2.6f * g.s) { StartCap = LineCap.Round }) g.g.DrawLine(r, 20.4f * g.s, 20.4f * g.s, 15.6f * g.s, 15.6f * g.s);
+                g.Fp(Red, 12.4f, 12.4f, 18.2f, 13.7f, 13.7f, 18.2f);
             },
         };
 
         static readonly Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>();
 
         public static bool Has(string name) => name != null && draw.ContainsKey(name);
+        public static IEnumerable<string> Names => draw.Keys;
+
+        /// <summary>Arch všech ikon ve třech velikostech (16, 20, 24 px) pro kontrolu vzhledu; píše ho zkouška v okně.</summary>
+        public static Bitmap Sheet(Color ink)
+        {
+            var names = new List<string>(draw.Keys);
+            int cols = 8, cw = 150, ch = 34;
+            var b = new Bitmap(cols * cw, ((names.Count + cols - 1) / cols) * ch, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(b))
+            using (var f = new Font("Segoe UI", 8f))
+            {
+                g.Clear(Color.White);
+                for (int i = 0; i < names.Count; i++)
+                {
+                    int x = (i % cols) * cw, y = (i / cols) * ch;
+                    g.DrawImage(Get(names[i], 16, ink), x + 2, y + 9);
+                    g.DrawImage(Get(names[i], 20, ink), x + 22, y + 7);
+                    g.DrawImage(Get(names[i], 24, ink), x + 46, y + 5);
+                    g.DrawString(names[i], f, Brushes.DimGray, x + 74, y + 10);
+                }
+            }
+            return b;
+        }
 
         public static Bitmap Get(string name, int size, Color? ink = null)
         {

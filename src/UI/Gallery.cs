@@ -135,7 +135,6 @@ namespace PaintBoy.UI
                     V("Zakroužkování od ruky", "shape", () => ShapeTool.Choose(9), () => Sh(9)),
                     V("Zvýraznění oblasti (ztmavit okolí)", "spotlight", Set(("spot.ellipse", false)), null, "spotlight"),
                     V("Zvýraznění kruhem", "spotlight", Set(("spot.ellipse", true)), null, "spotellipse"),
-                    V("Lupa: zvětšený výřez", "magnifier", null, null, "magnifier"),
                     V("Zakrytí černě", "redact", Set(("redact.mode", 0)), null, "redact"),
                     V("Zakrytí okolní barvou", "redact", Set(("redact.mode", 1)), null, "redact1"),
                     V("Pixelace", "redact", Set(("redact.mode", 2)), null, "pixelate"),

@@ -175,7 +175,7 @@ namespace PaintBoy.Model
     static class Fonts
     {
         public static readonly string[] Names =
-            { "Segoe UI", "Arial", "Calibri", "Verdana", "Georgia", "Times New Roman", "Consolas", "Comic Sans MS", "Impact", "Segoe Print" };
+            { "Segoe UI", "Arial", "Calibri", "Verdana", "Tahoma", "Georgia", "Times New Roman", "Consolas", "Comic Sans MS", "Impact" };
 
         static readonly Dictionary<string, Font> cache = new Dictionary<string, Font>();
         static readonly Dictionary<string, FontFamily> families = new Dictionary<string, FontFamily>(StringComparer.OrdinalIgnoreCase);
