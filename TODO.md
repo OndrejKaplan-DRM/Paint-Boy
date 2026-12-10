@@ -1,21 +1,28 @@
 # Co dál
 
 ## Teď
-- [ ] Ondřej vyzkouší 0.4.0 na T460: panel vlevo v jednom sloupci (vejde se při 125 %?), lišta bez dvojic, otázka na uložení
-      při Nový a zavření, „✓ Uloženo“ po Hotovo, číslo kroku od 1 a velikost v bodech, x² x₂ v textu, nové ikony.
-- [ ] Barva textu: Ondřej psal černě a text byl červený, se žlutou to šlo – nepodařilo se zopakovat; zeptat se, co přesně dělal.
-- [ ] Ondřej vyzkouší 0.5.0: je písmo teď dost ostré? Funguje Ctrl+PrtSc z jiného okna (a ze schovaného Paint-Boye)?
+- [ ] Ondřej vyzkouší 0.5 a 0.6 na T460 v provozu: ostrost písma, Ctrl+PrtSc z jiného okna i ze schovaného Paint-Boye,
+      prohnutí šipky prostředním táhlem, panel nahoře (šipka, číslo, zvýrazňovač, obdélník, text), údaje dole u palety,
+      spouštění s Windows (Zkratky → Výstup), vejde se panel v jednom sloupci při 125 %.
+- [ ] Barva textu („černě psal, vyšel červený“): Ondřej neví, jestli měl obrys barvou 2; obrys je od 0.4 tenčí. Když se to
+      zopakuje, poslat snímek okna i s lištou voleb.
 - [ ] Ověřit ve Windows ručně: psaní do hledání v panelu Zkratky a stisk nové klávesy v panelu, Alt+1…9 bez pípnutí.
 - [ ] Z 0.2 neověřeno na T460: obnova po skutečném pádu, přetažení do Outlooku a Teams, tisk na skutečnou tiskárnu.
 
 ## Další kroky (návrhy, neschválené)
-- [ ] Výřez, i když Paint-Boy vůbec neběží: spuštění s Windows schované na liště (bez ikony v oznamovací oblasti) – zeptat se.
-- [ ] Hotovo jako přetažení: po Hotovo nabídnout soubor k přetažení do Outlooku (tlačítko už je na liště).
-- [ ] Úklid složky PaintBoyOut: volitelně mazat výstupy starší než N dní.
+- [ ] Každý nástroj si pamatuje svou barvu (jako Greenshot a Snagit): zvýrazňovač to už dělá; šipka, rámeček a text by
+      zůstaly červené, i když tužka kreslí černě – zeptat se.
+- [ ] Shift+táhnutí u šipky rovnou do oblouku? Teď prohnutí jen prostředním táhlem (konvence Excalidraw) – zeptat se po zkoušce.
 - [ ] Malé symboly z náhradních písem ve Windows (⊕ ⊖ ⊙ ∅) – kreslit je písmem Segoe UI Symbol, aby měly stejnou výšku.
 - [ ] Zmenšený náhled při zoomu < 100 % z mezipaměti (rychlejší překreslení 4K snímků).
 - [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
+- Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 0.6.0 (2026-12-10)
+- [x] Šipka a čára se prohnou prostředním táhlem; nahoře v panelu šipka, číslo, zvýrazňovač, obdélník, text; údaje
+      o obrázku u palety; spouštění s Windows schovaně (volba 1a); úklid PaintBoyOut do Koše (2b, 256 dní / 256 souborů).
+- [x] Windows CI 48626432315: testy 35/35, zkouška 95/95, start 362–381 ms.
 
 ## Hotovo v 0.5.0 (2026-12-10)
 - [x] Volby 1a 2a 3a 4ab: ostřejší písmo (bez posunu půl px, lineární míchání), výřez obrazovky odkudkoli Ctrl+PrtSc.

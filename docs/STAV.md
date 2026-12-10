@@ -1,5 +1,22 @@
 # Stav Paint-Boy
 
+## 0.6.0 (2026-12-10)
+
+Páté zadání (docs/ZADANI.md): zaoblená šipka na ráně, nejpoužívanější nahoře, údaje o obrázku dole; volby 1a, 2a + 2b.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48626432315) |
+|---|---|---|
+| Testy jádra | 35 prošlo (nové: prohnutí rovné šipky, počet barev, text údajů, výběr k úklidu) | 35 prošlo |
+| Zkouška ve skutečném okně | 89/89 (Run, mutex a Koš jen ve Windows) | 95/95 |
+| Šipka | táhlo ohne, Zpět bez zbytků | totéž; snímek `sipka-prohnuta.png` |
+| Na pozadí | schovat a ukázat | záznam v Run s --hidden, další spuštění i Ctrl+PrtSc okno ukáže, vypnutí záznam smaže |
+| Úklid | mimo Windows nic nemaže | 4 staré obrázky v Koši, nový a cizí soubor zůstaly |
+| Start do 1000 ms | — | 362–381 ms do prvního vykreslení |
+| Velikost | — | exe 448 kB, zip 202 kB |
+
+Neověřeno: skutečné spuštění po přihlášení do Windows (CI zkouší zápis do Run a cestu přes --hidden jen uvnitř procesu),
+úklid na disku bez Koše (Windows se zeptá), panel při 125 % na T460.
+
 ## 0.5.0 (2026-12-10)
 
 Volby 1a 2a 3a 4ab: panel, popisek a vložení při startu beze změny; ostřejší písmo; výřez obrazovky odkudkoli.
@@ -100,9 +117,11 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. Ondřejovy poznámky ze zkoušky 0.4.0 a 0.5.0 → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat
-   na lištu ani do panelu; nové věci do nabídky, galerie a kláves. Otevřená volba: spouštění s Windows schované
-   (aby Ctrl+PrtSc fungovala, i když Paint-Boy nikdo nespustil).
+2. Ondřejovy poznámky ze zkoušky 0.5.0 a 0.6.0 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat
+   na lištu ani do panelu; nové věci do nabídky, galerie a kláves. Otevřený návrh: barva pro každý nástroj (TODO).
+   Prohnutí: `LineObj.Handles/Drag` (táhlo 2 i u rovné, `StraightBendMin`, `StraightSnap`), `LineTool.Apply` nechá oblouk.
+   Údaje dole: `UI/ImageInfo.cs`, `MainForm.Info.cs`, `Palette.SetInfo`; na pozadí `MainForm.Resident.cs`, `App/Background.cs`,
+   `Program.BackgroundGate`; úklid `App/Tidy.cs`; zkouška 0.6 `SelfTest06.cs`, testy `tests/Tests06.cs`.
    Písmo: vykreslení textu `TextObj.DrawLines` (PixelOffsetMode.None + AssumeLinear), porovnání variant `SelfTest03.TextSharpnessSheet`.
    Výřez odkudkoli: `MainForm.Quick.cs` → `RegisterHotkeys`, `WndProc`, `HotkeyCapture`; příkaz `globalcapture` (Global).
 3. Mapa: panel × nabídka `MainForm.BuildTools` (`panelGroups`, `toolGroups`), klávesy `UI/KeyMap.cs` + `UI/Shortcuts.cs`,
