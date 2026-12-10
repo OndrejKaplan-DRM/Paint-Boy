@@ -1,5 +1,22 @@
 # Stav Paint-Boy
 
+## 0.5.0 (2026-12-10)
+
+Volby 1a 2a 3a 4ab: panel, popisek a vložení při startu beze změny; ostřejší písmo; výřez obrazovky odkudkoli.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48448495358) |
+|---|---|---|
+| Testy jádra | 31 prošlo | 31 prošlo |
+| Zkouška ve skutečném okně | 79/79 (2 kontroly jen ve Windows) | 81/81 |
+| Ostrost písma | arch `text-ostrost.png` (7 variant) | tmavých pixelů ve vzorku 0.4: 204 → teď 293 (varianta C: bez posunu půl px, lineární míchání) |
+| Ctrl+PrtSc | — | klávesa zaregistrovaná, WM_HOTKEY otevře snímek celé obrazovky 1920×1080 |
+| Start do 1000 ms | — | 412–434 ms do prvního vykreslení |
+| Velikost | — | exe 440 kB, zip 195 kB |
+
+Neověřeno: jak písmo vypadá na T460 při 125 % (ClearType tam nehraje roli, obrázek je bitmapa), Ctrl+PrtSc,
+když je Paint-Boy schovaný na liště a v popředí je jiné okno (CI zkouší jen cestu přes WM_HOTKEY).
+Snímek `okno-popisek.png`: překrývající se text vlevo nahoře je záměr zkušebního obrázku (`FakeScreen`), ne chyba.
+
 ## 0.4.0 (2026-12-10)
 
 Kritika 0.3 z hlasovky („přeplácané, mělo to být primitivní, ubírat a schovávat“, výtah v docs/ZADANI.md) zapracovaná;
@@ -83,8 +100,11 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. Ondřejovy poznámky ze zkoušky 0.4.0 → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat na lištu
-   ani do panelu; nové věci do nabídky, galerie a kláves.
+2. Ondřejovy poznámky ze zkoušky 0.4.0 a 0.5.0 → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat
+   na lištu ani do panelu; nové věci do nabídky, galerie a kláves. Otevřená volba: spouštění s Windows schované
+   (aby Ctrl+PrtSc fungovala, i když Paint-Boy nikdo nespustil).
+   Písmo: vykreslení textu `TextObj.DrawLines` (PixelOffsetMode.None + AssumeLinear), porovnání variant `SelfTest03.TextSharpnessSheet`.
+   Výřez odkudkoli: `MainForm.Quick.cs` → `RegisterHotkeys`, `WndProc`, `HotkeyCapture`; příkaz `globalcapture` (Global).
 3. Mapa: panel × nabídka `MainForm.BuildTools` (`panelGroups`, `toolGroups`), klávesy `UI/KeyMap.cs` + `UI/Shortcuts.cs`,
    Hotovo a ukládání bez dialogu `UI/MainForm.Quick.cs` + `App/Output.cs`, oznámení `Canvas.Toast`, popisek
    `Model/Callout.cs` + `UI/QuickTools.cs`, zkouška 0.3–0.4 `SelfTest03.cs`. Ostatní `docs/MAP.md`.

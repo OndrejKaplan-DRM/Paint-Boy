@@ -19,6 +19,7 @@
 
 ## Hotovo v 0.5.0 (2026-12-10)
 - [x] Volby 1a 2a 3a 4ab: ostřejší písmo (bez posunu půl px, lineární míchání), výřez obrazovky odkudkoli Ctrl+PrtSc.
+- [x] Windows CI 48448495358: testy 31/31, zkouška 81/81, písmo 204 → 293 tmavých px, start 412–434 ms.
 
 ## Hotovo v 0.4.0 (2026-12-10)
 - [x] Kritika 0.3 („přeplácané, ubírat a schovávat“): panel 1 sloupec, lišta bez dvojic, paleta 32, bez stínu a lupy,
