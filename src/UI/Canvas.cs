@@ -193,7 +193,48 @@ namespace PaintBoy.UI
             if (Tool == null || !Tool.Busy) DrawEdgeHandles(g);
             Tool?.Overlay(g);
             if (edge >= 0) DrawEdgePreview(g);
+            DrawScene(g);
             DrawToast(g);
+        }
+
+        // ---- průvodce: obraz přes plátno (vymyšlená obrazovka, mail, mřížka), výběr výřezu ----
+        Bitmap scene; public RectangleF? SceneSelection;
+        public Bitmap Scene { get => scene; set { scene = value; SceneSelection = null; Invalidate(); } }
+
+        /// <summary>Kde se obraz průvodce kreslí: vycentrovaný a zmenšený do plátna s okrajem.</summary>
+        public RectangleF SceneRect
+        {
+            get
+            {
+                if (scene == null) return RectangleF.Empty;
+                float m = Ui.S(24), k = Math.Min(1f, Math.Min((ClientSize.Width - 2 * m) / scene.Width, (ClientSize.Height - 2 * m) / scene.Height));
+                float w = scene.Width * k, h = scene.Height * k;
+                return new RectangleF((ClientSize.Width - w) / 2, (ClientSize.Height - h) / 2, w, h);
+            }
+        }
+
+        public PointF SceneToView(PointF p) { var r = SceneRect; return new PointF(r.X + p.X * r.Width / scene.Width, r.Y + p.Y * r.Height / scene.Height); }
+
+        void DrawScene(Graphics g)
+        {
+            if (scene == null) return;
+            using (var dim = new SolidBrush(Color.FromArgb(110, 15, 23, 42))) g.FillRectangle(dim, ClientRectangle);
+            var r = SceneRect;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var sh = new SolidBrush(Color.FromArgb(70, 0, 0, 0))) g.FillRectangle(sh, r.X + Ui.S(4), r.Y + Ui.S(6), r.Width, r.Height);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.DrawImage(scene, r);
+            g.InterpolationMode = InterpolationMode.Default;
+            if (SceneSelection is RectangleF sel)
+            {
+                var a = SceneToView(sel.Location); var b = SceneToView(new PointF(sel.Right, sel.Bottom));
+                var v = RectangleF.FromLTRB(a.X, a.Y, b.X, b.Y);
+                using (var shade = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
+                using (var outside = new Region(r)) { outside.Exclude(v); g.FillRegion(shade, outside); }
+                using (var p = new Pen(Color.White, Ui.S(2)) { DashPattern = new[] { 3f, 2f } }) g.DrawRectangle(p, v.X, v.Y, v.Width, v.Height);
+                using (var p = new Pen(Color.FromArgb(227, 36, 27), Ui.S(1))) g.DrawRectangle(p, v.X - 1, v.Y - 1, v.Width + 2, v.Height + 2);
+            }
+            g.SmoothingMode = SmoothingMode.None;
         }
 
         // ---- krátké oznámení vpravo dole (Uloženo, Zkopírováno): žádné okno, za 2,5 s zmizí ----

@@ -45,7 +45,13 @@ namespace PaintBoy.UI
             try
             {
                 int want = HeightFor(1) <= Height ? 1 : HeightFor(2) <= Height ? 2 : 3;
-                if (want != cols) { cols = want; Width = pad * 2 + cols * cell + Ui.S(1); }
+                cols = want;
+                int w = pad * 2 + cols * cell + Ui.S(1);
+                if (Width != w)
+                {   // šířka nastavená uprostřed rozvržení rodiče se ztratí (pak by druhý sloupec nebyl vidět): nastavit až po něm
+                    if (IsHandleCreated) BeginInvoke(new Action(() => { if (Width != w) Width = w; }));
+                    else Width = w;
+                }
                 cells.Clear(); seps.Clear();
                 int y = pad;
                 foreach (var g in groups)

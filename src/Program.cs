@@ -17,6 +17,7 @@ namespace PaintBoy
         public string ProbeFile;       // --startup-probe SOUBOR: zapíše čas do prvního vykreslení a skončí
         public string SettingsPath;    // --settings SOUBOR: jiné nastavení (testy startují čistě)
         public string MakeIcon;        // --make-icon SOUBOR.ico: vyrobí ikonu aplikace z kódu ikon
+        public bool Tutorial;          // --tutorial: okno průvodce (s --settings dočasnou kopií nastavení)
         public bool Hidden;            // --hidden: start s Windows bez okna (Ctrl+PrtSc nebo další spuštění ho ukáže)
 
         public static Options Parse(string[] args)
@@ -34,6 +35,7 @@ namespace PaintBoy
                     case "--settings": o.SettingsPath = Next(); break;
                     case "--make-icon": o.MakeIcon = Next(); break;
                     case "--hidden": o.Hidden = true; break;
+                    case "--tutorial": o.Tutorial = true; break;
                     default: if (!a.StartsWith("-")) o.File = a; break;
                 }
             }
@@ -76,6 +78,8 @@ namespace PaintBoy
             form = new UI.MainForm(Opt);
             Mark("okno sestavené");
             Application.Run(form);
+            if (Opt.Tutorial && Opt.SettingsPath != null && Path.GetFileName(Opt.SettingsPath).StartsWith("PaintBoy-pruvodce-"))
+                try { File.Delete(Opt.SettingsPath); } catch { }      // dočasná kopie nastavení průvodce
             return Environment.ExitCode;
         }
 
@@ -83,7 +87,7 @@ namespace PaintBoy
         /// False = tento proces má skončit (už běží, nebo je volba vypnutá a v Run zbyl starý záznam).</summary>
         static bool BackgroundGate()
         {
-            if (Opt.SelfTestDir != null || Opt.ProbeFile != null) return true;
+            if (Opt.SelfTestDir != null || Opt.ProbeFile != null || Opt.Tutorial) return true;
             bool on = App.Settings.Bool("start.windows");
             if (Opt.Hidden && !on) { App.Autostart.Apply(false, Application.ExecutablePath); return false; }
             if (!on) return true;

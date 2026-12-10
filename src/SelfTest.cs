@@ -406,6 +406,7 @@ namespace PaintBoy
             Steps03();
             Steps06();
             Steps07();
+            Steps08();
             SymbolSheet();
         }
 
@@ -500,7 +501,8 @@ namespace PaintBoy
                 var r = F.RectangleToScreen(F.ClientRectangle);
                 using (var b = new Bitmap(r.Width, r.Height))
                 {
-                    using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
+                    using (var g = Graphics.FromImage(b))   // CaptureBlt: i vrstvená okna (ukazatel průvodce)
+                        g.CopyFromScreen(r.Location, Point.Empty, r.Size, Environment.OSVersion.Platform == PlatformID.Win32NT ? CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt : CopyPixelOperation.SourceCopy);
                     b.Save(Path.Combine(dir, name), ImageFormat.Png);
                 }
             }

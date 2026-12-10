@@ -210,7 +210,7 @@ namespace PaintBoy.UI
                 $"Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy (obrázek ze schránky se vloží sám) → ořez ({K("t.crop")}) → šipka ({K("t.arrow")}), bublina ({K("t.bubble")}) → Hotovo ({K("done")}): zkopíruje a uloží.",
                 $"Hotovo ({K("done")}) a Ctrl+S uloží nový obrázek do Stažené soubory\\{Output.FolderName} jako PaintBoyPic-datum.png bez dialogu; při zavření se Paint-Boy vždy zeptá.",
                 $"Výřez odkudkoli: {K("globalcapture")} z jakéhokoli okna. Se spouštěním s Windows (Zkratky → Výstup) běží Paint-Boy schovaný; zavření okna ho jen schová, úplně ho ukončí Soubor → Konec.",
-                $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}).", "",
+                $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}). Průvodce na 2 minuty: Nápověda → Průvodce ({K("tutorial")}).", "",
                 "NÁSTROJE (písmeno = klávesa)" };
             foreach (var t in f.Tools) lines.Add($"  {f.ToolKeyText(t),-8} {t.Name} – {t.Hint}");
             lines.Add(""); lines.Add("PŘÍKAZY");

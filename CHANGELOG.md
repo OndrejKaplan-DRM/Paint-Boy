@@ -1,5 +1,20 @@
 # Změny
 
+## 0.8.0 – 2026-12-10
+
+Sedmé zadání (docs/ZADANI.md): ikona s písmenem a tužkou šikmo svisle, průvodce jako ve Sluneční soustavě 200.
+
+- **Průvodce (Nápověda → Průvodce, Shift+F1), 2 minuty:** čtyři typické případy na vymyšlených obrazovkách – chyba
+  ve formuláři pro Dr. Nováka, návod pro kolegyni (kam kliknout), úprava stránky (přesunout, smazat), tabulka s chybou
+  a rodným číslem (zakrytí). Ukazatel „kliká“ na skutečná tlačítka, dole se píše popis s piktogramy nástrojů a štítky kláves,
+  běží čas a postup. Ke každému případu i co bude dál mimo editor: mail Dr. Novákovi, chat s kolegyní, požadavek pro
+  správce webu, mail ekonomce. Mezerník = pauza, → = další případ, Esc = konec. Běží v samostatném okně s dočasnou kopií
+  nastavení: tvůj obrázek, nastavení, schránka i složka výstupů zůstanou netknuté.
+- **Nová ikona:** bílá karta (snímek) s písmenem A, oranžovo-červená šipka ukazuje „A patří sem“ do čárkovaného místa
+  a tužka stojí šikmo jako při psaní.
+- **Oprava:** v nízkém okně přešel panel nástrojů na 2 sloupce, ale nerozšířil se – půlka nástrojů nebyla vidět
+  (mohlo se stát na T460 při 125 %).
+
 ## 0.7.0 – 2026-12-10
 
 Volby k 0.6: 1a (barva pro každý nástroj), 2a (Výřez a Vložit s textem), 3a (nabídka na pravé tlačítko) a nová ikona.

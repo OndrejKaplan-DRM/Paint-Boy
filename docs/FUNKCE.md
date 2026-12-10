@@ -1,10 +1,20 @@
-# Funkce Paint-Boy 0.7
+# Funkce Paint-Boy 0.8
 
 Úplný seznam kláves je v aplikaci (F1 a panel **Zkratky**, Ctrl+K) a vzniká z jediného místa (`BuildCommands`, `BuildQuickCommands`
 a třídy nástrojů). Klávesy si jde změnit; níže jsou výchozí. Tady je přehled podle práce.
 
 Od 0.4 platí „ubírat a schovávat“: na očích je jen to, co se dělá pořád (panel vlevo, lišta nahoře); všechny nástroje
 jsou dál v nabídce **Nástroje**, varianty v **galerii** vpravo a všechno má klávesu.
+
+## Průvodce (0.8)
+
+**Nápověda → Průvodce** (Shift+F1) otevře samostatné okno, ve kterém Paint-Boy sám za 2 minuty projde čtyři typické
+případy: chyba ve formuláři pro vývojáře (mail Dr. Novákovi), návod pro kolegyni (čísla kroků, zvýrazňovač, „sem kliknout“,
+chat), úprava webové stránky (rámeček, prohnutá šipka „přesunout sem“, křížek „smazat“, nabídka na pravé tlačítko,
+požadavek pro správce) a tabulka s chybou a rodným číslem (zvýrazňovač, šipka a text, černé zakrytí, mail ekonomce).
+Ukazatel kliká na skutečná tlačítka, dole se píše popis s ikonami nástrojů a štítky kláves. Mezerník = pauza,
+šipka → = další případ, Esc = konec (po konci Esc zavře okno). Průvodce nic neukládá, nesahá na schránku ani na tvoje
+nastavení (běží s dočasnou kopií).
 
 ## Rychlá cesta
 

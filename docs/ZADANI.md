@@ -189,3 +189,25 @@ Výklad: ikona vybraná z 6 náčrtů (dlaždice, tužka, tah, šipka, zvýrazň
 švih tahu = rychlost, šipka = popisky ve snímku, tmavomodrá dlaždice a dvě teplé barvy = klid a elegance; v 16 px zůstane
 oranžová šipka a žlutý roh tužky. „Do popředí“ v obrázku bez vrstev = nakreslit objekt znovu navrch.
 
+## 2026-12-10 22:36 – sedmé zadání (ikona znovu, průvodce)
+
+Doslova k ikoně: „Tušku dej šikmo svisle, jako když na něco píše - tohle vypadá jako by z tužky soptila šipka. Motivy
+i barvy jinak dobré - zkus si pohrát s uspořádáním. Něco mi tam ale chybí - zkus tam přidat písmeno A nebo jiné písmeno
+a šipkou ukázat, že to A míří jinam - nebo něco takového. aby to mělo ale smysl“
+
+Doslova k průvodci: „Hele, můžeš udělat v Nápovědě udělat "Tutorial" jako máme ve Sluneční Soustavě 200? 2 minuty -
+a titulky s ikonkami a piktogramy - co se děje, co kam přesouváš ---> Na začátku měj vygenerované 4 obrázky typické
+UseCasy ukaž změny, šipky text a co bude nad rámec editoru, to okomentuj ("tak, a tohle pošlu Dr. Novákovi do mailu -
+ať změní ve to a to ve své appce; sem kliknout; tohle smazat; tohle přesunout sem; zde opravit chybu... Uděláš to?“
+
+Další krok: (a) počká na zkoušku 0.5–0.7 v provozu.
+
+### Jak sedmé zadání čtu (výklad Kristíny pro 0.8)
+
+| Co | Výklad |
+|---|---|
+| Ikona | bílá karta = snímek, A + šipka do čárkovaného místa = „A patří sem“ (typická poznámka ve snímku), tužka šikmo jako při psaní; vybráno ze 4 uspořádání |
+| Průvodce | jako `tutorial.js` v S200: ukazatel kliká na skutečná tlačítka (bliknou), dole psaný popis s piktogramy, štítek klávesy, čas a postup; 2 min |
+| 4 případy | formulář → Dr. Novák (mail), dialog tisku → kolegyně (chat), webová stránka → správce (požadavek), tabulka → ekonomka (mail, zakrytí r. č.) |
+| Bezpečnost | samostatné okno, dočasná kopie nastavení, nic se neukládá, schránka se nemění; všechny obrazovky a jména vymyšlené (repo je veřejné) |
+

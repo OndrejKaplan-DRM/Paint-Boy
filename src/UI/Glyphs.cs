@@ -171,15 +171,15 @@ namespace PaintBoy.UI
             },
             ["duplicate"] = g => { g.R(3.5f, 3.5f, 11.5f, 11.5f, 1.5f); g.R(9, 9, 11.5f, 11.5f, 1.5f); g.L(14.75f, 12.5f, 14.75f, 17); g.L(12.5f, 14.75f, 17, 14.75f); },
             ["outdir"] = g => { g.Pl(3.5f, 18.5f, 3.5f, 5.5f, 9, 5.5f, 11.2f, 8.2f, 20.5f, 8.2f, 20.5f, 18.5f, 3.5f, 18.5f); g.L(12, 10.5f, 12, 16.5f); g.Pl(9.4f, 14, 12, 16.6f, 14.6f, 14); },
+            ["play"] = g => { g.C(12, 12, 8.5f); g.Fp(g.ink, 10, 8, 16.6f, 12, 10, 16); },
             ["front"] = g => { g.R(3.5f, 3.5f, 11, 11, 1.5f); g.Fr(g.ink, 9.2f, 9.2f, 11.6f, 11.6f); },
             ["cancel"] = g => { g.L(6.5f, 6.5f, 17.5f, 17.5f); g.L(17.5f, 6.5f, 6.5f, 17.5f); },
             ["app"] = g => AppIcon(g.g, g.s),
         };
 
-        // ---- ikona aplikace (Ondřej 2026-12-10: „hezčí… malování, kreslení, praktičnost, rychlost a elegance“):
-        // tmavomodrá dlaždice, tužka z rohu a za ní rychlý oranžovo-červený tah, který končí šipkou. Návrh vybraný z 6 variant.
-        static readonly PointF[] Swoosh = { new PointF(7.2f, 14.6f), new PointF(9.4f, 9.0f), new PointF(15.6f, 4.0f), new PointF(19.9f, 12.2f) };
-
+        // ---- ikona aplikace (Ondřej 2026-12-10: „hezčí… malování, kreslení, praktičnost, rychlost a elegance“; pak „tužku šikmo
+        // svisle, jako když píše; přidej písmeno a šipkou ukaž, že míří jinam“): tmavomodrá dlaždice, na ní bílá karta (snímek)
+        // s písmenem A, oranžovo-červená šipka ukazuje „A patří sem“ do čárkovaného místa a tužka ho právě dokresluje.
         static PointF Bez(PointF[] p, float t)
         {
             float u = 1 - t;
@@ -190,61 +190,88 @@ namespace PaintBoy.UI
         static void AppIcon(Graphics g, float s)
         {
             PointF P(float x, float y) => new PointF(x * s, y * s);
-            var tileRect = new RectangleF(0.5f * s, 0.5f * s, 23 * s, 23 * s);
-            using (var tile = RoundF(tileRect, 5.5f * s))
+            using (var tile = RoundF(new RectangleF(0.5f * s, 0.5f * s, 23 * s, 23 * s), 5.5f * s))
             {
                 using (var b = new LinearGradientBrush(new PointF(0, -1), new PointF(0, 24 * s + 1), Color.FromArgb(51, 78, 134), Color.FromArgb(19, 28, 51)))
                     g.FillPath(b, tile);
                 using (var b = new LinearGradientBrush(new PointF(0, -1), new PointF(0, 24 * s + 1), Color.White, Color.White))
-                {   // lesk nahoře: průhlednost jen v horní polovině (GDI+ přechod mimo rozsah opakuje, proto celý rozsah a barvy po bodech)
+                {   // lesk nahoře: GDI+ přechod mimo rozsah opakuje, proto celý rozsah a barvy po bodech
                     b.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(41, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), Color.FromArgb(0, 255, 255, 255) }, Positions = new[] { 0f, 0.5f, 1f } };
                     g.FillPath(b, tile);
                 }
-                // tah se šipkou: tenký u hrotu tužky, k hlavě silnější
-                const int N = 160;
-                var pts = new PointF[N + 1]; var cum = new float[N + 1];
-                for (int i = 0; i <= N; i++) { pts[i] = Bez(Swoosh, i / (float)N); if (i > 0) cum[i] = cum[i - 1] + Dist(pts[i], pts[i - 1]); }
-                float L = cum[N], hl = 5.7f, hw = 3.9f, w0 = 1.1f, w1 = 3.2f, send = L - hl * 0.55f;
-                PointF At(float d) { int i = 1; while (i < N && cum[i] < d) i++; float f = (d - cum[i - 1]) / Math.Max(1e-5f, cum[i] - cum[i - 1]); return new PointF(pts[i - 1].X + (pts[i].X - pts[i - 1].X) * f, pts[i - 1].Y + (pts[i].Y - pts[i - 1].Y) * f); }
-                const int M = 60;
-                var left = new PointF[M + 1]; var right = new PointF[M + 1];
-                for (int i = 0; i <= M; i++)
+                // karta = snímek obrazovky, se stínem
+                var card = new RectangleF(2.9f * s, 3.3f * s, 16.0f * s, 17.2f * s);
+                using (var sh = RoundF(new RectangleF(card.X + 0.25f * s, card.Y + 0.45f * s, card.Width, card.Height), 2 * s))
+                using (var b = new SolidBrush(Color.FromArgb(71, 0, 0, 0))) g.FillPath(b, sh);
+                using (var cp = RoundF(card, 2 * s))
+                using (var b = new LinearGradientBrush(new PointF(0, card.Y - 1), new PointF(0, card.Bottom + 1), Color.White, Color.FromArgb(232, 238, 246)))
+                    g.FillPath(b, cp);
+                // písmeno A
+                using (var path = new GraphicsPath())
                 {
-                    var p = At(send * i / M); var q = At(send * Math.Min(M, i + 1) / M); var o = At(send * Math.Max(0, i - 1) / M);
-                    float dx = q.X - o.X, dy = q.Y - o.Y, l = (float)Math.Sqrt(dx * dx + dy * dy); if (l < 1e-5f) l = 1;
-                    float nx = -dy / l, ny = dx / l, half = (w0 + (w1 - w0) * (float)Math.Pow(i / (float)M, 0.7)) / 2;
-                    left[i] = P(p.X + nx * half, p.Y + ny * half); right[i] = P(p.X - nx * half, p.Y - ny * half);
+                    var fam = Model.Fonts.Family("Segoe UI");
+                    path.AddString("A", fam, (int)Model.Fonts.Style(fam, true, false), 100, PointF.Empty, StringFormat.GenericTypographic);
+                    var bb = path.GetBounds();
+                    float k = 6.8f * s / bb.Height;
+                    using (var m = new Matrix())
+                    {
+                        m.Translate(4.9f * s, 5.6f * s); m.Scale(k, k); m.Translate(-bb.X, -bb.Y);
+                        path.Transform(m);
+                    }
+                    using (var b = new SolidBrush(Color.FromArgb(30, 42, 68))) g.FillPath(b, path);
                 }
-                var tip = pts[N]; var bas = At(L - hl);
-                float ux = tip.X - bas.X, uy = tip.Y - bas.Y, ul = (float)Math.Sqrt(ux * ux + uy * uy); ux /= ul; uy /= ul;
-                float hx = -uy, hy = ux;
-                var poly = new List<PointF>(left); for (int i = M; i >= 0; i--) poly.Add(right[i]);
-                using (var b = new LinearGradientBrush(P(Swoosh[0].X - 0.5f, Swoosh[0].Y + 0.5f), P(Swoosh[3].X + 0.5f, Swoosh[3].Y - 0.5f), Color.FromArgb(255, 138, 61), Color.FromArgb(227, 36, 27)))
-                {   // tělo, hlava a kulatý začátek zvlášť: sjednocená cesta by v místě překryvu nechala díru
-                    g.FillPolygon(b, poly.ToArray());
-                    g.FillPolygon(b, new[] { P(tip.X, tip.Y), P(bas.X + hx * hw, bas.Y + hy * hw), P(bas.X + ux * hl * 0.18f, bas.Y + uy * hl * 0.18f), P(bas.X - hx * hw, bas.Y - hy * hw) });
-                    g.FillEllipse(b, (Swoosh[0].X - w0 / 2) * s, (Swoosh[0].Y - w0 / 2) * s, w0 * s, w0 * s);
-                }
-                // tužka z levého dolního rohu, hrot na začátku tahu (oříznutá dlaždicí)
-                var st = g.Save();
-                g.SetClip(tile);
-                float ang = (float)(Math.Atan2(Swoosh[0].Y - Swoosh[1].Y, Swoosh[0].X - Swoosh[1].X) * 180 / Math.PI);
-                g.TranslateTransform(Swoosh[0].X * s, Swoosh[0].Y * s);
-                g.RotateTransform(ang);
-                float w = 3.6f, cone = w * 1.45f, len = 16;
-                void Poly(Color c, params float[] xy) { var a = new PointF[xy.Length / 2]; for (int i = 0; i < a.Length; i++) a[i] = P(xy[2 * i], xy[2 * i + 1]); using (var b = new SolidBrush(c)) g.FillPolygon(b, a); }
-                void Rect(Color c, float x, float y, float rw, float rh) { using (var b = new SolidBrush(c)) g.FillRectangle(b, x * s, y * s, rw * s, rh * s); }
-                if (s * 24 < 24) Rect(Color.FromArgb(255, 201, 40), cone - 0.05f, -w / 2, len, w);
-                else
+                // čárkované místo, kam A patří
+                using (var r = RoundF(new RectangleF(10.6f * s, 13.0f * s, 6.6f * s, 5.2f * s), 1.2f * s))
+                using (var pen = new Pen(Color.FromArgb(227, 36, 27), Math.Max(1f, 0.85f * s)) { DashPattern = new[] { 1.55f, 1.25f } })
+                    g.DrawPath(pen, r);
+                Swoosh(g, s, new[] { new PointF(10.6f, 7.2f), new PointF(15.6f, 5.6f), new PointF(17.8f, 9.0f), new PointF(14.6f, 12.3f) }, 0.9f, 2.5f, 4.1f, 2.8f);
+                // tužka šikmo, skoro svisle, hrot u rohu čárkovaného místa (od 20 px)
+                if (s * 24 >= 20)
                 {
+                    var st = g.Save();
+                    g.SetClip(tile);
+                    g.TranslateTransform(17.9f * s, 18.0f * s);
+                    g.RotateTransform(-70);
+                    float w = 3.3f, cone = w * 1.45f, len = 16;
+                    void Poly(Color c, params float[] xy) { var a = new PointF[xy.Length / 2]; for (int i = 0; i < a.Length; i++) a[i] = P(xy[2 * i], xy[2 * i + 1]); using (var b = new SolidBrush(c)) g.FillPolygon(b, a); }
+                    void Rect(Color c, float x, float y, float rw, float rh) { using (var b = new SolidBrush(c)) g.FillRectangle(b, x * s, y * s, rw * s, rh * s); }
                     Rect(Color.FromArgb(255, 224, 102), cone - 0.05f, -w / 2, len, w / 3 + 0.05f);
                     Rect(Color.FromArgb(255, 201, 40), cone - 0.05f, -w / 6, len, w / 3 + 0.05f);
                     Rect(Color.FromArgb(240, 165, 0), cone - 0.05f, w / 6, len, w / 3);
+                    Poly(Color.FromArgb(245, 211, 166), 0, 0, cone, -w / 2, cone, w / 2);
+                    Poly(Color.FromArgb(226, 181, 126), 0, 0, cone, w / 2, cone, w / 6);
+                    Poly(Color.FromArgb(31, 41, 55), -0.15f, 0, cone * 0.36f, -w * 0.18f, cone * 0.36f, w * 0.18f);
+                    g.Restore(st);
                 }
-                Poly(Color.FromArgb(245, 211, 166), 0, 0, cone, -w / 2, cone, w / 2);
-                Poly(Color.FromArgb(226, 181, 126), 0, 0, cone, w / 2, cone, w / 6);
-                Poly(Color.FromArgb(31, 41, 55), -0.15f, 0, cone * 0.36f, -w * 0.18f, cone * 0.36f, w * 0.18f);
-                g.Restore(st);
+            }
+        }
+
+        /// <summary>Tah se šipkou po Bézierově křivce: tenký začátek, silnější ke hlavě, přechod oranžová → červená.</summary>
+        static void Swoosh(Graphics g, float s, PointF[] bz, float w0, float w1, float hl, float hw)
+        {
+            PointF P(float x, float y) => new PointF(x * s, y * s);
+            const int N = 160, M = 60;
+            var pts = new PointF[N + 1]; var cum = new float[N + 1];
+            for (int i = 0; i <= N; i++) { pts[i] = Bez(bz, i / (float)N); if (i > 0) cum[i] = cum[i - 1] + Dist(pts[i], pts[i - 1]); }
+            float L = cum[N], send = L - hl * 0.45f;
+            PointF At(float d) { int i = 1; while (i < N && cum[i] < d) i++; float f = (d - cum[i - 1]) / Math.Max(1e-5f, cum[i] - cum[i - 1]); return new PointF(pts[i - 1].X + (pts[i].X - pts[i - 1].X) * f, pts[i - 1].Y + (pts[i].Y - pts[i - 1].Y) * f); }
+            var poly = new List<PointF>(); var right = new List<PointF>();
+            for (int i = 0; i <= M; i++)
+            {
+                var p = At(send * i / M); var q = At(send * Math.Min(M, i + 1) / M); var o = At(send * Math.Max(0, i - 1) / M);
+                float dx = q.X - o.X, dy = q.Y - o.Y, l = (float)Math.Sqrt(dx * dx + dy * dy); if (l < 1e-5f) l = 1;
+                float nx = -dy / l, ny = dx / l, half = (w0 + (w1 - w0) * (float)Math.Pow(i / (float)M, 0.7)) / 2;
+                poly.Add(P(p.X + nx * half, p.Y + ny * half)); right.Add(P(p.X - nx * half, p.Y - ny * half));
+            }
+            right.Reverse(); poly.AddRange(right);
+            var tip = pts[N]; var bas = At(L - hl);
+            float ux = tip.X - bas.X, uy = tip.Y - bas.Y, ul = (float)Math.Sqrt(ux * ux + uy * uy); ux /= ul; uy /= ul;
+            float hx = -uy, hy = ux;
+            using (var b = new LinearGradientBrush(P(bz[0].X - 0.5f, bz[0].Y - 0.5f), P(bz[3].X + 0.5f, bz[3].Y + 0.5f), Color.FromArgb(255, 138, 61), Color.FromArgb(227, 36, 27)))
+            {   // tělo, hlava a kulatý začátek zvlášť: sjednocená cesta by v místě překryvu nechala díru
+                g.FillPolygon(b, poly.ToArray());
+                g.FillPolygon(b, new[] { P(tip.X, tip.Y), P(bas.X + hx * hw, bas.Y + hy * hw), P(bas.X + ux * hl * 0.18f, bas.Y + uy * hl * 0.18f), P(bas.X - hx * hw, bas.Y - hy * hw) });
+                g.FillEllipse(b, (bz[0].X - w0 / 2) * s, (bz[0].Y - w0 / 2) * s, w0 * s, w0 * s);
             }
         }
 

@@ -323,6 +323,7 @@ namespace PaintBoy.UI
         // ---- klávesy ----
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if ((keyData & Keys.Modifiers) == 0 && TutorialKey(keyData)) return true;   // průvodce: mezerník, →, Esc
             var focused = Control.FromHandle(msg.HWnd);
             bool typing = focused is TextBoxBase || focused is ComboBox || focused is UpDownBase || (focused?.Parent is UpDownBase);
             Keys key = keyData & Keys.KeyCode, mods = keyData & Keys.Modifiers;
@@ -423,6 +424,7 @@ namespace PaintBoy.UI
                 };
                 Application.Idle += once;
             }
+            if (opt.Tutorial) { StartTutorialWindow(); return; }
             if (opt.SelfTestDir != null) BeginInvoke(new Action(() => SelfTest.Run(this, opt.SelfTestDir)));
             if (opt.ProbeFile == null && opt.SelfTestDir == null) BeginInvoke(new Action(OfferRecovery));
             BeginInvoke(new Action(() => StartPaste()));
@@ -444,8 +446,8 @@ namespace PaintBoy.UI
                 return;
             }
             if (!SkipSavePrompt && opt.ProbeFile == null && opt.SelfTestDir == null && !AskSave()) { e.Cancel = true; return; }
-            if (Visible) RememberWindow();
-            if (opt.SelfTestDir == null && opt.ProbeFile == null) Settings.Save();
+            if (Visible && !opt.Tutorial) RememberWindow();
+            if (opt.SelfTestDir == null && opt.ProbeFile == null && !opt.Tutorial) Settings.Save();
             autosaveTimer?.Stop();
             UnregisterHotkeys();
             Resident.Release();

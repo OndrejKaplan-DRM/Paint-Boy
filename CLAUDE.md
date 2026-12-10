@@ -22,6 +22,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Panel vlevo × nabídka Nástroje | `MainForm.BuildTools`: `toolGroups` = všechny nástroje (nabídka), `panelGroups` = jen každodenní (panel, 1 sloupec; nahoře `EverydayTools`) |
 | Údaje o obrázku dole, běh na pozadí, úklid | `UI/ImageInfo.cs` + `MainForm.Info.cs`; `MainForm.Resident.cs` + `App/Background.cs` (Run, mutex); `App/Tidy.cs` (Koš) |
 | Barva pro každý nástroj, nabídka na pravé tlačítko, ikona aplikace | `MainForm.Colors.cs` (`tool.colors`), `MainForm.ObjectMenu.cs` (`ObjectActions`), `Glyphs.AppIcon` → `--make-icon src/PaintBoy.ico` |
+| Průvodce (Nápověda, Shift+F1) | `UI/Tutorial.cs` (scénář), `UI/TutorialScenes.cs` (vymyšlené obrazovky a mail/chat/požadavek), `UI/TutorialView.cs` (pruh s popisem, ukazatel), `MainForm.Tutorial.cs` (okno `--tutorial`); zkouška `SelfTest08.cs` |
 | Nastavení a jeho meze | `src/App/Settings.cs` → `Schema` (jediné místo) |
 | Pixely, historie, soubory (bez okna) | `src/Core/` (`Raster`, `History` + `Doc`, `ImageIO`, `Quantize`) |
 | Objekty (šipka, tvary, text, bublina…) | `src/Model/` |

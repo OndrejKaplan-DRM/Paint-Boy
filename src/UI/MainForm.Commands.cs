@@ -81,6 +81,7 @@ namespace PaintBoy.UI
             Add("Zobrazení", "gallery", "Galerie tvarů a značek", "shape", Keys.F9, () => ToggleSide(false), check: () => SideShown(false));
 
             Add("Nápověda", "keys", "Klávesové zkratky a nápověda", "help", Keys.F1, () => Dialogs.Help(this));
+            Add("Nápověda", "tutorial", "Průvodce (2 min)", "play", Keys.Shift | Keys.F1, TutorialCmd);
             Add("Nápověda", "about", "O aplikaci", null, Keys.None, () => Dialogs.About(this));
             BuildQuickCommands();
             KeyMap.Load(cmds, Settings.Str("keys.map"));
@@ -155,7 +156,7 @@ namespace PaintBoy.UI
             Top("&Barvy", "swap", "more", "custom", "-", "palreset");
             Top("&Zobrazení", "zoomin", "zoomout", "fit", "actual", "-", "history", "gallery");
             menu.Items.Add(ShortcutsTab());
-            Top("&Nápověda", "keys", "shortcuts", "outdir", "-", "about");
+            Top("&Nápověda", "tutorial", "keys", "shortcuts", "outdir", "-", "about");
         }
 
         void FillRecent()
