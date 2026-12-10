@@ -1,4 +1,4 @@
-# Funkce Paint-Boy 0.5
+# Funkce Paint-Boy 0.6
 
 Úplný seznam kláves je v aplikaci (F1 a panel **Zkratky**, Ctrl+K) a vzniká z jediného místa (`BuildCommands`, `BuildQuickCommands`
 a třídy nástrojů). Klávesy si jde změnit; níže jsou výchozí. Tady je přehled podle práce.
@@ -14,7 +14,8 @@ Snímek obrazovky → šipka a text → do mailu nebo Teams během pár vteřin:
    a otevře ji v Paint-Boyi. Jinak Win+Shift+S (výstřižek Windows) a spustit Paint-Boy: obrázek ze schránky se **vloží sám**
    (ne ten, který Paint-Boy sám naposledy zkopíroval). V běžícím Paint-Boyi Ctrl+V.
 2. **Ořez** `C`: táhni oblast, ořízne se hned po puštění myši a vrátí se předchozí nástroj (Ctrl+Z vrátí ořez).
-3. Vlevo **Šipka** (A), **Obdélník** (R), **Bublina** (B), **Text** (T); barva 1 třeba Alt+1 (červená). **Popisek**
+3. Vlevo nahoře **Šipka** (A; prostřední táhlo ji prohne), **Číslo v kruhu**, **Zvýrazňovač**, **Obdélník** (R), **Text** (T);
+   barva 1 je výchozí červená (jinak Alt+1). **Popisek**
    (Shift+B, galerie Bubliny) = rámeček kolem místa a vedle bublina s textem, jejíž ocas míří k rámečku.
 4. **Hotovo** (Ctrl+Enter, tlačítko na liště): položí rozdělaný objekt (i text), zkopíruje celý obrázek do schránky a nový
    obrázek uloží; vpravo dole se na 2 s ukáže „✓ Zkopírováno a uloženo“. Pak Ctrl+V v Outlooku nebo Teams.
@@ -26,8 +27,13 @@ Nový obrázek (ze schránky, výřez obrazovky, nový prázdný) ukládá Paint
 při prvním uložení. Stažené soubory hledá podle Windows, takže funguje i přesunutá složka.
 
 - **Hotovo** a **Ctrl+S** uloží nový obrázek hned, bez dialogu (pak už vždy do stejného souboru). **Uložit jako** začíná
-  ve složce výstupů. Po uložení se vpravo dole na plátně krátce ukáže „✓ Uloženo“ a stavový řádek ukáže ✓ a jméno
-  souboru (klik na něj otevře složku).
+  ve složce výstupů. Po uložení se vpravo dole na plátně krátce ukáže „✓ Uloženo“, stavový řádek „✓ Uloženo“ (do další
+  změny) a dole u palety jméno, velikost souboru a složka (klik otevře složku).
+- **Úklid (0.6):** jednou denně jdou obrázky nad 256 nejnovějších nebo starší než 256 dní do Koše; jen soubory podle šablony
+  jména, nikdy otevřený obrázek ani cizí soubory. Meze `out.keep.count` a `out.keep.days` v `PaintBoy.ini`, vypnout
+  v Zkratky → Výstup.
+- **Spouštění s Windows (0.6, volba):** Paint-Boy běží schovaný bez okna a bez ikony u hodin, Ctrl+PrtSc jde hned po zapnutí
+  počítače. Zavření okna ho jen schová (po otázce na uložení), úplně ho ukončí Soubor → Konec; další spuštění ukáže okno.
 - Nic se neukládá samo v pozadí (od 0.4). **Při zavření, novém obrázku nebo otevření jiného se Paint-Boy vždy zeptá**,
   jestli uložit změny; Ano u nového obrázku uloží do složky výstupů bez dialogu.
 - **Otevřený soubor se sám nikdy nepřepíše** (ani Hotovo); ten uloží jen Ctrl+S nebo Ano při otázce.
@@ -60,12 +66,13 @@ a hned se ukážou v nabídkách, bublinách lišty i v nápovědě F1.
 
 Nahoře nabídky (Soubor, Úpravy, Obrázek, Nástroje, Barvy, Zobrazení, **Zkratky**, Nápověda), lišta příkazů (nový, otevřít,
 uložit, přetáhnout, výřez obrazovky, vložit, kopírovat, zpět, znovu, **Hotovo**, zoom, historie) a lišta voleb zvoleného nástroje.
-Vlevo nástroje v **jednom sloupci** (v nízkém okně ve dvou): Výběr, Ořez · Tužka, Zvýrazňovač, Guma, Výplň, Kapátko ·
-Text, Nadpis, Bublina, Číslo · Šipka, Čára · Obdélník, Elipsa · Značka, Zakrytí. Ostatní nástroje (laso, pero, fixa,
+Vlevo nástroje v **jednom sloupci** (v nízkém okně ve dvou): Výběr, Ořez · **Šipka, Číslo, Zvýrazňovač, Obdélník, Text**
+(nejpoužívanější, 0.6) · Tužka, Guma, Výplň, Kapátko · Nadpis, Bublina, Čára, Elipsa · Značka, Zakrytí. Ostatní nástroje (laso, pero, fixa,
 zahnuté a zvlněné čáry, mnohoúhelník, tvary, popisek, zvýraznění oblasti, jednotlivé značky) jsou v nabídce Nástroje,
 v galerii a na klávesách. Vpravo **galerie tvarů a značek** (F9) a pod ní **historie kroků** (F8). Dole paleta
-(barva 1 a 2, **32 barev ve 2 řadách**, 256 barev, vlastní barva) a stavový řádek (nápověda nástroje, poloha kurzoru,
-výběr, rozměr, zoom).
+(barva 1 a 2, **32 barev ve 2 řadách**, 256 barev, vlastní barva) a vedle ní **údaje o obrázku** (0.6): rozměr v px, DPI,
+velikost při tisku, počet barev, jméno, velikost souboru a složka; klik na první řádek otevře Vlastnosti, na druhý složku.
+Stavový řádek: nápověda nástroje, ✓ Uloženo, poloha kurzoru, výběr, zoom.
 
 ## Nástroje (klávesa)
 
@@ -116,7 +123,9 @@ tvar vlny, počet cípů); když je nástroj už zvolený, změní i právě kre
 
 ## Čáry s tvarem
 
-Šipka a čára mají tvar **rovná, oblouk, esíčko, volná křivka, vlnovka, klikatice, smyčky**. U oblouku a esíčka prohne
+**Rovná šipka i čára mají uprostřed táhlo (0.6):** tažením se prohne do oblouku, vrácením na přímku je zase rovná
+(táhlo se ukáže u čar delších než 30 px). Další tvary jsou v galerii a nabídce:
+šipka a čára mají tvar **rovná, oblouk, esíčko, volná křivka, vlnovka, klikatice, smyčky**. U oblouku a esíčka prohne
 čáru prostřední táhlo (v liště „Prohnutí“ v % délky, záporné na druhou stranu); volná křivka má dvě řídicí táhla.
 U vln mění táhlo nad vlnou výšku, délku vlny nastavíš v liště. Šířka, barva, čárkování a hlavy platí jako u rovné čáry.
 Naposledy tažené prohnutí, výška vln a tvar volné křivky se pamatují pro další čáru.

@@ -440,6 +440,32 @@ namespace PaintBoy.Core
             return dst;
         }
 
+        /// <summary>Počet různých barev (RGB; průhlednost se nepočítá zvlášť) a zda je někde průhledný pixel.
+        /// Bitová mapa 2^24 bitů (2 MB), obraz se nekopíruje, takže zvládne i velké snímky.</summary>
+        public static int CountColors(Bitmap b, out bool alpha)
+        {
+            alpha = false;
+            if (b.Width == 0 || b.Height == 0) return 0;
+            var seen = new ulong[1 << 18]; int n = 0;
+            var d = Lock(b, ImageLockMode.ReadOnly);
+            try
+            {
+                for (int y = 0; y < b.Height; y++)
+                {
+                    uint* p = (uint*)At(d, 0, y);
+                    for (int x = 0; x < b.Width; x++)
+                    {
+                        uint c = p[x];
+                        if (c < 0xFF000000u) alpha = true;
+                        uint k = c & 0xFFFFFFu; ulong bit = 1UL << (int)(k & 63);
+                        if ((seen[k >> 6] & bit) == 0) { seen[k >> 6] |= bit; n++; }
+                    }
+                }
+            }
+            finally { b.UnlockBits(d); }
+            return n;
+        }
+
         public static bool IsOpaque(Bitmap b)
         {
             var a = Read(b, Bounds(b), out _);

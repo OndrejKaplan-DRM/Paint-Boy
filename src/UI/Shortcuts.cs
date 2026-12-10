@@ -161,13 +161,18 @@ namespace PaintBoy.UI
             C("start.paste", "Při spuštění rovnou vložit obrázek ze schránky");
             C("crop.instant", "Ořez hned po puštění myši (Ctrl+Z vrátí)");
             C("done.minimize", "Hotovo po zkopírování schová okno na lištu");
-            y += Ui.S(8);
+            y += Ui.S(6);
+            L("Na pozadí", true);
+            string gk = F.Commands["globalcapture"].KeyText.Length > 0 ? F.Commands["globalcapture"].KeyText : "výřez odkudkoli";
+            C("start.windows", "Spouštět s Windows schovaně – " + gk + " půjde hned po zapnutí počítače").CheckedChanged += (s, e) => F.ApplyAutostart();
+            C("out.tidy", $"Úklid složky výstupů: obrázky nad {Settings.Int("out.keep.count")} souborů nebo starší než {Settings.Int("out.keep.days")} dní do Koše");
+            y += Ui.S(6);
             var tip = L("");
             tip.Size = new Size(w, Ui.S(80));
-            tip.Text = "Hotovo (" + F.Commands["done"].KeyText + ") položí rozdělaný objekt, zkopíruje celý obrázek do schránky a nový obrázek uloží do složky výstupů. " +
-                       "Otevřený soubor se sám nikdy nepřepisuje – ten uloží Ctrl+S. Při zavření nebo novém obrázku se Paint-Boy vždy zeptá.\n" +
-                       "Výřez obrazovky odkudkoli: " + (F.Commands["globalcapture"].KeyText.Length > 0 ? F.Commands["globalcapture"].KeyText : "(bez klávesy)") +
-                       " – funguje i z jiného okna, když Paint-Boy běží (třeba schovaný na liště); klávesu změníš v záložce Klávesové zkratky.";
+            tip.Text = "Hotovo (" + F.Commands["done"].KeyText + ") zkopíruje celý obrázek a nový obrázek uloží do složky výstupů; otevřený soubor uloží jen Ctrl+S. " +
+                       "Při zavření se Paint-Boy vždy zeptá na uložení.\n" +
+                       "Výřez odkudkoli (" + gk + ") jde z jakéhokoli okna, když Paint-Boy běží. Se spouštěním s Windows ho zavření okna jen schová; " +
+                       "úplně ho ukončí Soubor → Konec. Úklid bere jen obrázky pojmenované podle šablony a dává je do Koše.";
             return p;
         }
 

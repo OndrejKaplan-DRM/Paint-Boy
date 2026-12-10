@@ -7,7 +7,7 @@ Jedno exe (~0,4 MB) pro .NET Framework 4.8, který je součástí Windows 10 a 1
 
 **Stáhnout:** [Releases → průběžné sestavení](https://github.com/OndrejKaplan-DRM/Paint-Boy/releases/tag/prubezne) → `PaintBoy-win.zip` → rozbalit kamkoli → `PaintBoy.exe`
 
-**Nejrychlejší cesta:** Win+Shift+S → `PaintBoy.exe` (obrázek ze schránky se vloží sám) → `C` ořez → šipka, rámeček,
+**Nejrychlejší cesta:** Ctrl+PrtSc (když Paint-Boy běží), nebo Win+Shift+S → `PaintBoy.exe` (obrázek ze schránky se vloží sám) → `C` ořez → šipka (prostřední táhlo ji prohne), rámeček,
 bublina nebo text → **Hotovo** (Ctrl+Enter): zkopíruje do schránky a uloží do `Stažené soubory\PaintBoyOut\PaintBoyPic-datum.png`
 → Ctrl+V v mailu nebo Teams. Klávesy: `A` šipka, `B` bublina, `Shift+B` popisek, `R` rámeček, `N` číslo, `V` ✓, `X` ✗.
 Všechny klávesy a jejich přemapování: záložka **Zkratky** nahoře (Ctrl+K), nápověda F1.

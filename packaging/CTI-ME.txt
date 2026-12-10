@@ -7,10 +7,13 @@ Nastavení se ukládá do PaintBoy.ini v této složce (když do ní jde zapisov
 Nejrychlejší cesta se snímkem obrazovky:
   Win+Shift+S (výstřižek Windows) → PaintBoy.exe (obrázek ze schránky se vloží sám) → ořez (C) → šipka (A), rámeček (R),
   bublina (B), text (T) → Hotovo (Ctrl+Enter): zkopíruje obrázek do schránky a uloží ho → Ctrl+V v Outlooku nebo Teams.
-  Nebo přímo v Paint-Boy: Ctrl+Shift+A = výřez obrazovky. Hotový obrázek jde i přetáhnout tlačítkem na liště do Outlooku či Teams.
+  Když Paint-Boy běží: Ctrl+PrtSc z jakéhokoli okna = výřez obrazovky rovnou do Paint-Boye.
+  Šipku prohneš prostředním táhlem. Hotový obrázek jde i přetáhnout tlačítkem na liště do Outlooku či Teams.
 
 Hotovo a Ctrl+S ukládají nové obrázky do Stažené soubory\PaintBoyOut jako PaintBoyPic-datum-čas.png (bez dialogu).
 Otevřený soubor se sám nikdy nepřepíše. Klávesy si změníš v záložce Zkratky nahoře (Ctrl+K).
+Zkratky → Výstup: spouštění s Windows schovaně (Ctrl+PrtSc hned po zapnutí; úplně ukončí Soubor → Konec)
+a úklid PaintBoyOut (obrázky nad 256 nebo starší než 256 dní do Koše).
 
 Další tvary, prohnuté a zvlněné šipky, nadpisy a značky jsou v galerii vpravo (F9).
 Neuložená práce se průběžně zálohuje do složky „obnova“ vedle nastavení; po pádu ji Paint-Boy při dalším spuštění nabídne.

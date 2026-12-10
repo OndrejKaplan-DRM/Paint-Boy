@@ -155,3 +155,24 @@ Z hlasovky (výtah, pořadí jako v nahrávce; citace zkrácené):
 | Popisek | klik vedle vytvořil další a další popisek | klik vedle text jen položí |
 | Panely vpravo | po vypnutí galerie a historie „zmizely a už se neobjevily“ | chyba – oprava |
 | Zkratky | „dobrý“, Výchozí vše „dobře“ | beze změny |
+
+## 2026-12-10 20:03 – páté zadání (po 0.5.0, se snímkem okna)
+
+Doslova: „Kristíno, docela dobré - teď by to chtělo otestovat na provozu. Za mě teď docela dobré - je postrádám zaoblenou
+šipku, jakou jsi měla někde dřív. Speciálně šipky budou často používané - chtělo by to , aby byly na ráně a umožnily rovné,
+i zakřivené tvary. Co se nejvíce bude používat? Výřez, vložení, šipka, číslo v kruhu, zvýrazňovač, červený rámeček, červený
+text.... Takové věci by měly být na ráně... Napadá tě ještě něco? Zase nechci jít proti konvencím... Vezmi tohle v úvahu.
+Pak prosím přesuň info o obrázku dolu, jak ukazuje šipka. Teď je tam instrukce o používání barev, ale tohle asi každý zná,
+dej tam místo toho rozlišení orázku, pixely, DPI., barvy, jmeno, cestu k uložení...“
+
+Rychlé volby: 1a (spouštění s Windows jako volba, výchozí vypnutá); 2a (počká na zkoušku 0.5 na T460) + 2b „256 dní,
+nebo 256 souborů“; 2c ne („každý si udělá Ctrl A/V Ctrl C“); 3 (červený text s obrysem barvou 2?) „nevím“.
+
+### Jak páté zadání čtu (výklad Kristíny pro 0.6)
+
+| Co | Výklad |
+|---|---|
+| Zaoblená šipka | byla to „Prohnutá šipka“ (v 0.4 z panelu pryč). Konvence Excalidraw/Snagit: jedna šipka, prostřední táhlo ji prohne |
+| Na ráně | nahoru v panelu šipka, číslo, zvýrazňovač, obdélník, text (Oblíbené jako ve Snagitu); červená je výchozí barva 1, nic nového na lištu |
+| Info dole | místo nápovědy k barvám dva řádky: px, DPI, cm, počet barev / jméno, velikost, složka (jako stavový řádek IrfanView) |
+| Úklid | do Koše, co je nad 256 nejnovějších nebo starší než 256 dní; jen soubory podle šablony jména |

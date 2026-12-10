@@ -20,6 +20,8 @@ namespace PaintBoy.Model
 
         public static readonly string[] Forms = { "Rovná", "Oblouk", "Esíčko", "Vlnovka", "Klikatice", "Smyčky", "Volná křivka" };
         public bool Curved => Form == 1 || Form == 2 || Form == 6;
+        public const float StraightBendMin = 30;   // rovná čára dostane prostřední táhlo až od této délky (px), ať se nepere s konci
+        public const float StraightSnap = 0.02f;   // prohnutí pod 2 % délky = rovná
         public bool Wavy => Form >= 3 && Form <= 5;
 
         public override string Kind => Arrow ? (Form == 0 ? "Šipka" : Curved ? "Prohnutá šipka" : "Zvlněná šipka")
@@ -268,7 +270,7 @@ namespace PaintBoy.Model
         {
             var hs = new List<Handle> { new Handle(0, A, Cursors.Cross), new Handle(1, B, Cursors.Cross) };
             if (Form == 6 && Dist(A, B) > 8) { hs.Add(new Handle(4, Ctrl(K1), Cursors.Hand)); hs.Add(new Handle(5, Ctrl(K2), Cursors.Hand)); }
-            else if (Form != 0 && Dist(A, B) > 8) hs.Add(new Handle(2, BendPoint(), Cursors.Hand));
+            else if (Form != 0 && Dist(A, B) > 8 || Form == 0 && Dist(A, B) > StraightBendMin) hs.Add(new Handle(2, BendPoint(), Cursors.Hand));
             if (Wavy && Dist(A, B) > 8) hs.Add(new Handle(3, WavePoint(out _, out _), Cursors.SizeNS));
             return hs;
         }
@@ -279,11 +281,13 @@ namespace PaintBoy.Model
             else if (id == 1) B = Snap(A, p, mods);
             else if (id == 2)
             {
+                if (Form == 0) Form = 1;    // rovná čára se prostředním táhlem ohne do oblouku (jako v Excalidraw a Snagitu)
                 float len = Math.Max(1, Dist(A, B)); var u = U; var n = N;
                 float along = Form == 2 ? 0.2113f : 0.5f;
                 var basePt = new PointF(A.X + u.X * along * len, A.Y + u.Y * along * len);
                 Bend = Math.Max(-1.5f, Math.Min(1.5f, ((p.X - basePt.X) * n.X + (p.Y - basePt.Y) * n.Y) / len));
                 if ((mods & Keys.Shift) != 0) Bend = (float)Math.Round(Bend * 20) / 20;
+                if (Form == 1 && Math.Abs(Bend) < StraightSnap) { Form = 0; Bend = 0; }   // zpátky skoro na přímku = zase rovná
             }
             else if (id == 4 || id == 5)
             {

@@ -189,7 +189,7 @@ namespace PaintBoy.UI
         public bool IsArrow => arrow;
         public int Family => family;
         public override string Hint => family == 0
-            ? "Táhni od začátku ke " + (arrow ? "hrotu" : "konci") + " · Shift = po 15° · táhla upraví konce · Enter položí, Del smaže"
+            ? "Táhni od začátku ke " + (arrow ? "hrotu" : "konci") + " · prostřední táhlo ji prohne · Shift = po 15° · Enter položí, Del smaže"
             : family == 1 ? "Táhni od začátku ke konci · táhlo prohne oblouk (u volné křivky dvě táhla jako ve starém Malování) · tvar a míra prohnutí v liště nahoře"
             : "Táhni od začátku ke konci · táhlo nad vlnou mění výšku vln, prostřední prohne osu · tvar a délka vln v liště nahoře";
 
@@ -207,7 +207,7 @@ namespace PaintBoy.UI
             l.Width = Settings.Int(arrow ? "width.arrow" : "width.line");
             l.Head = Settings.Int("arrow.head");
             l.Dash = Settings.Int("line.dash");
-            l.Form = family == 0 ? 0 : family == 1 ? Settings.Int("curve.form") : Settings.Int("wave.form");
+            l.Form = family == 0 ? (l.Form == 1 ? 1 : 0) : family == 1 ? Settings.Int("curve.form") : Settings.Int("wave.form");   // rovná prohnutá táhlem zůstane obloukem
             if (family == 1) l.Bend = Settings.Int("curve.bend") / 100f;
             if (family == 1 && l.Form == 6) { var k = FreeCurve(); l.K1 = k[0]; l.K2 = k[1]; }
             l.Amp = Settings.Int("wave.amp"); l.Wave = Settings.Int("wave.len");

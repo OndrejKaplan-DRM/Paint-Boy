@@ -26,7 +26,7 @@ namespace PaintBoy.UI
         Palette palette;
         HistoryPanel hist;
         readonly StatusStrip status = new StatusStrip();
-        ToolStripStatusLabel stHint, stPos, stSel, stSize, stZoom, stSave;
+        ToolStripStatusLabel stHint, stPos, stSel, stZoom, stSave;
         readonly Options opt;
         bool spaceDown, clipHasImage;
         public static readonly FlatRenderer Renderer = new FlatRenderer();
@@ -44,6 +44,7 @@ namespace PaintBoy.UI
         public MainForm(Options o)
         {
             opt = o;
+            stayHidden = o.Hidden;       // start s Windows: bez okna, dokud nepřijde Ctrl+PrtSc nebo další spuštění
             Text = "Paint-Boy";
             Font = Ui.Font;
             KeyPreview = true;
@@ -122,15 +123,17 @@ namespace PaintBoy.UI
             toolGroups = groups;
             // panel vlevo: jen to, co se používá každý den, v jednom sloupci (Ondřej 2026-12-10: ubírat, zbytek v nabídce a galerii)
             Tool[] P(params string[] ids) => ids.Select(id => tools.First(t => t.Id == id)).ToArray();
+            // nahoře nejpoužívanější u snímků (Ondřej 2026-12-10): šipka, číslo v kruhu, zvýrazňovač, rámeček, text – jako Oblíbené ve Snagitu
             panelGroups = new List<Tool[]>
             {
-                P("select", "crop"), P("pencil", "highlighter", "eraser", "fill", "picker"), P("text", "title", "bubble", "number"),
-                P("arrow", "line"), P("rect", "ellipse"), P("stamp", "redact"),
+                P("select", "crop"), P(EverydayTools), P("pencil", "eraser", "fill", "picker"),
+                P("title", "bubble", "line", "ellipse"), P("stamp", "redact"),
             };
             toolBox = new ToolBox(this, panelGroups);
         }
 
         List<Tool[]> panelGroups;
+        public static readonly string[] EverydayTools = { "arrow", "number", "highlighter", "rect", "text" };
         List<Tool[]> toolGroups;
         public IReadOnlyList<Tool[]> ToolGroups => toolGroups;
         public ToolBox ToolBox => toolBox;
@@ -194,11 +197,10 @@ namespace PaintBoy.UI
             stHint = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Ink2 };
             stPos = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(90), TextAlign = ContentAlignment.MiddleLeft };
             stSel = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(110), TextAlign = ContentAlignment.MiddleLeft };
-            stSize = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(150), TextAlign = ContentAlignment.MiddleLeft };
             stZoom = new ToolStripStatusLabel { AutoSize = false, Width = Ui.S(56), TextAlign = ContentAlignment.MiddleRight };
-            stSave = new ToolStripStatusLabel { ForeColor = Color.FromArgb(30, 120, 60), ToolTipText = "Uloženo ve složce výstupů · klik ji otevře", IsLink = false };
+            stSave = new ToolStripStatusLabel { ForeColor = Color.FromArgb(30, 120, 60), ToolTipText = "Uloženo ve složce výstupů · klik ji otevře", IsLink = false, Margin = new Padding(0, 3, Ui.S(18), 2) };
             stSave.Click += (s, e) => { if (doc?.Path != null) Output.Reveal(doc.Path); };
-            status.Items.AddRange(new ToolStripItem[] { stHint, stSave, stPos, stSel, stSize, stZoom });
+            status.Items.AddRange(new ToolStripItem[] { stHint, stSave, stPos, stSel, stZoom });   // rozměr a jméno jsou vlevo dole u palety
         }
 
         // ---- IHost ----
@@ -241,7 +243,7 @@ namespace PaintBoy.UI
             string id = o switch
             {
                 Model.CalloutObj _ => "callout", Model.BubbleObj _ => "bubble", Model.TitleObj _ => "title", Model.TextObj _ => "text",
-                Model.LineObj l => l.Arrow ? (l.Form == 0 ? "arrow" : l.Curved ? "arrowcurve" : "arrowwave") : (l.Form == 0 ? "line" : l.Curved ? "curve" : "wave"),
+                Model.LineObj l => l.Arrow ? (l.Form <= 1 ? "arrow" : l.Curved ? "arrowcurve" : "arrowwave") : (l.Form <= 1 ? "line" : l.Curved ? "curve" : "wave"),   // oblouk umí i rovná (táhlo)
                 Model.BoxObj b => b.Ellipse ? "ellipse" : "rect",
                 Model.ShapeObj _ => "shape", Model.SpotlightObj _ => "spotlight",
                 Model.PolyObj _ => "polygon", Model.NumberObj _ => "number",
@@ -297,7 +299,8 @@ namespace PaintBoy.UI
         {
             if (doc == null) return;
             Text = (doc.Dirty ? "• " : "") + doc.Title + " – Paint-Boy";
-            stSize.Text = $"{doc.Width} × {doc.Height} px" + (Math.Abs(doc.Dpi - 96) > 0.5 ? $" · {Math.Round(doc.Dpi)} DPI" : "");
+            if (stSave != null && doc.Dirty) stSave.Text = "";   // „✓ Uloženo“ jen do další změny
+            RefreshInfo();
         }
 
         void OnIdle(object s, EventArgs e)
@@ -422,6 +425,8 @@ namespace PaintBoy.UI
             if (opt.ProbeFile == null && opt.SelfTestDir == null) BeginInvoke(new Action(OfferRecovery));
             BeginInvoke(new Action(() => StartPaste()));
             RegisterHotkeys();
+            ListenForShow();
+            ScheduleTidy();
             StartAutosave();
         }
 
@@ -430,18 +435,30 @@ namespace PaintBoy.UI
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             tool?.Commit();
+            if (Resident.Owner && !quitting && e.CloseReason == CloseReason.UserClosing && opt.SelfTestDir == null)
+            {
+                e.Cancel = true;                                  // na pozadí: X jen schová (Ctrl+PrtSc dál funguje)
+                if (AskSave()) HideToBackground();
+                return;
+            }
             if (!SkipSavePrompt && opt.ProbeFile == null && opt.SelfTestDir == null && !AskSave()) { e.Cancel = true; return; }
+            if (Visible) RememberWindow();
+            if (opt.SelfTestDir == null && opt.ProbeFile == null) Settings.Save();
+            autosaveTimer?.Stop();
+            UnregisterHotkeys();
+            Resident.Release();
+            Recovery.Shutdown();
+            Application.Idle -= OnIdle;
+            base.OnFormClosing(e);
+        }
+
+        void RememberWindow()
+        {
             Settings.Set("window.max", WindowState == FormWindowState.Maximized);
             var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             Settings.Set("window.bounds", $"{b.X},{b.Y},{b.Width},{b.Height}");
             Settings.Set("ui.history", showHist);
             Settings.Set("ui.gallery", showGallery);
-            if (opt.SelfTestDir == null && opt.ProbeFile == null) Settings.Save();
-            autosaveTimer?.Stop();
-            UnregisterHotkeys();
-            Recovery.Shutdown();
-            Application.Idle -= OnIdle;
-            base.OnFormClosing(e);
         }
 
         /// <summary>Neuložené změny: Ano = uložit, Ne = zahodit, Zrušit = nic. Vrací true, když se smí pokračovat.</summary>

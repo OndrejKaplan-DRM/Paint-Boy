@@ -19,7 +19,8 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Nástroje, příkazy, klávesy | `src/UI/MainForm.Commands.cs` → `BuildCommands` (+ `MainForm.Quick.cs` → `BuildQuickCommands`; jediné místo, F1 i panel Zkratky se z něj generují), nástroje `MainForm.BuildTools` |
 | Přemapování kláves | `src/UI/KeyMap.cs` (`Cmd`, vyhrazené klávesy, `keys.map`), panel `src/UI/Shortcuts.cs`; každý nástroj má příkaz `t.<id>` |
 | Výstupy, Hotovo | `src/App/Output.cs` (Stažené soubory\PaintBoyOut, jména), `src/UI/MainForm.Quick.cs` (`OutSaveNow`, `DoneCmd`) |
-| Panel vlevo × nabídka Nástroje | `MainForm.BuildTools`: `toolGroups` = všechny nástroje (nabídka), `panelGroups` = jen každodenní (panel, 1 sloupec) |
+| Panel vlevo × nabídka Nástroje | `MainForm.BuildTools`: `toolGroups` = všechny nástroje (nabídka), `panelGroups` = jen každodenní (panel, 1 sloupec; nahoře `EverydayTools`) |
+| Údaje o obrázku dole, běh na pozadí, úklid | `UI/ImageInfo.cs` + `MainForm.Info.cs`; `MainForm.Resident.cs` + `App/Background.cs` (Run, mutex); `App/Tidy.cs` (Koš) |
 | Nastavení a jeho meze | `src/App/Settings.cs` → `Schema` (jediné místo) |
 | Pixely, historie, soubory (bez okna) | `src/Core/` (`Raster`, `History` + `Doc`, `ImageIO`, `Quantize`) |
 | Objekty (šipka, tvary, text, bublina…) | `src/Model/` |
@@ -40,6 +41,8 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
   v `OptionsBar.map`; nová nastavitelná hodnota = řádek v `Settings.Schema`.
 - Originál je svatý: ukládá se přes dočasný soubor (`ImageIO.Save`). Bez dialogu (Hotovo, Ctrl+S) se ukládá jen nový obrázek
   (`Doc.Path == null` nebo `Doc.AutoNamed`), otevřený soubor nikdy. Nic se neukládá samo v pozadí (0.4). Aplikace nesmí na síť.
+  Úklid výstupů (0.6) dává do Koše jen soubory podle šablony jména (natrvalo jen po dotazu Windows, disk bez Koše); do registru jen hodnota Run, a jen se zapnutou
+  volbou `start.windows` (zkouška používá jiné jméno hodnoty, `Autostart.ValueName`).
 - Směr od 0.4: „primitivní“ – na očích jen každodenní věci, nové funkce do nabídky, galerie a kláves, ne na lištu ani panel.
 - Repo je veřejné: žádné skutečné snímky Ondřeje, jména ani cesty. Zkušební obrázek kreslí `SelfTest.FakeScreen`.
 - Deník piš při události: `std.py log dec|bug|exp|warn|win` hned po rozhodnutí, nalezené příčině nebo skončeném pokusu.

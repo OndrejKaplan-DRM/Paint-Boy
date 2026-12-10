@@ -137,8 +137,7 @@ namespace PaintBoy.UI
                 tool?.Commit();
                 var shot = ScreenCapture.Take(this, HotkeyRegion, front);
                 if (shot == null) { Status("Výřez obrazovky zrušen"); return; }
-                if (WindowState == FormWindowState.Minimized) WindowState = lastShown;
-                Show(); Activate(); BringToFront();
+                ShowFromBackground();                    // i ze schovaného běhu na pozadí
                 if (!(doc.Scratch && doc.Untouched) && !AskSave())
                 {
                     ImageIO.ToClipboard(shot); clipHasImage = true; RememberClip();

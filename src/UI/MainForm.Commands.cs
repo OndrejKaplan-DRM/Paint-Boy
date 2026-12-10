@@ -40,7 +40,7 @@ namespace PaintBoy.UI
             Add("Soubor", "print", "Tisk…", "print", Keys.Control | Keys.P, () => PrintCmd(false));
             Add("Soubor", "preview", "Náhled tisku…", null, Keys.None, () => PrintCmd(true));
             Add("Soubor", "props", "Vlastnosti obrázku (DPI)…", "props", Keys.Control | Keys.E, PropsCmd);
-            Add("Soubor", "exit", "Konec", null, Keys.None, Close);
+            Add("Soubor", "exit", "Konec", null, Keys.None, QuitCmd);   // i na pozadí; X okna při běhu na pozadí jen schová
 
             Add("Úpravy", "undo", "Zpět", "undo", Keys.Control | Keys.Z, Undo, () => doc.History.CanUndo || LiveObject);
             Add("Úpravy", "redo", "Znovu", "redo", Keys.Control | Keys.Y, Redo, () => doc.History.CanRedo, keys2: Keys.Control | Keys.Shift | Keys.Z);
@@ -315,7 +315,7 @@ namespace PaintBoy.UI
                 Settings.AddRecent(path);
                 UpdateTitle();
                 Status($"Uloženo: {Path.GetFileName(path)} ({new FileInfo(path).Length / 1024.0:0.#} kB)");
-                stSave.Text = "✓ " + Path.GetFileName(path);
+                stSave.Text = "✓ Uloženo"; stSave.ToolTipText = path + " · klik otevře složku";
                 canvas.Toast("✓ Uloženo: " + (doc.AutoNamed ? Output.FolderName + "\\" : "") + Path.GetFileName(path));
                 return true;
             }

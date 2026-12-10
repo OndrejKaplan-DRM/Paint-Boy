@@ -100,6 +100,11 @@ namespace PaintBoy.App
             D("start.paste", true, "při startu vložit obrázek ze schránky (ne vlastní výsledek z minula)"),
             D("crop.instant", true, "ořez hned po puštění myši (Ctrl+Z vrátí)"),
             D("done.minimize", false, "Hotovo (Ctrl+Enter) po zkopírování schová okno na lištu"),
+            D("start.windows", false, "spouštět s Windows schovaně (bez okna a ikony), ať Ctrl+PrtSc jde hned; zavření okna ho jen schová"),
+            D("out.tidy", true, "úklid složky výstupů: staré obrázky Paint-Boye do Koše (jednou denně při startu)"),
+            D("out.keep.days", 256, "úklid: do Koše obrázky starší než tolik dní (0 = podle stáří ne)", 0, 100000),
+            D("out.keep.count", 256, "úklid: nechat jen tolik nejnovějších obrázků (0 = podle počtu ne)", 0, 1000000),
+            D("out.tidy.last", "", "den posledního úklidu (yyyy-MM-dd)"),
             D("keys.map", "", "vlastní klávesy: příkaz=Ctrl+Shift+A|…; prázdné = výchozí"),
             D("clip.seq", 0, "pořadí schránky po posledním vlastním zkopírování (Windows)"),
         };

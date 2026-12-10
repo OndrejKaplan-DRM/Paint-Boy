@@ -209,6 +209,7 @@ namespace PaintBoy.UI
             var lines = new List<string> { "PAINT-BOY – rychlé kreslení a popisky do snímků obrazovky", "",
                 $"Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy (obrázek ze schránky se vloží sám) → ořez ({K("t.crop")}) → šipka ({K("t.arrow")}), bublina ({K("t.bubble")}) → Hotovo ({K("done")}): zkopíruje a uloží.",
                 $"Hotovo ({K("done")}) a Ctrl+S uloží nový obrázek do Stažené soubory\\{Output.FolderName} jako PaintBoyPic-datum.png bez dialogu; při zavření se Paint-Boy vždy zeptá.",
+                $"Výřez odkudkoli: {K("globalcapture")} z jakéhokoli okna. Se spouštěním s Windows (Zkratky → Výstup) běží Paint-Boy schovaný; zavření okna ho jen schová, úplně ho ukončí Soubor → Konec.",
                 $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}).", "",
                 "NÁSTROJE (písmeno = klávesa)" };
             foreach (var t in f.Tools) lines.Add($"  {f.ToolKeyText(t),-8} {t.Name} – {t.Hint}");
@@ -228,7 +229,8 @@ namespace PaintBoy.UI
                 "  Táhla vpravo a dole od obrázku mění velikost plátna (šrafované se odřízne).",
                 "  Historie (F8): klik na krok vrátí obrázek do toho stavu; když po návratu zpět nakreslíš něco nového, staré kroky jdou obnovit.",
                 "  Galerie vpravo (F9): klik na rodinu použije naposledy zvolený tvar, šipka ▾ ukáže všechny (prohnuté šipky, mnohoúhelníky, nadpisy…).",
-                "  Prohnutá a zvlněná čára: prostřední táhlo prohne oblouk, táhlo nad vlnou mění její výšku; tvar a délka vln v liště nahoře.",
+                "  Šipka a čára: prostřední táhlo je prohne do oblouku (zpátky na přímku = zase rovná); u zvlněné táhlo nad vlnou mění výšku vln.",
+                "  Dole u palety: rozměr, DPI, velikost při tisku, počet barev, jméno a složka; klik na 1. řádek = vlastnosti, na 2. = otevře složku.",
                 "  Výběr a laso: díra po přesunu se vyplní barvou okolí (v liště jde přepnout na barvu 2).",
                 "  Mazání jedné barvy: guma v režimu „Jen barvu 1“, nebo výplň v režimu „Všude“ (nahradí barvu v celém obrázku).",
                 "  Tlačítko se šipkou ze rámečku na liště chyť a táhni do Outlooku, Teams nebo složky: přenese obrázek jako PNG.",

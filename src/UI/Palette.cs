@@ -1,5 +1,5 @@
 // Paleta dole: barva 1 a 2, 32 pracovních barev ve 2 řadách (levé = 1, pravé = 2, dvojklik = změnit), mřížka 256 barev,
-// vlastní barva. Tamtéž jednoduché efekty nad pixely.
+// vlastní barva a vpravo údaje o obrázku (px, DPI, barvy, jméno, složka). Tamtéž jednoduché efekty nad pixely.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -16,7 +16,8 @@ namespace PaintBoy.UI
         readonly MainForm F;
         List<Color> colors;
         static ColorDialog dialog;
-        Rectangle swatch1, swatch2, swap, more, custom;
+        Rectangle swatch1, swatch2, swap, more, custom, info1, info2;
+        string text1 = "", text2 = "", infoPath;
         readonly Rectangle[] cells = new Rectangle[Settings.PaletteSize];
         const int PerRow = 16;
         readonly ToolTip tip = new ToolTip();
@@ -63,10 +64,23 @@ namespace PaintBoy.UI
             for (int i = 0; i < cells.Length; i++) Swatch(g, cells[i], colors[i]);
             Button(g, more, "256 barev", false);
             Button(g, custom, "Vlastní", true);
-            using (var b = new SolidBrush(Theme.Ink2))
-                g.DrawString(hl ? "Barva zvýrazňovače" : "Levé tlačítko = barva 1, pravé = barva 2 · dvojklik změní barvu v paletě",
-                    Ui.Small, b, custom.Right + Ui.S(12), Height / 2 - Ui.Small.Height / 2);
+            // údaje o obrázku: dva řádky vpravo od tlačítek
+            int x = custom.Right + Ui.S(14), lh = Ui.Small.Height + Ui.S(3), top = custom.Y + (custom.Height - 2 * lh) / 2;
+            info1 = new Rectangle(x, top, Math.Max(0, Width - x - Ui.S(8)), lh);
+            info2 = new Rectangle(x, top + lh, info1.Width, lh);
+            const TextFormatFlags tf = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+            TextRenderer.DrawText(g, text1, Ui.Small, info1, Theme.Ink, tf);
+            TextRenderer.DrawText(g, text2, Ui.Small, info2, Theme.Ink2, tf);
         }
+
+        /// <summary>Údaje o obrázku (MainForm.RefreshInfo); path = soubor nebo složka, kterou otevře klik na 2. řádek.</summary>
+        public void SetInfo(string line1, string line2, string path)
+        {
+            if (line1 == text1 && line2 == text2 && path == infoPath) return;
+            text1 = line1 ?? ""; text2 = line2 ?? ""; infoPath = path;
+            Invalidate(new Rectangle(custom.Right, 0, Math.Max(0, Width - custom.Right), Height));
+        }
+        public string InfoText => text1 + "\n" + text2;
 
         static void Swatch(Graphics g, Rectangle r, Color c)
         {
@@ -119,6 +133,8 @@ namespace PaintBoy.UI
             if (swatch2.Contains(e.Location)) { PickCustom(2); return; }
             if (more.Contains(e.Location)) { ShowGrid(); return; }
             if (custom.Contains(e.Location)) { PickCustom(which); return; }
+            if (info1.Contains(e.Location) && F.Commands.TryGetValue("props", out var props)) { props.Run(); return; }
+            if (info2.Contains(e.Location) && infoPath != null) { Output.Reveal(infoPath); return; }
         }
 
         protected override void OnMouseDoubleClick(MouseEventArgs e)
@@ -142,6 +158,10 @@ namespace PaintBoy.UI
             if (swatch2.Contains(e.Location)) t = "Barva 2 " + Settings.ToHex(F.C2) + " (pozadí, výplň, guma)";
             if (more.Contains(e.Location)) t = "Mřížka 256 barev";
             if (custom.Contains(e.Location)) t = "Vlastní barva: libovolný odstín (levé = barva 1, pravé = barva 2)";
+            if (swatch1.Contains(e.Location) && F.CurrentTool is HighlighterTool) t = "Barva zvýrazňovače " + Settings.ToHex(Settings.Col("highlighter.color")) + " (klik = změnit)";
+            if (info1.Contains(e.Location)) t = "Vlastnosti obrázku (DPI pro tisk) · klik";
+            if (info2.Contains(e.Location)) t = (infoPath ?? "") + " · klik otevře složku";
+            Cursor = info1.Contains(e.Location) || info2.Contains(e.Location) ? Cursors.Hand : Cursors.Default;
             if (tip.GetToolTip(this) != (t ?? "")) tip.SetToolTip(this, t ?? "");
         }
 

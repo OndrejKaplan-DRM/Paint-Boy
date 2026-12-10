@@ -1,5 +1,23 @@
 # Změny
 
+## 0.6.0 – 2026-12-10
+
+Páté zadání (docs/ZADANI.md): zaoblená šipka na ráně, nejpoužívanější věci na ráně, údaje o obrázku dole; volby 1a, 2a + 2b.
+
+- **Šipka rovná i zakřivená jedním nástrojem:** obyčejná šipka (a čára) má prostřední táhlo; tažením se prohne do oblouku,
+  zpátky na přímku je zase rovná (jako v Excalidraw a Snagitu). Prohnutá šipka se znovu otevře v nástroji Šipka.
+- **Nejpoužívanější nahoře v panelu:** pod výběrem a ořezem Šipka, Číslo v kruhu, Zvýrazňovač, Obdélník (rámeček), Text;
+  barva 1 je výchozí červená, zvýrazňovač má svou žlutou. Výřez a vložení jsou na liště a na klávesách.
+- **Údaje o obrázku dole u palety** místo nápovědy k barvám: rozměr v px, DPI, velikost při tisku, počet barev
+  (průhlednost), jméno, velikost souboru a složka. Klik na 1. řádek = Vlastnosti obrázku, na 2. = otevře složku.
+  Stavový řádek už rozměr a jméno neopakuje („✓ Uloženo“ do další změny).
+- **Spouštění s Windows (volba, výchozí vypnutá):** Zkratky → Výstup. Paint-Boy se spustí schovaný, bez okna a bez ikony
+  u hodin, takže Ctrl+PrtSc jde hned po zapnutí počítače. Zavření okna ho po otázce na uložení jen schová,
+  úplně ho ukončí Soubor → Konec. Další spuštění Paint-Boye jen ukáže okno toho na pozadí.
+- **Úklid složky PaintBoyOut:** jednou denně pár sekund po startu jdou obrázky nad 256 nejnovějších nebo starší než
+  256 dní do Koše (ne natrvalo). Bere jen soubory pojmenované podle šablony; otevřený obrázek ani cizí soubory nikdy.
+  Vypnout jde v Zkratky → Výstup.
+
 ## 0.5.0 – 2026-12-10
 
 Volby k 0.4: 1a (panel v jednom sloupci), 2a (popisek jen v galerii a na Shift+B), 3a (vložení při startu a ořez hned

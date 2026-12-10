@@ -404,6 +404,7 @@ namespace PaintBoy
             Need("galerie: " + F.Gallery.Families.Sum(f => f.Items.Length) + " variant v " + F.Gallery.Families.Count + " rodinách má ikonu a nástroj", bad.Count == 0, string.Join(", ", bad));
 
             Steps03();
+            Steps06();
             SymbolSheet();
         }
 

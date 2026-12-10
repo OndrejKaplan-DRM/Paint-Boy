@@ -17,6 +17,7 @@ namespace PaintBoy
         public string ProbeFile;       // --startup-probe SOUBOR: zapíše čas do prvního vykreslení a skončí
         public string SettingsPath;    // --settings SOUBOR: jiné nastavení (testy startují čistě)
         public string MakeIcon;        // --make-icon SOUBOR.ico: vyrobí ikonu aplikace z kódu ikon
+        public bool Hidden;            // --hidden: start s Windows bez okna (Ctrl+PrtSc nebo další spuštění ho ukáže)
 
         public static Options Parse(string[] args)
         {
@@ -32,6 +33,7 @@ namespace PaintBoy
                     case "--startup-probe": o.ProbeFile = Next(); break;
                     case "--settings": o.SettingsPath = Next(); break;
                     case "--make-icon": o.MakeIcon = Next(); break;
+                    case "--hidden": o.Hidden = true; break;
                     default: if (!a.StartsWith("-")) o.File = a; break;
                 }
             }
@@ -70,10 +72,25 @@ namespace PaintBoy
             UI.Ui.Init();
             Mark("písma a DPI");
             if (Opt.MakeIcon != null) return UI.Glyphs.WriteAppIcon(Opt.MakeIcon) ? 0 : 1;
+            if (!BackgroundGate()) return 0;
             form = new UI.MainForm(Opt);
             Mark("okno sestavené");
             Application.Run(form);
             return Environment.ExitCode;
+        }
+
+        /// <summary>Běh na pozadí (volba start.windows): jedna instance drží místo; další spuštění bez souboru ji jen ukáže.
+        /// False = tento proces má skončit (už běží, nebo je volba vypnutá a v Run zbyl starý záznam).</summary>
+        static bool BackgroundGate()
+        {
+            if (Opt.SelfTestDir != null || Opt.ProbeFile != null) return true;
+            bool on = App.Settings.Bool("start.windows");
+            if (Opt.Hidden && !on) { App.Autostart.Apply(false, Application.ExecutablePath); return false; }
+            if (!on) return true;
+            if (App.Resident.TryOwn()) { App.Autostart.Apply(true, Application.ExecutablePath); return true; }
+            if (Opt.Hidden) return false;                                      // na pozadí už jeden běží
+            if (Opt.File == null && !Opt.Clip && App.Resident.SignalShow()) return false;   // ukáže ten na pozadí
+            return true;                                                       // se souborem: další okno
         }
 
         /// <summary>Nečekaná chyba: obraz uloží do složky obnovy (příští start ho nabídne) a řekne kam.</summary>

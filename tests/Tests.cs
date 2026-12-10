@@ -36,7 +36,7 @@ namespace PaintBoy.Tests
         }
     }
 
-    static class T
+    static partial class T
     {
         public static string Tmp;
         static void Need(bool cond, string msg) { if (!cond) throw new Exception(msg); }
