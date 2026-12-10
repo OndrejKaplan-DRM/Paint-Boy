@@ -1,5 +1,22 @@
 # Stav Paint-Boy
 
+## 0.7.0 (2026-12-10)
+
+Volby k 0.6: 1a, 2a, 3a a nová ikona (docs/ZADANI.md, šesté zadání).
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48641403387) |
+|---|---|---|
+| Testy jádra | 35 prošlo | 35 prošlo |
+| Zkouška ve skutečném okně | 102/102 | 108/108 |
+| Barva pro každý nástroj | šipka černá, text červený, výběr → obdélník, kapátko → text | totéž |
+| Nabídka na pravé tlačítko | Do popředí přes šipku, Ctrl+Z vrátí, Smazat, Kopie vedle; u tužky nic | totéž; snímek `nabidka-objekt.png` |
+| Ikona | `ikona-aplikace.png` | `ikona-aplikace.png` (16–256 px) |
+| Start do 1000 ms | — | 431–442 ms |
+| Velikost | — | exe 469 kB, zip 214 kB |
+
+Neověřeno: ikona v Průzkumníku a na liště T460 (Windows si ikony pamatuje; když se ukáže stará, pomůže nová složka nebo
+přejmenování exe), vlastní barvy nástrojů v delším provozu.
+
 ## 0.6.0 (2026-12-10)
 
 Páté zadání (docs/ZADANI.md): zaoblená šipka na ráně, nejpoužívanější nahoře, údaje o obrázku dole; volby 1a, 2a + 2b.
@@ -117,13 +134,12 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. Ondřejovy poznámky ze zkoušky 0.5.0 a 0.6.0 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat
-   na lištu ani do panelu; nové věci do nabídky, galerie a kláves. Otevřený návrh: barva pro každý nástroj (TODO).
-   Prohnutí: `LineObj.Handles/Drag` (táhlo 2 i u rovné, `StraightBendMin`, `StraightSnap`), `LineTool.Apply` nechá oblouk.
-   Údaje dole: `UI/ImageInfo.cs`, `MainForm.Info.cs`, `Palette.SetInfo`; na pozadí `MainForm.Resident.cs`, `App/Background.cs`,
-   `Program.BackgroundGate`; úklid `App/Tidy.cs`; zkouška 0.6 `SelfTest06.cs`, testy `tests/Tests06.cs`.
-   Písmo: vykreslení textu `TextObj.DrawLines` (PixelOffsetMode.None + AssumeLinear), porovnání variant `SelfTest03.TextSharpnessSheet`.
-   Výřez odkudkoli: `MainForm.Quick.cs` → `RegisterHotkeys`, `WndProc`, `HotkeyCapture`; příkaz `globalcapture` (Global).
+2. Ondřejovy poznámky ze zkoušky 0.5–0.7 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat
+   na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
+   Barvy nástrojů `MainForm.Colors.cs`, nabídka objektu `MainForm.ObjectMenu.cs` (`ObjectActions` testuje zkouška bez nabídky),
+   ikona `Glyphs.AppIcon` (po změně `mono dist/PaintBoy/PaintBoy.exe --make-icon src/PaintBoy.ico` přes xvfb-run), zkouška 0.7 `SelfTest07.cs`.
+   Prohnutí: `LineObj.Handles/Drag`; údaje dole `UI/ImageInfo.cs` + `MainForm.Info.cs`; na pozadí `MainForm.Resident.cs`,
+   `App/Background.cs`, `Program.BackgroundGate`; úklid `App/Tidy.cs`; zkouška 0.6 `SelfTest06.cs`.
 3. Mapa: panel × nabídka `MainForm.BuildTools` (`panelGroups`, `toolGroups`), klávesy `UI/KeyMap.cs` + `UI/Shortcuts.cs`,
    Hotovo a ukládání bez dialogu `UI/MainForm.Quick.cs` + `App/Output.cs`, oznámení `Canvas.Toast`, popisek
    `Model/Callout.cs` + `UI/QuickTools.cs`, zkouška 0.3–0.4 `SelfTest03.cs`. Ostatní `docs/MAP.md`.
