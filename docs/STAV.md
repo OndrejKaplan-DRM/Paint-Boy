@@ -1,5 +1,26 @@
 # Stav Paint-Boy
 
+## 0.4.0 (2026-12-10)
+
+Kritika 0.3 z hlasovky („přeplácané, mělo to být primitivní, ubírat a schovávat“, výtah v docs/ZADANI.md) zapracovaná;
+změny v `CHANGELOG.md`, popis v `docs/FUNKCE.md`.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48442150381) |
+|---|---|---|
+| Testy jádra | 31 prošlo (nové: každá ikona kreslí, obrys textu nepřebije písmo) | 30 prošlo (obrys přidán po běhu) |
+| Zkouška ve skutečném okně | 77/77 | 77/77; panel vlevo 1 sloupec, výška 626 px při 100 % |
+| Snímky | orientačně | `okno-04.png`, `okno-popisek.png`, `ikony.png` (arch všech ikon) |
+| Start do 1000 ms | — | 412–435 ms do prvního vykreslení (0.3: 362–379 ms na jiném běhu) |
+| Velikost | — | exe 433 kB, zip 197 kB |
+
+Ověřené zkouškou: panel 17 nástrojů v 1 sloupci, nabídka Nástroje má všech 37, lišta bez dvojic, paleta 32;
+galerie a historie jdou po vypnutí obou znovu zapnout; klik vedle popisku a textu jen položí; H₂O² indexem;
+klávesa A uprostřed mnohoúhelníku přepne; číslo kroku 32 b = kroužek 64 px a nový obrázek čísluje od 1;
+po úpravě se nic neuloží samo; „Uloženo“ na plátně po Hotovo.
+
+Neověřeno: výška panelu na T460 při 125 % (626 × 1,25 ≈ 783 px; když se nevejde, panel sám přejde na 2 sloupce),
+příčina „červeného textu“ (odvozená z hlasovky: obrys barvou 2), ostrost písma.
+
 ## 0.3.0 (2026-12-09)
 
 Třetí zadání (docs/ZADANI.md) hotové; podrobně v `docs/FUNKCE.md` (Rychlá cesta, Výstupy, Panel Zkratky), změny v `CHANGELOG.md`.
@@ -62,8 +83,8 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. Ondřejovy volby a poznámky ze zkoušky 0.3.0 → `TODO.md` (oddíl Teď: zavření nového obrázku bez otázky, panel Zkratky
-   ve skutečném Windows), rozhodnutí do deníku.
-3. Mapa 0.3: klávesy a přemapování `UI/KeyMap.cs` + panel `UI/Shortcuts.cs`, rychlá cesta (Hotovo, samo-ukládání, Ctrl+D,
-   rychlé barvy, vložení při startu) `UI/MainForm.Quick.cs`, výstupy `App/Output.cs`, popisek a lupa `Model/Callout.cs`
-   a `UI/QuickTools.cs`, zkouška 0.3 `SelfTest03.cs`. Starší části viz `docs/MAP.md`.
+2. Ondřejovy poznámky ze zkoušky 0.4.0 → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat na lištu
+   ani do panelu; nové věci do nabídky, galerie a kláves.
+3. Mapa: panel × nabídka `MainForm.BuildTools` (`panelGroups`, `toolGroups`), klávesy `UI/KeyMap.cs` + `UI/Shortcuts.cs`,
+   Hotovo a ukládání bez dialogu `UI/MainForm.Quick.cs` + `App/Output.cs`, oznámení `Canvas.Toast`, popisek
+   `Model/Callout.cs` + `UI/QuickTools.cs`, zkouška 0.3–0.4 `SelfTest03.cs`. Ostatní `docs/MAP.md`.

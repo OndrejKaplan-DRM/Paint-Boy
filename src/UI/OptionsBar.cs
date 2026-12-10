@@ -197,7 +197,7 @@ namespace PaintBoy.UI
             Group("back", () =>
             {
                 Sep("back");
-                back = Combo("back", 128, new object[] { "Bez podkladu", "Podklad barvou 2", "Obrys barvou 2" }, false, t => Settings.Set("text.back", Math.Max(0, back.Items.IndexOf(t))), "Podklad textu: na pestrém snímku pomůže obrys");
+                back = Combo("back", 128, new object[] { "Bez podkladu", "Podklad barvou 2", "Obrys barvou 2" }, false, t => Settings.Set("text.back", Math.Max(0, back.Items.IndexOf(t))), "Podklad textu: na pestrém snímku pomůže obrys; písmo je vždy barvou 1, podklad nebo obrys barvou 2");
             });
             Group("tstyle", () =>
             {

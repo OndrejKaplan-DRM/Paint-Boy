@@ -498,6 +498,24 @@ namespace PaintBoy.Tests
             Need(new CalloutObj().IsEmpty, "prázdný popisek bez rámečku je prázdný");
         }
 
+        public static void TestTextOutlineKeepsLetterColor()
+        {
+            using (var b = Raster.New(260, 80, Color.White))
+            {
+                var t = new TextObj { Pos = new PointF(8, 10), Text = "Klikni zde", FontName = "Arial", SizePt = 20, Back = 2, C1 = Color.Black, C2 = Color.Red };
+                t.Paint(b);
+                int dark = 0, red = 0;
+                for (int y = 0; y < b.Height; y++)
+                    for (int x = 0; x < b.Width; x++)
+                    {
+                        var c = Raster.Pixel(b, x, y);
+                        if (c.R < 70 && c.G < 70 && c.B < 70) dark++;
+                        else if (c.R > 180 && c.G < 90 && c.B < 90) red++;
+                    }
+                Need(dark > red, $"písmo barvou 1 musí převládnout nad obrysem barvou 2: tmavých {dark}, červených {red}");
+            }
+        }
+
         public static void TestEveryIconDraws()
         {
             var empty = new List<string>();

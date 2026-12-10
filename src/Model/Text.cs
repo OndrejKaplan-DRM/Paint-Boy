@@ -119,7 +119,7 @@ namespace PaintBoy.Model
             var ls = Layout();
             float lh = LineH;
             if (!halo.IsEmpty)
-                using (var pen = new Pen(halo, Math.Max(2, Px * 0.16f)) { LineJoin = LineJoin.Round })
+                using (var pen = new Pen(halo, Math.Max(1.4f, Px * 0.065f)) { LineJoin = LineJoin.Round })       // tenký obrys: písmo zůstane barvou 1 (0.3: tlustý obrys přebil tenká písmena)
                 using (var path = new GraphicsPath())
                 {
                     for (int i = 0; i < ls.Count; i++)
