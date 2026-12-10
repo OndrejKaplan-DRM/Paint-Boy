@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>PaintBoy</AssemblyName>
     <RootNamespace>PaintBoy</RootNamespace>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <Product>Paint-Boy</Product>
     <Company>Ondřej Kaplan</Company>
     <Copyright>MIT</Copyright>

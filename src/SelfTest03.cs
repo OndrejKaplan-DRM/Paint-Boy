@@ -58,6 +58,22 @@ namespace PaintBoy
                     }
                 b.Save(Path.Combine(dir, "text-ostrost.png"), ImageFormat.Png);
             }
+            // skutečný text (TextObj) proti dřívějšímu nastavení A: tmavých pixelů musí být víc (ostřejší, výraznější písmo)
+            int Dark(Action<Bitmap> draw)
+            {
+                using (var b = Raster.New(260, 40, Color.White))
+                {
+                    draw(b);
+                    int n = 0;
+                    for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) { var c = Raster.Pixel(b, x, y); if (c.R < 60 && c.G < 60 && c.B < 60) n++; }
+                    return n;
+                }
+            }
+            var font = Model.Fonts.Get("Segoe UI", 14 * 96f / 72, false, false);
+            int before = Dark(b => { using (var g = Graphics.FromImage(b)) { Model.Obj.Setup(g); g.DrawString("Tady chybí jméno", font, Brushes.Black, new PointF(4, 6), Model.Fonts.Format); } });
+            int now = Dark(b => new Model.TextObj { Pos = new PointF(4, 6), Text = "Tady chybí jméno", FontName = "Segoe UI", SizePt = 14, C1 = Color.Black }.Paint(b));
+            bool win = Environment.OSVersion.Platform == PlatformID.Win32NT;
+            Need("písmo textu je výraznější než v 0.4 (tmavé pixely tahů)", !win || now > before * 1.15, $"0.4: {before}, teď: {now}" + (win ? "" : " (Mono míchá bez gamy, rozdíl jen ve Windows)"));
         }
 
         static void Steps03()

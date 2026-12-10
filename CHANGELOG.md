@@ -1,5 +1,17 @@
 # Změny
 
+## 0.5.0 – 2026-12-10
+
+Volby k 0.4: 1a (panel v jednom sloupci), 2a (popisek jen v galerii a na Shift+B), 3a (vložení při startu a ořez hned
+zůstávají), 4a + 4b.
+
+- **Ostřejší písmo:** text, bubliny a popisky se kreslí bez posunu o půl pixelu a s lineárním mícháním; tahy písmen jsou
+  tmavé a ostré (dřív šedé a světlé). Vybráno ze 7 nastavení na snímku z Windows (text-ostrost.png); ClearType ne,
+  nechal by v uloženém obrázku barevné lemy.
+- **Výřez obrazovky odkudkoli:** Ctrl+PrtSc i z jiného okna vyfotí obrazovku, jak je, nechá vybrat oblast a otevře ji
+  v Paint-Boyi (i schovaném na liště). Paint-Boy musí běžet. Klávesa jde změnit v panelu Zkratky; když ji má jiný
+  program, Paint-Boy to napíše. Rozdělaný obrázek se nejdřív zeptá na uložení; Zrušit nechá výřez ve schránce.
+
 ## 0.4.0 – 2026-12-10
 
 Podle kritiky 0.3.0 (hlasová zpráva, docs/ZADANI.md: „přeplácané, mělo to být primitivní – ubírat a schovávat“).

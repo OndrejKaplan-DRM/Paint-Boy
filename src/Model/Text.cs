@@ -116,6 +116,16 @@ namespace PaintBoy.Model
 
         protected void DrawLines(Graphics g, Font f, Color fore, Color halo)
         {
+            // Ostré písmo (Ondřej 2026-12-10: „rozmazané, nevýrazné“): bez posunu o půl pixelu a s lineárním mícháním.
+            // Míchání s gamou (HighQuality) ve Windows zesvětlí vyhlazené okraje tenkých písmen; porovnání text-ostrost.png z CI.
+            var state = g.Save();
+            g.PixelOffsetMode = PixelOffsetMode.None;
+            g.CompositingQuality = CompositingQuality.AssumeLinear;
+            try { DrawLinesCore(g, f, fore, halo); } finally { g.Restore(state); }
+        }
+
+        void DrawLinesCore(Graphics g, Font f, Color fore, Color halo)
+        {
             var ls = Layout();
             float lh = LineH;
             if (!halo.IsEmpty)

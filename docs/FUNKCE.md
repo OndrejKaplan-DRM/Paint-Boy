@@ -1,4 +1,4 @@
-# Funkce Paint-Boy 0.4
+# Funkce Paint-Boy 0.5
 
 Úplný seznam kláves je v aplikaci (F1 a panel **Zkratky**, Ctrl+K) a vzniká z jediného místa (`BuildCommands`, `BuildQuickCommands`
 a třídy nástrojů). Klávesy si jde změnit; níže jsou výchozí. Tady je přehled podle práce.
@@ -10,8 +10,9 @@ jsou dál v nabídce **Nástroje**, varianty v **galerii** vpravo a všechno má
 
 Snímek obrazovky → šipka a text → do mailu nebo Teams během pár vteřin:
 
-1. Win+Shift+S (výstřižek Windows), pak spustit Paint-Boy: obrázek ze schránky se **vloží sám** (ne ten, který Paint-Boy
-   sám naposledy zkopíroval). V běžícím Paint-Boyi Ctrl+V.
+1. Když Paint-Boy běží (klidně schovaný na liště): **Ctrl+PrtSc** z jakéhokoli okna vyfotí obrazovku, nechá táhnout oblast
+   a otevře ji v Paint-Boyi. Jinak Win+Shift+S (výstřižek Windows) a spustit Paint-Boy: obrázek ze schránky se **vloží sám**
+   (ne ten, který Paint-Boy sám naposledy zkopíroval). V běžícím Paint-Boyi Ctrl+V.
 2. **Ořez** `C`: táhni oblast, ořízne se hned po puštění myši a vrátí se předchozí nástroj (Ctrl+Z vrátí ořez).
 3. Vlevo **Šipka** (A), **Obdélník** (R), **Bublina** (B), **Text** (T); barva 1 třeba Alt+1 (červená). **Popisek**
    (Shift+B, galerie Bubliny) = rámeček kolem místa a vedle bublina s textem, jejíž ocas míří k rámečku.
@@ -53,6 +54,7 @@ a hned se ukážou v nabídkách, bublinách lišty i v nápovědě F1.
 | Shift+B | Popisek (rámeček + bublina) |
 | Ctrl+K | panel Zkratky |
 | Ctrl+Shift+E | otevřít složku výstupů |
+| Ctrl+PrtSc | (0.5) výřez obrazovky odkudkoli – klávesa platí v celých Windows, dokud Paint-Boy běží |
 
 ## Rozvržení okna
 
