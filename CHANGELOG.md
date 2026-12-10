@@ -1,5 +1,18 @@
 # Změny
 
+## 0.7.0 – 2026-12-10
+
+Volby k 0.6: 1a (barva pro každý nástroj), 2a (Výřez a Vložit s textem), 3a (nabídka na pravé tlačítko) a nová ikona.
+
+- **Barva pro každý nástroj** (jako Greenshot a Snagit): šipka, rámeček, text, číslo… si pamatují svou barvu 1; nová je
+  výchozí červená. Výběr, ořez, kapátko a guma vlastní barvu nemají: barva zvolená v nich (třeba kapátkem) přejde na
+  nástroj, který přijde potom. Zvýrazňovač má svou žlutou jako dřív. Vypnout jde v `PaintBoy.ini` (`color.pertool`).
+- **Lišta:** Výřez a Vložit mají vedle ikony i text, jako Hotovo.
+- **Pravé tlačítko na objektu** (u výběru a nástrojů objektů): Upravit, Kopie vedle (Ctrl+D), Do popředí, Smazat (Del).
+  Do popředí nakreslí objekt znovu navrch (objekty jsou v obrázku jako pixely); smazat a upravit jde to, přes co se
+  pak nekreslilo (jinak Ctrl+Z). U tužky, gumy, výplně a kapátka zůstává pravé tlačítko barvou 2 jako v Malování.
+- **Nová ikona aplikace:** tmavomodrá dlaždice, tužka a za ní rychlý oranžovo-červený tah, který končí šipkou.
+
 ## 0.6.0 – 2026-12-10
 
 Páté zadání (docs/ZADANI.md): zaoblená šipka na ráně, nejpoužívanější věci na ráně, údaje o obrázku dole; volby 1a, 2a + 2b.

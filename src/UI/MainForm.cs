@@ -90,6 +90,7 @@ namespace PaintBoy.UI
             canvas.SpaceHeld = () => spaceDown;
             canvas.PointerMoved += p => stPos.Text = p.HasValue && doc != null && p.Value.X >= 0 && p.Value.Y >= 0 && p.Value.X < doc.Width && p.Value.Y < doc.Height
                 ? $"{(int)Math.Floor(p.Value.X)}, {(int)Math.Floor(p.Value.Y)} px" : "";
+            canvas.ObjectMenu = ObjectMenu;
             canvas.ViewChanged += () => { stZoom.Text = $"{Math.Round(canvas.Zoom * 100)} %"; opts.SyncZoom(canvas.Zoom); };
             canvas.CanvasResizeRequested += sz => ResizeCanvas(sz.Width, sz.Height, ContentAlignment.TopLeft, "Velikost plátna");
             Recovery.Init(Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? Path.GetTempPath(), "obnova"));
@@ -163,6 +164,7 @@ namespace PaintBoy.UI
             tool = t;
             canvas.Tool = t;
             canvas.Cursor = t.Cursor;
+            LoadToolColor(t);
             t.Activate();
             toolBox.Invalidate();
             gallery?.Invalidate();
@@ -207,7 +209,7 @@ namespace PaintBoy.UI
         public void SetColor(Color c, int which)
         {
             if (which == 1 && tool is HighlighterTool) { Settings.Set("highlighter.color", c); opts.Show(tool); palette.Invalidate(); return; }
-            if (which == 1) c1 = c; else c2 = c;
+            if (which == 1) { c1 = c; RememberToolColor(c); } else c2 = c;
             Settings.Set("color.1", c1); Settings.Set("color.2", c2);
             if (tool is ObjTool ot) ot.Recolor(c1, c2);
             palette.Invalidate();

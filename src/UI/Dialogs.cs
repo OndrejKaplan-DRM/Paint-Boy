@@ -220,7 +220,8 @@ namespace PaintBoy.UI
                 foreach (var c in g) lines.Add($"    {c.KeyText,-16} {c.Text}" + (c.Bound.Count > 1 ? " (také " + string.Join(", ", c.Bound.Skip(1).Select(Cmd.KeyName)) + ")" : ""));
             }
             lines.AddRange(new[] { "", "MYŠ A KLÁVESY",
-                "  Levé tlačítko = barva 1, pravé = barva 2 (u gumy naopak).",
+                "  Levé tlačítko = barva 1, pravé = barva 2 (u gumy naopak). Každý nástroj si pamatuje svou barvu 1 (šipka, rámeček, text…).",
+                "  Pravé tlačítko na nakresleném objektu (u výběru a nástrojů objektů): Upravit, Kopie vedle, Do popředí, Smazat.",
                 "  Ctrl+kolečko = zoom, kolečko = posun, Shift+kolečko = posun do stran, mezerník+táhnutí nebo prostřední tlačítko = posun.",
                 $"  {K("widthdown")} a {K("widthup")} = tenčí a silnější čára, Alt+1…9 = rychlé barvy (1 červená, 2 černá, 3 bílá, 4 žlutá, 5 zelená, 6 modrá), Tab = předchozí nástroj.",
                 "  Shift = vodorovně, svisle, po 15°, čtverec a kruh. Ctrl+D = kopie výběru nebo objektu kousek vedle.",

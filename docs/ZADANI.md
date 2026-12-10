@@ -176,3 +176,16 @@ nebo 256 souborů“; 2c ne („každý si udělá Ctrl A/V Ctrl C“); 3 (červ
 | Na ráně | nahoru v panelu šipka, číslo, zvýrazňovač, obdélník, text (Oblíbené jako ve Snagitu); červená je výchozí barva 1, nic nového na lištu |
 | Info dole | místo nápovědy k barvám dva řádky: px, DPI, cm, počet barev / jméno, velikost, složka (jako stavový řádek IrfanView) |
 | Úklid | do Koše, co je nad 256 nejnovějších nebo starší než 256 dní; jen soubory podle šablony jména |
+
+## 2026-12-10 21:22 – šesté zadání (volby k 0.6 a ikona)
+
+Volby: 1a (každý nástroj si pamatuje svou barvu), 2a (Výřez a Vložit s textem; doporučovala jsem b), 3a (pravé tlačítko
+na objektu: Kopie, Smazat, Do popředí; doporučovala jsem b).
+
+Doslova: „Hele a udělej tomu hezčí ikonku - primitivní neznamená ošklivý. Ale praktický a harmonický... Udělej ikonku,
+který reprezentuje malování, kreslení a praktičnost, rychlost a eleganci“
+
+Výklad: ikona vybraná z 6 náčrtů (dlaždice, tužka, tah, šipka, zvýrazňovač v různých kombinacích): tužka = kreslení,
+švih tahu = rychlost, šipka = popisky ve snímku, tmavomodrá dlaždice a dvě teplé barvy = klid a elegance; v 16 px zůstane
+oranžová šipka a žlutý roh tužky. „Do popředí“ v obrázku bez vrstev = nakreslit objekt znovu navrch.
+

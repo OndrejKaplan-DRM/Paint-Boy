@@ -108,6 +108,15 @@ namespace PaintBoy.UI
             return b;
         }
 
+        /// <summary>Tlačítko s ikonou i krátkým textem (Ondřej 2026-12-10, 2a: Výřez a Vložit jako Hotovo).</summary>
+        ToolStripButton Labeled(string id, string text)
+        {
+            var b = Button(id);
+            b.AutoSize = true; b.Text = text; b.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+            b.TextImageRelation = TextImageRelation.ImageBeforeText; b.Padding = new Padding(Ui.S(2), 0, Ui.S(4), 0);
+            return b;
+        }
+
         void BuildMenu()
         {
             menu.Renderer = Renderer;
@@ -174,7 +183,7 @@ namespace PaintBoy.UI
             bar.Padding = new Padding(Ui.S(4), Ui.S(2), Ui.S(4), Ui.S(2));
             // jen to, co se dělá pořád; ořez, otáčení a velikost jsou v nabídce Obrázek (Ondřej 2026-12-10: ubrat, nic dvakrát)
             foreach (var id in new[] { "new", "open", "save", "drag", "|", "capture", "|", "paste", "copy", "|", "undo", "redo", "|" })
-                bar.Items.Add(id == "|" ? new ToolStripSeparator() : id == "drag" ? DragOutButton() : (ToolStripItem)Button(id));
+                bar.Items.Add(id == "|" ? new ToolStripSeparator() : id == "drag" ? DragOutButton() : id == "capture" ? Labeled(id, "Výřez") : id == "paste" ? Labeled(id, "Vložit") : (ToolStripItem)Button(id));
             AddDoneButton();
             foreach (var id in new[] { "|", "zoomout" })
                 bar.Items.Add(id == "|" ? new ToolStripSeparator() : (ToolStripItem)Button(id));

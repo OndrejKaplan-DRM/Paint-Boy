@@ -100,6 +100,8 @@ namespace PaintBoy.App
             D("start.paste", true, "při startu vložit obrázek ze schránky (ne vlastní výsledek z minula)"),
             D("crop.instant", true, "ořez hned po puštění myši (Ctrl+Z vrátí)"),
             D("done.minimize", false, "Hotovo (Ctrl+Enter) po zkopírování schová okno na lištu"),
+            D("color.pertool", true, "každý nástroj si pamatuje svou barvu 1 (jako Greenshot a Snagit); ne = jedna barva pro všechny"),
+            D("tool.colors", "", "zapamatované barvy nástrojů: šipka=#E0201B;text=#000000 (prázdné = výchozí barva 1)"),
             D("start.windows", false, "spouštět s Windows schovaně (bez okna a ikony), ať Ctrl+PrtSc jde hned; zavření okna ho jen schová"),
             D("out.tidy", true, "úklid složky výstupů: staré obrázky Paint-Boye do Koše (jednou denně při startu)"),
             D("out.keep.days", 256, "úklid: do Koše obrázky starší než tolik dní (0 = podle stáří ne)", 0, 100000),
@@ -185,6 +187,7 @@ namespace PaintBoy.App
         public static bool Bool(string key) => string.Equals(Str(key), "true", StringComparison.OrdinalIgnoreCase) || Str(key) == "1";
 
         public static Color Col(string key) => ParseColor(Str(key), ParseColor(defs[key].Default, Color.Black));
+        public static Color DefaultCol(string key) => ParseColor(defs[key].Default, Color.Black);
 
         public static void Set(string key, object value)
         {

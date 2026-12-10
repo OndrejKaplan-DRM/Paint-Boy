@@ -171,26 +171,92 @@ namespace PaintBoy.UI
             },
             ["duplicate"] = g => { g.R(3.5f, 3.5f, 11.5f, 11.5f, 1.5f); g.R(9, 9, 11.5f, 11.5f, 1.5f); g.L(14.75f, 12.5f, 14.75f, 17); g.L(12.5f, 14.75f, 17, 14.75f); },
             ["outdir"] = g => { g.Pl(3.5f, 18.5f, 3.5f, 5.5f, 9, 5.5f, 11.2f, 8.2f, 20.5f, 8.2f, 20.5f, 18.5f, 3.5f, 18.5f); g.L(12, 10.5f, 12, 16.5f); g.Pl(9.4f, 14, 12, 16.6f, 14.6f, 14); },
+            ["front"] = g => { g.R(3.5f, 3.5f, 11, 11, 1.5f); g.Fr(g.ink, 9.2f, 9.2f, 11.6f, 11.6f); },
             ["cancel"] = g => { g.L(6.5f, 6.5f, 17.5f, 17.5f); g.L(17.5f, 6.5f, 6.5f, 17.5f); },
-            ["app"] = g => {
-                using (var p = FlatRenderer.Round(new Rectangle(0, 0, (int)(24 * g.s), (int)(24 * g.s)), (int)(5 * g.s)))
-                using (var b = new SolidBrush(Color.FromArgb(30, 111, 217))) g.g.FillPath(b, p);
-                using (var bub = new GraphicsPath())
-                {
-                    var r = new RectangleF(3 * g.s, 3.5f * g.s, 14.5f * g.s, 10 * g.s); float d = 5 * g.s;
-                    bub.AddArc(r.Left, r.Top, d, d, 180, 90); bub.AddArc(r.Right - d, r.Top, d, d, 270, 90);
-                    bub.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-                    bub.AddLine(10.5f * g.s, r.Bottom, 5.5f * g.s, 18 * g.s); bub.AddLine(5.5f * g.s, 18 * g.s, 6.5f * g.s, r.Bottom);
-                    bub.AddArc(r.Left, r.Bottom - d, d, d, 90, 90); bub.CloseFigure();
-                    g.g.FillPath(Brushes.White, bub);
-                }
-                g.Bar(Color.FromArgb(160, 185, 225), 6, 7, 14.5f, 7, 1.5f); g.Bar(Color.FromArgb(160, 185, 225), 6, 10.2f, 11.8f, 10.2f, 1.5f);
-                using (var w = new Pen(Color.White, 4.6f * g.s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.g.DrawLine(w, 20.6f * g.s, 20.6f * g.s, 15.2f * g.s, 15.2f * g.s);
-                g.Fp(Color.White, 11.2f, 11.2f, 19.4f, 13, 13, 19.4f);
-                using (var r = new Pen(Red, 2.6f * g.s) { StartCap = LineCap.Round }) g.g.DrawLine(r, 20.4f * g.s, 20.4f * g.s, 15.6f * g.s, 15.6f * g.s);
-                g.Fp(Red, 12.4f, 12.4f, 18.2f, 13.7f, 13.7f, 18.2f);
-            },
+            ["app"] = g => AppIcon(g.g, g.s),
         };
+
+        // ---- ikona aplikace (Ondřej 2026-12-10: „hezčí… malování, kreslení, praktičnost, rychlost a elegance“):
+        // tmavomodrá dlaždice, tužka z rohu a za ní rychlý oranžovo-červený tah, který končí šipkou. Návrh vybraný z 6 variant.
+        static readonly PointF[] Swoosh = { new PointF(7.2f, 14.6f), new PointF(9.4f, 9.0f), new PointF(15.6f, 4.0f), new PointF(19.9f, 12.2f) };
+
+        static PointF Bez(PointF[] p, float t)
+        {
+            float u = 1 - t;
+            return new PointF(u * u * u * p[0].X + 3 * u * u * t * p[1].X + 3 * u * t * t * p[2].X + t * t * t * p[3].X,
+                              u * u * u * p[0].Y + 3 * u * u * t * p[1].Y + 3 * u * t * t * p[2].Y + t * t * t * p[3].Y);
+        }
+
+        static void AppIcon(Graphics g, float s)
+        {
+            PointF P(float x, float y) => new PointF(x * s, y * s);
+            var tileRect = new RectangleF(0.5f * s, 0.5f * s, 23 * s, 23 * s);
+            using (var tile = RoundF(tileRect, 5.5f * s))
+            {
+                using (var b = new LinearGradientBrush(new PointF(0, -1), new PointF(0, 24 * s + 1), Color.FromArgb(51, 78, 134), Color.FromArgb(19, 28, 51)))
+                    g.FillPath(b, tile);
+                using (var b = new LinearGradientBrush(new PointF(0, -1), new PointF(0, 24 * s + 1), Color.White, Color.White))
+                {   // lesk nahoře: průhlednost jen v horní polovině (GDI+ přechod mimo rozsah opakuje, proto celý rozsah a barvy po bodech)
+                    b.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(41, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), Color.FromArgb(0, 255, 255, 255) }, Positions = new[] { 0f, 0.5f, 1f } };
+                    g.FillPath(b, tile);
+                }
+                // tah se šipkou: tenký u hrotu tužky, k hlavě silnější
+                const int N = 160;
+                var pts = new PointF[N + 1]; var cum = new float[N + 1];
+                for (int i = 0; i <= N; i++) { pts[i] = Bez(Swoosh, i / (float)N); if (i > 0) cum[i] = cum[i - 1] + Dist(pts[i], pts[i - 1]); }
+                float L = cum[N], hl = 5.7f, hw = 3.9f, w0 = 1.1f, w1 = 3.2f, send = L - hl * 0.55f;
+                PointF At(float d) { int i = 1; while (i < N && cum[i] < d) i++; float f = (d - cum[i - 1]) / Math.Max(1e-5f, cum[i] - cum[i - 1]); return new PointF(pts[i - 1].X + (pts[i].X - pts[i - 1].X) * f, pts[i - 1].Y + (pts[i].Y - pts[i - 1].Y) * f); }
+                const int M = 60;
+                var left = new PointF[M + 1]; var right = new PointF[M + 1];
+                for (int i = 0; i <= M; i++)
+                {
+                    var p = At(send * i / M); var q = At(send * Math.Min(M, i + 1) / M); var o = At(send * Math.Max(0, i - 1) / M);
+                    float dx = q.X - o.X, dy = q.Y - o.Y, l = (float)Math.Sqrt(dx * dx + dy * dy); if (l < 1e-5f) l = 1;
+                    float nx = -dy / l, ny = dx / l, half = (w0 + (w1 - w0) * (float)Math.Pow(i / (float)M, 0.7)) / 2;
+                    left[i] = P(p.X + nx * half, p.Y + ny * half); right[i] = P(p.X - nx * half, p.Y - ny * half);
+                }
+                var tip = pts[N]; var bas = At(L - hl);
+                float ux = tip.X - bas.X, uy = tip.Y - bas.Y, ul = (float)Math.Sqrt(ux * ux + uy * uy); ux /= ul; uy /= ul;
+                float hx = -uy, hy = ux;
+                var poly = new List<PointF>(left); for (int i = M; i >= 0; i--) poly.Add(right[i]);
+                using (var b = new LinearGradientBrush(P(Swoosh[0].X - 0.5f, Swoosh[0].Y + 0.5f), P(Swoosh[3].X + 0.5f, Swoosh[3].Y - 0.5f), Color.FromArgb(255, 138, 61), Color.FromArgb(227, 36, 27)))
+                {   // tělo, hlava a kulatý začátek zvlášť: sjednocená cesta by v místě překryvu nechala díru
+                    g.FillPolygon(b, poly.ToArray());
+                    g.FillPolygon(b, new[] { P(tip.X, tip.Y), P(bas.X + hx * hw, bas.Y + hy * hw), P(bas.X + ux * hl * 0.18f, bas.Y + uy * hl * 0.18f), P(bas.X - hx * hw, bas.Y - hy * hw) });
+                    g.FillEllipse(b, (Swoosh[0].X - w0 / 2) * s, (Swoosh[0].Y - w0 / 2) * s, w0 * s, w0 * s);
+                }
+                // tužka z levého dolního rohu, hrot na začátku tahu (oříznutá dlaždicí)
+                var st = g.Save();
+                g.SetClip(tile);
+                float ang = (float)(Math.Atan2(Swoosh[0].Y - Swoosh[1].Y, Swoosh[0].X - Swoosh[1].X) * 180 / Math.PI);
+                g.TranslateTransform(Swoosh[0].X * s, Swoosh[0].Y * s);
+                g.RotateTransform(ang);
+                float w = 3.6f, cone = w * 1.45f, len = 16;
+                void Poly(Color c, params float[] xy) { var a = new PointF[xy.Length / 2]; for (int i = 0; i < a.Length; i++) a[i] = P(xy[2 * i], xy[2 * i + 1]); using (var b = new SolidBrush(c)) g.FillPolygon(b, a); }
+                void Rect(Color c, float x, float y, float rw, float rh) { using (var b = new SolidBrush(c)) g.FillRectangle(b, x * s, y * s, rw * s, rh * s); }
+                if (s * 24 < 24) Rect(Color.FromArgb(255, 201, 40), cone - 0.05f, -w / 2, len, w);
+                else
+                {
+                    Rect(Color.FromArgb(255, 224, 102), cone - 0.05f, -w / 2, len, w / 3 + 0.05f);
+                    Rect(Color.FromArgb(255, 201, 40), cone - 0.05f, -w / 6, len, w / 3 + 0.05f);
+                    Rect(Color.FromArgb(240, 165, 0), cone - 0.05f, w / 6, len, w / 3);
+                }
+                Poly(Color.FromArgb(245, 211, 166), 0, 0, cone, -w / 2, cone, w / 2);
+                Poly(Color.FromArgb(226, 181, 126), 0, 0, cone, w / 2, cone, w / 6);
+                Poly(Color.FromArgb(31, 41, 55), -0.15f, 0, cone * 0.36f, -w * 0.18f, cone * 0.36f, w * 0.18f);
+                g.Restore(st);
+            }
+        }
+
+        static float Dist(PointF a, PointF b) => (float)Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+        static GraphicsPath RoundF(RectangleF r, float rad)
+        {
+            var p = new GraphicsPath(); float d = rad * 2;
+            p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure(); return p;
+        }
 
         static readonly Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>();
 

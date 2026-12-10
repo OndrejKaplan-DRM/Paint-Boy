@@ -344,8 +344,14 @@ namespace PaintBoy.UI
                 for (int i = 0; i < hs.Length; i++)
                     if (Rectangle.Inflate(hs[i], Ui.S(3), Ui.S(3)).Contains(e.Location)) { edge = i; edgeSize = Doc.Bmp.Size; Capture = true; return; }
             }
+            if (e.Button == MouseButtons.Right && (Tool == null || !Tool.Busy) && ObjectMenu != null && ObjectMenu(ToImage(e.Location), e.Location))
+            { swallowRightUp = true; return; }      // pravé tlačítko na objekt = nabídka (nástroj klik nedostane)
             Tool?.Down(e, ToImage(e.Location));
         }
+
+        /// <summary>Pravé tlačítko nad nakresleným objektem: MainForm ukáže nabídku a vrátí true.</summary>
+        public Func<PointF, Point, bool> ObjectMenu;
+        bool swallowRightUp;
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
@@ -385,6 +391,7 @@ namespace PaintBoy.UI
                 if (edgeSize != Doc.Bmp.Size) CanvasResizeRequested?.Invoke(edgeSize);
                 return;
             }
+            if (e.Button == MouseButtons.Right && swallowRightUp) { swallowRightUp = false; return; }
             Tool?.Up(e, ToImage(e.Location));
         }
 

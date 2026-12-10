@@ -1,4 +1,4 @@
-# Funkce Paint-Boy 0.6
+# Funkce Paint-Boy 0.7
 
 Úplný seznam kláves je v aplikaci (F1 a panel **Zkratky**, Ctrl+K) a vzniká z jediného místa (`BuildCommands`, `BuildQuickCommands`
 a třídy nástrojů). Klávesy si jde změnit; níže jsou výchozí. Tady je přehled podle práce.
@@ -65,7 +65,7 @@ a hned se ukážou v nabídkách, bublinách lišty i v nápovědě F1.
 ## Rozvržení okna
 
 Nahoře nabídky (Soubor, Úpravy, Obrázek, Nástroje, Barvy, Zobrazení, **Zkratky**, Nápověda), lišta příkazů (nový, otevřít,
-uložit, přetáhnout, výřez obrazovky, vložit, kopírovat, zpět, znovu, **Hotovo**, zoom, historie) a lišta voleb zvoleného nástroje.
+uložit, přetáhnout, **Výřez**, **Vložit** (obě s textem od 0.7), kopírovat, zpět, znovu, **Hotovo**, zoom, historie) a lišta voleb zvoleného nástroje.
 Vlevo nástroje v **jednom sloupci** (v nízkém okně ve dvou): Výběr, Ořez · **Šipka, Číslo, Zvýrazňovač, Obdélník, Text**
 (nejpoužívanější, 0.6) · Tužka, Guma, Výplň, Kapátko · Nadpis, Bublina, Čára, Elipsa · Značka, Zakrytí. Ostatní nástroje (laso, pero, fixa,
 zahnuté a zvlněné čáry, mnohoúhelník, tvary, popisek, zvýraznění oblasti, jednotlivé značky) jsou v nabídce Nástroje,
@@ -73,6 +73,16 @@ v galerii a na klávesách. Vpravo **galerie tvarů a značek** (F9) a pod ní *
 (barva 1 a 2, **32 barev ve 2 řadách**, 256 barev, vlastní barva) a vedle ní **údaje o obrázku** (0.6): rozměr v px, DPI,
 velikost při tisku, počet barev, jméno, velikost souboru a složka; klik na první řádek otevře Vlastnosti, na druhý složku.
 Stavový řádek: nápověda nástroje, ✓ Uloženo, poloha kurzoru, výběr, zoom.
+
+**Barvy (0.7):** každý nástroj si pamatuje svou barvu 1 (jako Greenshot a Snagit) – šipka, rámeček a text zůstanou červené,
+i když tužka kreslí černě; nový nástroj začíná výchozí červenou. Výběr, ořez, kapátko a guma vlastní barvu nemají: barva
+zvolená v nich přejde na nástroj zvolený potom (kapátko vrací nabranou barvu nástroji, ze kterého přišlo). Zvýrazňovač má
+svou žlutou. Barva 2 je společná. Jedna barva pro všechny: `color.pertool = false` v `PaintBoy.ini`.
+
+**Pravé tlačítko na objektu (0.7):** u výběru a nástrojů objektů ukáže nad šipkou, rámečkem, textem, číslem… nabídku
+**Upravit**, **Kopie vedle** (Ctrl+D), **Do popředí**, **Smazat** (Del). Objekty jsou v obrázku jako pixely (bez vrstev):
+Do popředí objekt nakreslí znovu navrch (Ctrl+Z vrátí), Upravit a Smazat jdou u objektu, přes který se pak nic nekreslilo.
+U tužky, gumy, výplně a kapátka je pravé tlačítko dál barva 2.
 
 ## Nástroje (klávesa)
 
