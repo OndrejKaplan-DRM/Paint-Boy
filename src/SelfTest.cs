@@ -491,6 +491,20 @@ namespace PaintBoy
             }
         }
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int rop);
+
+        /// <summary>Snímek obrazovky i s vrstvenými okny (ukazatel průvodce): BitBlt se SRCCOPY | CAPTUREBLT, jen ve Windows.
+        /// CopyFromScreen kombinaci příznaků nepustí (výčet CopyPixelOperation nemá příznaky).</summary>
+        static bool ScreenBlt(Graphics g, Rectangle r)
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) return false;
+            IntPtr screen = GetDC(IntPtr.Zero), dst = g.GetHdc();
+            try { return BitBlt(dst, 0, 0, r.Width, r.Height, screen, r.X, r.Y, 0x00CC0020 | 0x40000000); }
+            finally { g.ReleaseHdc(dst); ReleaseDC(IntPtr.Zero, screen); }
+        }
+
         static void ShotWindow(string name, bool activate = true)
         {
             Pump();
@@ -501,8 +515,8 @@ namespace PaintBoy
                 var r = F.RectangleToScreen(F.ClientRectangle);
                 using (var b = new Bitmap(r.Width, r.Height))
                 {
-                    using (var g = Graphics.FromImage(b))   // CaptureBlt: i vrstvená okna (ukazatel průvodce)
-                        g.CopyFromScreen(r.Location, Point.Empty, r.Size, Environment.OSVersion.Platform == PlatformID.Win32NT ? CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt : CopyPixelOperation.SourceCopy);
+                    using (var g = Graphics.FromImage(b))
+                        if (!ScreenBlt(g, r)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
                     b.Save(Path.Combine(dir, name), ImageFormat.Png);
                 }
             }
