@@ -3,6 +3,7 @@
 // Ctrl+S nového obrázku do složky výstupů (otevřený soubor nikdy), žádné tiché ukládání, vložení při startu, arch ikon.
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
@@ -23,13 +24,50 @@ namespace PaintBoy
             using (var b = ImageIO.Load(path, out _)) return b.Size == D.Bmp.Size && Raster.CountDiff(b, D.Bmp) == 0;
         }
 
+        /// <summary>Porovnání vyhlazení písma (Ondřej: text je rozmazaný a nevýrazný): stejný text v několika nastaveních GDI+.</summary>
+        static void TextSharpnessSheet()
+        {
+            var variants = new (string name, Action<Graphics> set)[]
+            {
+                ("A teď: posun půl px, AntiAliasGridFit, HQ", g => Model.Obj.Setup(g)),
+                ("B bez posunu půl px", g => { Model.Obj.Setup(g); g.PixelOffsetMode = PixelOffsetMode.None; }),
+                ("C B + lineární míchání", g => { Model.Obj.Setup(g); g.PixelOffsetMode = PixelOffsetMode.None; g.CompositingQuality = CompositingQuality.AssumeLinear; }),
+                ("D B + kontrast 0", g => { Model.Obj.Setup(g); g.PixelOffsetMode = PixelOffsetMode.None; g.TextContrast = 0; }),
+                ("E B + kontrast 12", g => { Model.Obj.Setup(g); g.PixelOffsetMode = PixelOffsetMode.None; g.TextContrast = 12; }),
+                ("F ClearType bez posunu", g => { Model.Obj.Setup(g); g.PixelOffsetMode = PixelOffsetMode.None; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit; }),
+                ("G AntiAlias bez mřížky", g => { Model.Obj.Setup(g); g.PixelOffsetMode = PixelOffsetMode.None; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; }),
+            };
+            int rowH = 46, w = 1180;
+            using (var b = Raster.New(w, variants.Length * rowH + 10, Color.White))
+            {
+                using (var lg = Graphics.FromImage(b)) using (var lf = new Font("Segoe UI", 8.5f))
+                    for (int i = 0; i < variants.Length; i++) lg.DrawString(variants[i].name, lf, Brushes.DimGray, 4, 8 + i * rowH);
+                for (int i = 0; i < variants.Length; i++)
+                    using (var g = Graphics.FromImage(b))
+                    {
+                        variants[i].set(g);
+                        float y = 6 + i * rowH;
+                        var f1 = Model.Fonts.Get("Arial", 20 * 96f / 72, false, false); var f2 = Model.Fonts.Get("Segoe UI", 14 * 96f / 72, false, false);
+                        {
+                            g.DrawString("Klikni zde", f1, Brushes.Black, new PointF(250, y), Model.Fonts.Format);
+                            g.DrawString("Klikni zde", f1, Brushes.Black, new PointF(420.5f, y + 0.5f), Model.Fonts.Format);
+                            using (var red = new SolidBrush(MainForm.QuickRed)) g.DrawString("Tady chybí jméno", f2, red, new PointF(590, y + 6), Model.Fonts.Format);
+                            g.DrawString("Tady chybí jméno", f2, Brushes.Black, new PointF(770, y + 6), Model.Fonts.Format);
+                            g.DrawString("Tučně", Model.Fonts.Get("Arial", 20 * 96f / 72, true, false), Brushes.Black, new PointF(950, y), Model.Fonts.Format);
+                        }
+                    }
+                b.Save(Path.Combine(dir, "text-ostrost.png"), ImageFormat.Png);
+            }
+        }
+
         static void Steps03()
         {
+            TextSharpnessSheet();
             var cmds = F.Commands;
             var dup = cmds.Values.SelectMany(c => c.Default.Select(k => (k, c.Id))).GroupBy(x => x.k).Where(g => g.Count() > 1)
                 .Select(g => Cmd.KeyName(g.Key) + ": " + string.Join("/", g.Select(x => x.Id))).ToList();
             Need($"výchozí klávesy jsou jedinečné ({cmds.Count} příkazů a nástrojů)", dup.Count == 0, string.Join(", ", dup));
-            var reserved = cmds.Values.SelectMany(c => c.Default.Where(k => KeyMap.Reserved(k) != null).Select(k => c.Id + " " + Cmd.KeyName(k))).ToList();
+            var reserved = cmds.Values.SelectMany(c => c.Default.Where(k => KeyMap.Reserved(k, c.Global) != null).Select(k => c.Id + " " + Cmd.KeyName(k))).ToList();
             Need("žádná výchozí klávesa není vyhrazená (AltGr, Esc, mezerník…)", reserved.Count == 0, string.Join(", ", reserved));
 
             // panel vlevo: jeden sloupec s každodenními nástroji; v nabídce Nástroje jsou všechny
@@ -183,6 +221,21 @@ namespace PaintBoy
 
             using (var sheet = Glyphs.Sheet(Color.FromArgb(70, 70, 70))) sheet.Save(Path.Combine(dir, "ikony.png"), ImageFormat.Png);
             ShotWindow("okno-04.png");
+
+            // výřez obrazovky odkudkoli (klávesa v celých Windows): zpráva WM_HOTKEY otevře snímek obrazovky
+            if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+            {
+                F.RegisterHotkeys();
+                Need("výřez odkudkoli: Ctrl+PrtSc zaregistrovaná ve Windows", F.GlobalHotkeyOk && cmds["globalcapture"].Keys == (Keys.Control | Keys.PrintScreen), cmds["globalcapture"].KeyText);
+                F.NewBlank(300, 200, Color.White); D.MarkSaved();
+                F.HotkeyRegion = false;
+                F.SimulateHotkey();
+                for (int i = 0; i < 20 && D.Width == 300; i++) { Thread.Sleep(50); Pump(); }
+                var vs = SystemInformation.VirtualScreen;
+                Need("výřez odkudkoli: klávesa otevře snímek celé obrazovky v Paint-Boyi", D.Width == vs.Width && D.Height == vs.Height, D.Bmp.Size + " vs " + vs.Size);
+                F.HotkeyRegion = true;
+            }
+            Need("klávesa pro celé Windows smí PrtSc, ale ne samotné písmeno", KeyMap.Reserved(Keys.Control | Keys.PrintScreen, true) == null && KeyMap.Reserved(Keys.D, true) != null && KeyMap.Reserved(Keys.PrintScreen) != null);
 
             // vložení ze schránky při startu
             F.NewBlank(640, 480, Color.White); D.Scratch = true;

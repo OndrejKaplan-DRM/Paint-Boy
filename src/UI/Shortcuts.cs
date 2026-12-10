@@ -163,9 +163,11 @@ namespace PaintBoy.UI
             C("done.minimize", "Hotovo po zkopírování schová okno na lištu");
             y += Ui.S(8);
             var tip = L("");
-            tip.Size = new Size(w, Ui.S(60));
+            tip.Size = new Size(w, Ui.S(80));
             tip.Text = "Hotovo (" + F.Commands["done"].KeyText + ") položí rozdělaný objekt, zkopíruje celý obrázek do schránky a nový obrázek uloží do složky výstupů. " +
-                       "Otevřený soubor se sám nikdy nepřepisuje – ten uloží Ctrl+S. Při zavření nebo novém obrázku se Paint-Boy vždy zeptá.";
+                       "Otevřený soubor se sám nikdy nepřepisuje – ten uloží Ctrl+S. Při zavření nebo novém obrázku se Paint-Boy vždy zeptá.\n" +
+                       "Výřez obrazovky odkudkoli: " + (F.Commands["globalcapture"].KeyText.Length > 0 ? F.Commands["globalcapture"].KeyText : "(bez klávesy)") +
+                       " – funguje i z jiného okna, když Paint-Boy běží (třeba schovaný na liště); klávesu změníš v záložce Klávesové zkratky.";
             return p;
         }
 
@@ -393,7 +395,7 @@ namespace PaintBoy.UI
                 if (capSlot >= 0 && capSlot < c.Bound.Count) { var old = c.Bound[capSlot]; c.Bound.RemoveAt(capSlot); F.SaveKeys(); P.Say($"{c.Text}: klávesa {Cmd.KeyName(old)} smazána"); }
                 Cancel(); Rebuild(); return;
             }
-            string why = KeyMap.Reserved(k);
+            string why = KeyMap.Reserved(k, c.Global);
             if (why != null) { P.Warn($"{Cmd.KeyName(k)} nejde: {why}. Zkus jinou, Esc zruší."); return; }
             var had = KeyMap.Assign(F.Commands.Values, c, k, capSlot);
             F.SaveKeys();

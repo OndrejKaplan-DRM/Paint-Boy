@@ -322,7 +322,7 @@ namespace PaintBoy.UI
             bool typing = focused is TextBoxBase || focused is ComboBox || focused is UpDownBase || (focused?.Parent is UpDownBase);
             Keys key = keyData & Keys.KeyCode, mods = keyData & Keys.Modifiers;
             bool editing = tool != null && tool.Editing;
-            var bound = KeyMap.Find(cmds.Values, keyData);
+            var bound = KeyMap.Find(cmds.Values.Where(c => !c.Global), keyData);      // klávesy pro celé Windows chodí přes WM_HOTKEY
             // při psaní textu patří písmena textu; Ctrl+Enter text položí, a je-li to klávesa Hotovo, rovnou i hotovo
             if (editing && (mods == Keys.None || mods == Keys.Shift || keyData == (Keys.Control | Keys.Enter) && bound == null))
                 return base.ProcessCmdKey(ref msg, keyData);
@@ -421,6 +421,7 @@ namespace PaintBoy.UI
             if (opt.SelfTestDir != null) BeginInvoke(new Action(() => SelfTest.Run(this, opt.SelfTestDir)));
             if (opt.ProbeFile == null && opt.SelfTestDir == null) BeginInvoke(new Action(OfferRecovery));
             BeginInvoke(new Action(() => StartPaste()));
+            RegisterHotkeys();
             StartAutosave();
         }
 
@@ -437,6 +438,7 @@ namespace PaintBoy.UI
             Settings.Set("ui.gallery", showGallery);
             if (opt.SelfTestDir == null && opt.ProbeFile == null) Settings.Save();
             autosaveTimer?.Stop();
+            UnregisterHotkeys();
             Recovery.Shutdown();
             Application.Idle -= OnIdle;
             base.OnFormClosing(e);

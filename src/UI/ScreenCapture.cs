@@ -11,9 +11,9 @@ namespace PaintBoy.UI
 {
     static class ScreenCapture
     {
-        public static Bitmap Take(Form owner, bool region)
+        public static Bitmap Take(Form owner, bool region, bool hideOwner = true)
         {
-            bool hide = Settings.Bool("capture.hide");
+            bool hide = hideOwner && Settings.Bool("capture.hide");      // klávesa odkudkoli: okno vzadu nebo na liště se neschovává
             int delay = Settings.Int("capture.delay");
             var state = owner.WindowState;
             if (hide) { owner.Hide(); Application.DoEvents(); Thread.Sleep(260); }

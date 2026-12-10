@@ -15,6 +15,7 @@ namespace PaintBoy.UI
         /// <summary>Platné klávesy; první se ukazuje v nabídkách a bublinách.</summary>
         public readonly List<Keys> Bound = new List<Keys>();
         public Tool Tool;                       // příkaz, který zvolí nástroj
+        public bool Global;                     // klávesa platí v celých Windows (RegisterHotKey), ne jen v okně
         public System.Drawing.Color Swatch;     // rychlá barva: v panelu zkratek kolečko té barvy
         public Action Run;
         public Func<bool> Enabled = () => true;
@@ -55,6 +56,7 @@ namespace PaintBoy.UI
                 case Keys.PageUp: return "PgUp";
                 case Keys.PageDown: return "PgDn";
                 case Keys.Insert: return "Ins";
+                case Keys.PrintScreen: return "PrtSc";
                 case Keys.Left: return "←";
                 case Keys.Right: return "→";
                 case Keys.Up: return "↑";
@@ -118,10 +120,14 @@ namespace PaintBoy.UI
         static bool IsModifierKey(Keys c) => c == Keys.ShiftKey || c == Keys.ControlKey || c == Keys.Menu || c == Keys.LWin || c == Keys.RWin ||
             c == Keys.LShiftKey || c == Keys.RShiftKey || c == Keys.LControlKey || c == Keys.RControlKey || c == Keys.LMenu || c == Keys.RMenu || c == Keys.Capital;
 
-        /// <summary>Proč se klávesa nedá přiřadit (null = dá).</summary>
-        public static string Reserved(Keys k)
+        /// <summary>Proč se klávesa nedá přiřadit (null = dá). Klávesa pro celé Windows smí PrtSc, ale potřebuje Ctrl, Alt nebo Shift
+        /// (kromě PrtSc a F-kláves), jinak by se v ostatních programech nedalo psát.</summary>
+        public static string Reserved(Keys k, bool global = false)
         {
             Keys c = k & Keys.KeyCode, m = k & Keys.Modifiers;
+            if (global && c == Keys.PrintScreen && (m & Keys.Control) != 0 && (m & Keys.Alt) != 0) return "Ctrl+Alt je na české klávesnici AltGr";
+            if (global && c == Keys.PrintScreen) return null;
+            if (global && m == Keys.None && !(c >= Keys.F1 && c <= Keys.F24)) return "klávesa pro celé Windows potřebuje Ctrl, Alt nebo Shift (jinak by se jinde nedalo psát)";
             if (c == Keys.None || IsModifierKey(c)) return "stiskni i písmeno nebo jinou klávesu";
             if ((m & Keys.Control) != 0 && (m & Keys.Alt) != 0) return "Ctrl+Alt je na české klávesnici AltGr (píše @, {, }, €…)";
             if (m == Keys.Alt && c >= Keys.A && c <= Keys.Z) return "Alt+písmeno otevírá nabídky";
@@ -147,7 +153,7 @@ namespace PaintBoy.UI
             {
                 int i = part.IndexOf('=');
                 if (i <= 0 || !cmds.TryGetValue(part.Substring(0, i).Trim(), out var c)) continue;
-                var keys = part.Substring(i + 1).Split('|').Select(Parse).Where(k => k != Keys.None && Reserved(k) == null).Distinct().Take(3).ToList();
+                var keys = part.Substring(i + 1).Split('|').Select(Parse).Where(k => k != Keys.None && Reserved(k, c.Global) == null).Distinct().Take(3).ToList();
                 foreach (var o in cmds.Values) if (o != c) o.Bound.RemoveAll(keys.Contains);
                 c.Bound.Clear(); c.Bound.AddRange(keys);
             }

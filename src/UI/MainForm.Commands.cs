@@ -123,7 +123,7 @@ namespace PaintBoy.UI
             var file = Top("&Soubor", "new", "open");
             recentMenu = new ToolStripMenuItem("Naposledy otevřené");
             file.DropDownItems.Add(recentMenu);
-            foreach (var id in new[] { "-", "save", "saveas", "outdir", "-", "done", "-", "capture", "capturefull", "-", "print", "preview", "-", "props", "-", "exit" })
+            foreach (var id in new[] { "-", "save", "saveas", "outdir", "-", "done", "-", "capture", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "-", "exit" })
                 file.DropDownItems.Add(id == "-" ? (ToolStripItem)new ToolStripSeparator() : MenuItem(id));
             file.DropDownOpening += (s, e) => FillRecent();
             Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "duplicate", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");
