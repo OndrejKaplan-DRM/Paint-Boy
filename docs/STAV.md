@@ -1,5 +1,21 @@
 # Stav Paint-Boy
 
+## 0.8.0 (2026-12-10)
+
+Sedmé zadání: ikona s písmenem A a tužkou šikmo svisle, průvodce na 2 minuty (docs/ZADANI.md).
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48657764457) |
+|---|---|---|
+| Testy jádra | 35 prošlo | 35 prošlo |
+| Zkouška ve skutečném okně | 110/110 | 116/116 |
+| Průvodce | doběhne celý zrychleně, 4 výsledky, zakrytí bez světlých px | totéž, scénář 126 s; snímky `pruvodce-*.png` i s ukazatelem |
+| Panel v nízkém okně | 2 sloupce, všechny nástroje vidět (bez opravy 8 schovaných) | totéž |
+| Start do 1000 ms | — | 283–292 ms |
+| Velikost | — | exe 546 kB, zip 250 kB |
+
+Neověřeno: průvodce v reálném čase na T460 (plynulost ukazatele, čitelnost pruhu při 125 %), spuštění z Nápovědy
+jako samostatný proces (CI zkouší scénář uvnitř zkušebního okna).
+
 ## 0.7.0 (2026-12-10)
 
 Volby k 0.6: 1a, 2a, 3a a nová ikona (docs/ZADANI.md, šesté zadání).
@@ -134,12 +150,12 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. Ondřejovy poznámky ze zkoušky 0.5–0.7 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat
+2. Ondřejovy poznámky ze zkoušky 0.5–0.8 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat
    na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
-   Barvy nástrojů `MainForm.Colors.cs`, nabídka objektu `MainForm.ObjectMenu.cs` (`ObjectActions` testuje zkouška bez nabídky),
-   ikona `Glyphs.AppIcon` (po změně `mono dist/PaintBoy/PaintBoy.exe --make-icon src/PaintBoy.ico` přes xvfb-run), zkouška 0.7 `SelfTest07.cs`.
-   Prohnutí: `LineObj.Handles/Drag`; údaje dole `UI/ImageInfo.cs` + `MainForm.Info.cs`; na pozadí `MainForm.Resident.cs`,
-   `App/Background.cs`, `Program.BackgroundGate`; úklid `App/Tidy.cs`; zkouška 0.6 `SelfTest06.cs`.
+   Průvodce: scénář `UI/Tutorial.cs` (kapitoly `Case1`–`Case4`, souřadnice ve výřezu; co závisí na písmu, měří
+   `TutorialScenes` při kreslení, viz `At["rc"]`), pruh a ukazatel `UI/TutorialView.cs`, okno `MainForm.Tutorial.cs`.
+   Barvy nástrojů `MainForm.Colors.cs`, nabídka objektu `MainForm.ObjectMenu.cs`, ikona `Glyphs.AppIcon`
+   (po změně `xvfb-run mono dist/PaintBoy/PaintBoy.exe --make-icon src/PaintBoy.ico`), zkoušky `SelfTest06–08.cs`.
 3. Mapa: panel × nabídka `MainForm.BuildTools` (`panelGroups`, `toolGroups`), klávesy `UI/KeyMap.cs` + `UI/Shortcuts.cs`,
    Hotovo a ukládání bez dialogu `UI/MainForm.Quick.cs` + `App/Output.cs`, oznámení `Canvas.Toast`, popisek
    `Model/Callout.cs` + `UI/QuickTools.cs`, zkouška 0.3–0.4 `SelfTest03.cs`. Ostatní `docs/MAP.md`.

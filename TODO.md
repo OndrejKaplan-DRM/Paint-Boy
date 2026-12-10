@@ -1,7 +1,7 @@
 # Co dál
 
 ## Teď
-- [ ] Ondřej vyzkouší 0.5–0.7 na T460 v provozu: ostrost písma, Ctrl+PrtSc z jiného okna i ze schovaného Paint-Boye,
+- [ ] Ondřej vyzkouší 0.5–0.8 na T460 v provozu (průvodce: Nápověda → Průvodce, Shift+F1): ostrost písma, Ctrl+PrtSc z jiného okna i ze schovaného Paint-Boye,
       prohnutí šipky prostředním táhlem, panel nahoře, údaje dole u palety, spouštění s Windows, barvy nástrojů,
       nabídka na pravé tlačítko, nová ikona na liště a v Průzkumníku, vejde se panel v jednom sloupci při 125 %.
 - [ ] Barva textu („černě psal, vyšel červený“): Ondřej neví, jestli měl obrys barvou 2; obrys je od 0.4 tenčí. Když se to
@@ -16,6 +16,10 @@
 - [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 0.8.0 (2026-12-10)
+- [x] Průvodce na 2 minuty se 4 případy a „co dál“ (mail, chat, požadavek); ikona s A a tužkou; oprava šířky panelu v nízkém okně.
+- [x] Windows CI 48657764457: testy 35/35, zkouška 116/116, start 283–292 ms.
 
 ## Hotovo v 0.7.0 (2026-12-10)
 - [x] Volby 1a 2a 3a: barva pro každý nástroj, Výřez a Vložit s textem, nabídka na pravé tlačítko nad objektem; nová ikona.

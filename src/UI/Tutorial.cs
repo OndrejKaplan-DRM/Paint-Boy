@@ -52,7 +52,7 @@ namespace PaintBoy.UI
         void Tick()
         {
             if (bar == null) return;
-            double s = Now / 1000 / speed;
+            double s = Math.Min(ScheduledMs / 1000, PlannedSeconds);    // čas podle scénáře: stejný při zkoušce i naostro
             bar.Clock((float)(s / PlannedSeconds), $"{(int)s / 60}:{(int)s % 60:00} / 2:00", paused);
         }
 
