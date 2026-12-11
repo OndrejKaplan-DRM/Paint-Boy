@@ -1,10 +1,13 @@
 // Úklid složky výstupů (Ondřej 2026-12-10: „256 dní, nebo 256 souborů“): obrázky Paint-Boye starší než N dní
-// nebo nad N nejnovějších jdou do Koše (ne natrvalo), jednou denně při startu. Jiné soubory ve složce se nikdy nemažou.
+// nebo nad N nejnovějších jdou do Koše (ne natrvalo), jednou denně při startu. Jiné soubory ve složce se nikdy nemažou:
+// bere se jen jméno přesně ve tvaru šablony (od 0.9; dřív stačilo, že jméno šablonou začíná).
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace PaintBoy.App
 {
@@ -22,14 +25,34 @@ namespace PaintBoy.App
             return p.Length >= 3 ? p : null;
         }
 
-        /// <summary>Které soubory uklidit: jen jména s předponou a příponou obrázku; starší než days dní,
+        /// <summary>Tvar jména podle šablony, přesně jak ho dává Output.Name: text šablony doslova, čísla data jako čísla,
+        /// volitelně pořadí „-2“. Soubor, který někdo přejmenoval nebo který jen stejně začíná (IMG_1234.jpg u šablony „IMG-{…}“,
+        /// PaintBoyPic-poznámka.png), úklid nebere. Šablona se jménem měsíce nebo dne sedí jen na ten měsíc (opatrná strana).</summary>
+        public static Regex Pattern(string template)
+        {
+            if (Prefix(template) == null) return null;
+            if (string.IsNullOrWhiteSpace(template)) template = Output.DefaultName;
+            string sample = Output.Name(template, new DateTime(2111, 11, 11, 11, 11, 11));
+            var sb = new StringBuilder("^");
+            for (int i = 0; i < sample.Length; i++)
+            {
+                if (!char.IsDigit(sample[i])) { sb.Append(Regex.Escape(sample[i].ToString())); continue; }
+                int run = 1;
+                while (i + 1 < sample.Length && char.IsDigit(sample[i + 1])) { i++; run++; }
+                sb.Append(run <= 2 ? @"\d{1,2}" : @"\d{" + run + "}");       // den, měsíc, hodina bez nuly mají 1–2 číslice; delší běhy přesně
+            }
+            sb.Append(@"(-\d+)?$");
+            return new Regex(sb.ToString(), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        }
+
+        /// <summary>Které soubory uklidit: jen jména ve tvaru šablony a s příponou obrázku; starší než days dní,
         /// nebo za count nejnovějšími (0 = to hledisko vypnuto). Soubor keep (otevřený obrázek) nikdy.</summary>
         public static List<string> Candidates(IEnumerable<(string path, DateTime time)> files, string template, DateTime now, int days, int count, string keep = null)
         {
             var res = new List<string>();
-            string prefix = Prefix(template);
-            if (prefix == null || days <= 0 && count <= 0) return res;
-            var ours = files.Where(f => Path.GetFileName(f.path).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            var shape = Pattern(template);
+            if (shape == null || days <= 0 && count <= 0) return res;
+            var ours = files.Where(f => shape.IsMatch(Path.GetFileNameWithoutExtension(f.path))
                                         && Exts.Contains(Path.GetExtension(f.path).ToLowerInvariant()))
                             .OrderByDescending(f => f.time).ToList();
             for (int i = 0; i < ours.Count; i++)

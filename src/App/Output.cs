@@ -72,7 +72,9 @@ namespace PaintBoy.App
                 else sb.Append('-');
             }
             string r = Regex.Replace(sb.ToString(), "-{2,}", "-").Trim('-', '.', '_');
-            return r.Length == 0 ? "PaintBoyPic" : r.Length > 120 ? r.Substring(0, 120) : r;
+            if (r.Length > 120) r = r.Substring(0, 120).TrimEnd('-', '.', '_');
+            if (Regex.IsMatch(r, @"^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$", RegexOptions.IgnoreCase)) r = "PaintBoy-" + r;     // jména zařízení ve Windows nejdou uložit
+            return r.Length == 0 ? "PaintBoyPic" : r;
         }
 
         /// <summary>Volná cesta: jméno.png, jinak jméno-2.png, jméno-3.png…</summary>

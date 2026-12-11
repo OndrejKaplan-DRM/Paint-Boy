@@ -31,6 +31,7 @@ namespace PaintBoy
             F = f; dir = outDir;
             Directory.CreateDirectory(dir);
             times["okno_ms"] = Program.Clock.ElapsedMilliseconds;
+            if (Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_JEN") == "rozlozeni") { LayoutChild(); return; }
             try { Steps(); }
             catch (Exception ex) { Need("výjimka", false, ex.ToString()); }
             Write();
@@ -409,6 +410,7 @@ namespace PaintBoy
             Steps08();
             Steps09();
             Steps10();
+            Steps11();
             SymbolSheet();
         }
 

@@ -15,6 +15,9 @@ namespace PaintBoy.UI
         public bool IsTutorialWindow => opt.Tutorial;
         public Tutorial CurrentTutorial => tutorial;
 
+        /// <summary>Naposledy spuštěné okno průvodce (zkouška na něj čeká).</summary>
+        public Process LastTutorialProcess { get; private set; }
+
         void TutorialCmd()
         {
             try
@@ -22,7 +25,7 @@ namespace PaintBoy.UI
                 Settings.Save();
                 string tmp = Path.Combine(Path.GetTempPath(), "PaintBoy-pruvodce-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".ini");
                 if (Settings.FilePath != null && File.Exists(Settings.FilePath)) File.Copy(Settings.FilePath, tmp, true);
-                Process.Start(new ProcessStartInfo(Application.ExecutablePath, $"--tutorial --settings \"{tmp}\"") { UseShellExecute = false });
+                LastTutorialProcess = Process.Start(new ProcessStartInfo(Application.ExecutablePath, $"--tutorial --settings \"{tmp}\"") { UseShellExecute = false });
                 Status("Průvodce se otevírá v novém okně – tvůj obrázek tu zůstane, jak je");
             }
             catch (Exception ex) { Dialogs.Ask(this, "Průvodce se nepodařilo spustit:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
@@ -35,7 +38,17 @@ namespace PaintBoy.UI
             SkipSavePrompt = true;
             Settings.Set("out.dir", Path.Combine(Path.GetTempPath(), "PaintBoy-pruvodce"));
             Settings.Set("out.tidy", false);
-            BeginInvoke(new Action(async () => await StartTutorial(1).ConfigureAwait(true)));
+            // zkouška (SelfTest11): rychlost přes proměnnou prostředí; pak se okno samo zavře a vedle dočasného nastavení nechá značku
+            double speed = 1; bool auto = false;
+            string env = Environment.GetEnvironmentVariable("PAINTBOY_PRUVODCE_ZKOUSKA");
+            if (!string.IsNullOrEmpty(env) && double.TryParse(env, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) && v > 0) { speed = v; auto = true; }
+            BeginInvoke(new Action(async () =>
+            {
+                await StartTutorial(speed).ConfigureAwait(true);
+                if (!auto) return;
+                try { File.WriteAllText(Settings.FilePath + ".hotovo", $"kapitol={tutorial.Chapters.Count};obrazku={tutorial.Results.Count};dobehl={tutorial.Finished}"); } catch { }
+                Close();
+            }));
         }
 
         /// <summary>Spustí scénář v tomto okně (zkouška ho pouští zrychleně).</summary>

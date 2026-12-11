@@ -111,6 +111,16 @@ namespace PaintBoy
             Need("Ano, ale uložení selže: okno zůstane, hlášení o chybě, obrázek je dál neuložený, žádný dočasný soubor",
                 !go && asked.Any(a => a.Contains("Uložení se nepovedlo")) && D.Dirty && Leftovers(dir) == 0, string.Join(" | ", asked.Select(a => a.Replace("\n", " "))));
 
+            // složka výstupů není dostupná (odpojený disk): Hotovo to musí říct, ne tvrdit „zkopírováno“ jako po úspěchu
+            string outKeep = Settings.Str("out.dir");
+            Settings.Set("out.dir", Path.Combine(file, "pod-souborem"));        // cesta pod existujícím souborem nejde vytvořit nikde
+            F.NewBlank(100, 60, Color.White); Scribble();
+            asked.Clear();
+            F.Commands["done"].Run(); Pump();
+            string said = F.StatusText;
+            Need("Hotovo s nedostupnou složkou výstupů: řekne, že se uložit nepovedlo, a obrázek zůstane neuložený", said.Contains("NEPOVEDLO") && D.Dirty && D.Path == null, said);
+            Settings.Set("out.dir", outKeep);
+
             // formát, který Paint-Boy neukládá (ICO): Ano nabídne Uložit jako; Zrušit v něm okno nezavře
             F.NewBlank(100, 60, Color.White); D.Path = Path.Combine(dir, "ikona-09.ico");
             Scribble();

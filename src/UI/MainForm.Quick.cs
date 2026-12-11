@@ -158,12 +158,14 @@ namespace PaintBoy.UI
             if (tool is CropTool ct && ct.HasRect) ct.Apply();
             tool?.Commit();
             CopyImage(Raster.Copy(doc.Bmp, doc.Bounds), "celý obrázek");
-            string saved = null;
-            if ((doc.Path == null || doc.AutoNamed) && !(doc.Scratch && doc.Untouched) && OutSaveNow()) saved = doc.Path;
+            bool own = (doc.Path == null || doc.AutoNamed) && !(doc.Scratch && doc.Untouched);       // obrázek, který má Hotovo samo uložit
+            string saved = own && OutSaveNow() ? doc.Path : null;
+            bool failed = own && saved == null;
             string msg = saved != null ? $"Zkopírováno a uloženo: {Output.FolderName}\\{Path.GetFileName(saved)}"
-                                       : "Zkopírováno do schránky" + (doc.Path != null ? " · otevřený soubor se sám nepřepisuje, uloží ho Ctrl+S" : "");
+                       : failed ? "Zkopírováno do schránky, ale ULOŽIT SE NEPOVEDLO – složka výstupů není dostupná (Ctrl+S uloží jinam)"
+                       : "Zkopírováno do schránky" + (doc.Path != null ? " · otevřený soubor se sám nepřepisuje, uloží ho Ctrl+S" : "");
             Status("Hotovo: " + msg);
-            canvas.Toast("✓ " + msg);
+            canvas.Toast((failed ? "⚠ " : "✓ ") + msg);
             if (Settings.Bool("done.minimize") && opt.SelfTestDir == null) WindowState = FormWindowState.Minimized;
         }
 

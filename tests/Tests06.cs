@@ -1,5 +1,6 @@
 // Testy 0.6: prohnutí rovné šipky prostředním táhlem, počet barev, text údajů o obrázku, výběr souborů k úklidu.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -59,21 +60,40 @@ namespace PaintBoy.Tests
         {
             var now = new DateTime(2026, 12, 10, 12, 0, 0);
             string P(string n) => System.IO.Path.Combine(Tmp, n);
-            var files = Enumerable.Range(0, 300).Select(i => (P($"PaintBoyPic-{i:000}.png"), now.AddHours(-i))).ToList();
-            files.Add((P("PaintBoyPic-old.jpg"), now.AddDays(-300)));
+            string N(DateTime t, string ext = ".png") => P(Output.Name(Output.DefaultName, t) + ext);
+            var files = Enumerable.Range(0, 300).Select(i => (N(now.AddHours(-i)), now.AddHours(-i))).ToList();
+            string oldest = N(now.AddDays(-300), ".jpg"), newest = N(now), last = N(now.AddHours(-299));
+            files.Add((oldest, now.AddDays(-300)));
             files.Add((P("muj-dokument.png"), now.AddDays(-900)));
             files.Add((P("PaintBoyPic-poznamky.txt"), now.AddDays(-900)));
             var c = Tidy.Candidates(files, Output.DefaultName, now, 256, 256);
             Need(c.Count == 300 - 256 + 1, "nad 256 nejnovějších a starší než 256 dní: " + c.Count);
             Need(!c.Contains(P("muj-dokument.png")) && !c.Contains(P("PaintBoyPic-poznamky.txt")), "cizí soubory a jiné přípony se nikdy neberou");
-            Need(c.Contains(P("PaintBoyPic-old.jpg")) && c.Contains(P("PaintBoyPic-299.png")) && !c.Contains(P("PaintBoyPic-000.png")), "bere nejstarší, nechá nejnovější");
-            var keep = Tidy.Candidates(files, Output.DefaultName, now, 256, 256, P("PaintBoyPic-299.png"));
-            Need(!keep.Contains(P("PaintBoyPic-299.png")), "otevřený obrázek se neuklidí");
+            Need(c.Contains(oldest) && c.Contains(last) && !c.Contains(newest), "bere nejstarší, nechá nejnovější");
+            var keep = Tidy.Candidates(files, Output.DefaultName, now, 256, 256, last);
+            Need(!keep.Contains(last), "otevřený obrázek se neuklidí");
             Need(Tidy.Candidates(files, Output.DefaultName, now, 0, 0).Count == 0, "0 a 0 = úklid vypnutý");
             Need(Tidy.Candidates(files, Output.DefaultName, now, 0, 256).Count == 300 + 1 - 256, "jen podle počtu");
-            Need(Tidy.Candidates(files, Output.DefaultName, now, 256, 0).Single() == P("PaintBoyPic-old.jpg"), "jen podle stáří");
+            Need(Tidy.Candidates(files, Output.DefaultName, now, 256, 0).Single() == oldest, "jen podle stáří");
             Need(Tidy.Prefix("{yyyyMMdd}") == null && Tidy.Candidates(files, "{yyyyMMdd}", now, 1, 1).Count == 0, "šablona bez předpony = úklid nic nebere");
             Need(Tidy.Prefix("Snímek obrazovky {yyyy}") == "Snimek-obrazovky", "předpona jako jméno souboru: " + Tidy.Prefix("Snímek obrazovky {yyyy}"));
+
+            // 0.9: jen jména přesně ve tvaru šablony – stejný začátek nestačí (úklid by jinak sebral cizí obrázky)
+            var old = now.AddDays(-900);
+            string stamp = Output.Name(Output.DefaultName, old);
+            var mixed = new List<(string, DateTime)>
+            {
+                (P(stamp + ".png"), old), (P(stamp + "-2.png"), old), (P(stamp + "-17.jpg"), old),          // naše, i s pořadím
+                (P(stamp + " faktura.png"), old), (P(stamp + "-upraveno.png"), old),                         // přejmenované člověkem
+                (P("PaintBoyPic-000.png"), old), (P("PaintBoyPic-dovolena.png"), old), (P("PaintBoyPicture-20200101-101010.png"), old),
+                (P("PaintBoyPic-20200101.png"), old), (P("x" + stamp + ".png"), old),
+            };
+            var m = Tidy.Candidates(mixed, Output.DefaultName, now, 256, 0).Select(System.IO.Path.GetFileName).OrderBy(x => x).ToList();
+            Need(m.Count == 3 && m.All(x => x.StartsWith(stamp)) && !m.Any(x => x.Contains("faktura") || x.Contains("upraveno")), "jen přesný tvar šablony: " + string.Join(", ", m));
+            var photos = new List<(string, DateTime)> { (P("IMG_1234.jpg"), old), (P("IMG-2020.jpg"), old), (P("IMG-20200101.jpg"), old), (P("IMG.jpg"), old) };
+            var ph = Tidy.Candidates(photos, "IMG-{yyyyMMdd}", now, 256, 0).Select(System.IO.Path.GetFileName).ToList();
+            Need(ph.Count == 1 && ph[0] == "IMG-20200101.jpg", "šablona „IMG-{yyyyMMdd}“ nesebere fotky IMG_1234: " + string.Join(", ", ph));
+            Need(Tidy.Pattern("{d.M.yyyy} snímek") == null && Tidy.Pattern("Snímek {d.M.yyyy}").IsMatch("Snimek-5.3.2026"), "den a měsíc bez nuly sedí taky");
         }
     }
 }

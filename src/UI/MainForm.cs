@@ -85,6 +85,7 @@ namespace PaintBoy.UI
             Controls.Add(bar);
             Controls.Add(menu);
             MainMenuStrip = menu;
+            if (Ui.FontScale != 1) foreach (var ts in Controls.OfType<ToolStrip>()) ts.Font = Ui.Font;      // zkouška rozložení při 125 %
             ResumeLayout(false);
             Program.Mark("rozvržení");
             canvas.SpaceHeld = () => spaceDown;
@@ -219,6 +220,7 @@ namespace PaintBoy.UI
 
         string transient; DateTime transientAt;
         public void Status(string msg) { transient = msg; transientAt = DateTime.Now; stHint.Text = msg; }
+        public string StatusText => stHint.Text;
 
         public void RefreshOptions() => opts.Show(tool);
 

@@ -74,7 +74,7 @@ def selftest():
     os.makedirs(out)
     cmd = exe(os.path.join(DIST, "PaintBoy.exe"), ["--selftest", out, "--settings", os.path.join(out, "test.ini")])
     if not WIN:
-        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1600x1000x24"] + cmd
+        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24"] + cmd
     rc = run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
     data = json.load(open(os.path.join(out, "selftest.json"), encoding="utf-8"))
     for c in data["kontroly"]:

@@ -129,6 +129,7 @@ namespace PaintBoy.App
             vals.Clear();
             try
             {
+                if (!File.Exists(path) && File.Exists(path + ".tmp")) File.Move(path + ".tmp", path);     // minulé ukládání skončilo v půlce
                 if (File.Exists(path))
                     foreach (var line in File.ReadAllLines(path, Encoding.UTF8))
                     {
@@ -163,8 +164,10 @@ namespace PaintBoy.App
                     if (vals.TryGetValue(d.Key, out var v) && v != d.Default) sb.Append(d.Key).Append('=').Append(v).Append("\r\n");
                 string tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
-                if (File.Exists(FilePath)) File.Delete(FilePath);
-                File.Move(tmp, FilePath);
+                if (!File.Exists(FilePath)) File.Move(tmp, FilePath);
+                else
+                    try { File.Replace(tmp, FilePath, null, true); }
+                    catch (IOException) { File.Delete(FilePath); File.Move(tmp, FilePath); }      // svazek bez výměny souboru
             }
             catch { /* nastavení nesmí shodit program */ }
         }
@@ -178,8 +181,8 @@ namespace PaintBoy.App
         public static int Int(string key)
         {
             var d = defs[key];
-            if (!double.TryParse(Str(key), NumberStyles.Float, CultureInfo.InvariantCulture, out var x))
-                x = double.Parse(d.Default, CultureInfo.InvariantCulture);
+            if (!double.TryParse(Str(key), NumberStyles.Float, CultureInfo.InvariantCulture, out var x) || double.IsNaN(x))
+                x = double.Parse(d.Default, CultureInfo.InvariantCulture);      // „NaN“ projde TryParse a po zaokrouhlení by dalo −2147483648
             x = Math.Max(d.Min, Math.Min(d.Max, x));
             return (int)Math.Round(x);
         }

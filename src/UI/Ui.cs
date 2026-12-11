@@ -9,14 +9,20 @@ namespace PaintBoy.UI
     static class Ui
     {
         public static float Scale = 1f;
+        /// <summary>Jen zkouška rozložení (PAINTBOY_ZKOUSKA_MERITKO=1.25 na stroji se 100 %): písma se zvětší ručně, aby okno
+        /// vyšlo jako na T460 při 125 %. Systémové prvky (titulek okna, posuvníky) zůstanou malé. Jinak 1.</summary>
+        public static float FontScale = 1f;
         public static Font Font, Small, Bold;
 
         public static void Init()
         {
             try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) Scale = Math.Max(1f, g.DpiX / 96f); } catch { Scale = 1f; }
-            Font = Make("Segoe UI", 9f, FontStyle.Regular);
-            Small = Make("Segoe UI", 8f, FontStyle.Regular);
-            Bold = Make("Segoe UI", 9f, FontStyle.Bold);
+            string env = Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_MERITKO");
+            if (!string.IsNullOrEmpty(env) && float.TryParse(env, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float fake) && fake > Scale && fake <= 3)
+            { FontScale = fake / Scale; Scale = fake; }
+            Font = Make("Segoe UI", 9f * FontScale, FontStyle.Regular);
+            Small = Make("Segoe UI", 8f * FontScale, FontStyle.Regular);
+            Bold = Make("Segoe UI", 9f * FontScale, FontStyle.Bold);
         }
 
         static Font Make(string name, float pt, FontStyle st)
