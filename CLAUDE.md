@@ -22,20 +22,22 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Panel vlevo × nabídka Nástroje | `MainForm.BuildTools`: `toolGroups` = všechny nástroje (nabídka), `panelGroups` = jen každodenní (panel, 1 sloupec; nahoře `EverydayTools`) |
 | Údaje o obrázku dole, běh na pozadí, úklid | `UI/ImageInfo.cs` + `MainForm.Info.cs`; `MainForm.Resident.cs` + `App/Background.cs` (Run, mutex); `App/Tidy.cs` (Koš) |
 | Barva pro každý nástroj, nabídka na pravé tlačítko, ikona aplikace | `MainForm.Colors.cs` (`tool.colors`), `MainForm.ObjectMenu.cs` (`ObjectActions`), `Glyphs.AppIcon` → `--make-icon src/PaintBoy.ico` |
-| Průvodce (Nápověda, Shift+F1) | `UI/Tutorial.cs` (scénář), `UI/TutorialScenes.cs` (vymyšlené obrazovky a mail/chat/požadavek), `UI/TutorialView.cs` (pruh s popisem, ukazatel), `MainForm.Tutorial.cs` (okno `--tutorial`); zkouška `SelfTest08.cs` |
+| Průvodce (Nápověda, Shift+F1) | `UI/Tutorial.cs` (scénář `Case1`–`Case5`, délka `Tutorial.Minutes`), `UI/TutorialScenes.cs` (vymyšlené obrazovky a mail/chat/požadavek/příručka), `UI/TutorialView.cs` (pruh s popisem, ukazatel), `MainForm.Tutorial.cs` (okno `--tutorial`); zkoušky `SelfTest08.cs` (scénář v okně) a `SelfTest11.cs` (samostatný proces) |
+| Otázky a dialogy | `UI/Dialogs.cs`: každé modální okno jen přes `Dialogs.Show` / `Ask` / `Common` (zkouška je nahrazuje `ShowHook`, `AskHook`, `CommonHook`); rozhodnutí o zavření `MainForm.ConfirmClose` |
 | Nastavení a jeho meze | `src/App/Settings.cs` → `Schema` (jediné místo) |
 | Pixely, historie, soubory (bez okna) | `src/Core/` (`Raster`, `History` + `Doc`, `ImageIO`, `Quantize`) |
 | Objekty (šipka, tvary, text, bublina…) | `src/Model/` |
 | Okno, plátno, nástroje, lišty, dialogy | `src/UI/` |
 | Barvy a ikony | `src/UI/Ui.cs` (`Theme`), `src/UI/Glyphs.cs` (ikony kreslené kódem) |
-| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`), testy jádra `tests/Tests.cs` |
+| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`) a `SelfTest03`–`11.cs`: 09 otázky a dialogy, 10 myš, každý nástroj a varianta galerie, každý příkaz, náhodná práce, 11 průvodce jako proces, dlouhý běh, 4K, rozložení při 125 %; testy jádra `tests/Tests*.cs` |
 | Mapa souborů | `docs/MAP.md` (generuje `python build.py --map`; `std.py map` C# nezná) |
 
 ## Stavba a pravidla
 
 - C# WinForms, `net48`, jedno exe bez cizích balíků. Mez: start < 1000 ms, složka < 10 MB (`project.json` → `budgets`, hlídá `build.py` a CI).
-- Historie ukládá jen změněnou oblast a pixely „druhého stavu“ (výměna při Zpět/Znovu). **Objekt nesmí kreslit mimo `Bounds()`**,
-  jinak po Zpět zůstanou zbytky – hlídá `TestObjectsStayInsideBounds`; nový objekt do toho testu přidej.
+- Historie ukládá jen změněnou oblast a pixely „druhého stavu“ (výměna při Zpět/Znovu). **Objekt nesmí kreslit mimo `Bounds()`**
+  a štětec mimo oblast svého kroku, jinak po Zpět zůstanou zbytky – hlídá `TestObjectsStayInsideBounds` (nový objekt do něj přidej)
+  a zkouška všech nástrojů a variant galerie v `SelfTest10.cs` (pixely po Zpět; nová varianta v galerii se zkouší sama).
 - Živý objekt (šipka, text, bublina…) je v obrázku hned jako krok historie; úpravy krok přepisují (`ObjTool.Redraw`: `Revert` → `Grow` → `Paint`).
   Dvojklik ho znovu otevře jen tehdy, když se oblasti pozdějších kroků nepřekrývají (`History.CanReopen`).
 - `Raster` zamyká vždy **celý** obraz a posun počítá sám (libgdiplus v Mono zapisuje zámek podoblasti na špatné místo).
@@ -43,7 +45,8 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
   v `OptionsBar.map`; nová nastavitelná hodnota = řádek v `Settings.Schema`.
 - Originál je svatý: ukládá se přes dočasný soubor (`ImageIO.Save`). Bez dialogu (Hotovo, Ctrl+S) se ukládá jen nový obrázek
   (`Doc.Path == null` nebo `Doc.AutoNamed`), otevřený soubor nikdy. Nic se neukládá samo v pozadí (0.4). Aplikace nesmí na síť.
-  Úklid výstupů (0.6) dává do Koše jen soubory podle šablony jména (natrvalo jen po dotazu Windows, disk bez Koše); do registru jen hodnota Run, a jen se zapnutou
+  Výřez obrazovky je neuložený hned po vzniku (`Doc.Fresh`, 0.9): zavření i další výřez se zeptají; vložení ze schránky bez úprav ne.
+  Úklid výstupů (0.6) dává do Koše jen soubory přesně ve tvaru šablony jména (`Tidy.Pattern`, 0.9; natrvalo jen po dotazu Windows, disk bez Koše); do registru jen hodnota Run, a jen se zapnutou
   volbou `start.windows` (zkouška používá jiné jméno hodnoty, `Autostart.ValueName`).
 - Směr od 0.4: „primitivní“ – na očích jen každodenní věci, nové funkce do nabídky, galerie a kláves, ne na lištu ani panel.
 - Repo je veřejné: žádné skutečné snímky Ondřeje, jména ani cesty. Zkušební obrázek kreslí `SelfTest.FakeScreen`.
@@ -67,6 +70,11 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 - Mono: skrytá `ToolStripControlHost` nechá ovládací prvek viditelný → `OptionsBar.Show` skrývá i `host.Control`.
 - Česká klávesnice: „+“ je na klávese 1, Ctrl+„+“ přijde jako Ctrl+D1 → `MainForm.CzechLayout()`.
 - Vzhled v Mono se liší od Windows (písma, ovládací prvky): o vzhledu rozhodují snímky z CI na Windows, ne z Xvfb.
+- Mono: rozbalovací panel s `ToolStripControlHost`, který nepatří žádnému rodiči (Zkratky, symboly u Ω), uvolnit při zavření
+  (`MainForm.FreeDropDowns`); jinak ho uvolní až finalizér a ukončení spadne (zkouška pak vrátí kód 3, i když kontroly prošly).
+- Časování průvodce: čekat jen přes `Wait` a `Animate` (ideální osa, animace podle času). Pevný počet kroků s `Task.Delay`
+  se ve Windows protahuje o krok časovače 15,6 ms (průvodce pak trval déle, než slibovala nabídka).
+- Rozložení při 125 % jde vyzkoušet i na 100 %: `PAINTBOY_ZKOUSKA_MERITKO=1.25` (zvětší `Ui.Scale` a písma; dělá to `SelfTest11.cs`).
 
 ## Standardy
 

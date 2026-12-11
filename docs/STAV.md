@@ -1,5 +1,29 @@
 # Stav Paint-Boy
 
+## 0.9.0 (2026-12-11)
+
+Osmé zadání: volby 1a 2b (ikona zůstává, pátý případ průvodce) a „proveď celkovou kontrolu a podrobné testování“
+(docs/ZADANI.md). Kontrola našla 11 chyb, všechny jsou opravené a každou hlídá test (seznam v CHANGELOG.md a v deníku).
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48741714261, commit 4abd4cf) |
+|---|---|---|
+| Testy jádra | 40 prošlo | 40 prošlo |
+| Zkouška ve skutečném okně | 172/172 | 179/179 |
+| Průvodce | 5 případů, zrychleně v okně i jako samostatný proces; naostro 132,913 s proti scénáři 132,876 s (bez okna ukazatele jsou přesuny kratší, proto ne 150 s) | scénář 150,1 s (kapitoly 7,6 / 31,5 / 24,8 / 30,8 / 27,0 / 22,4 / 6,0); proces při rychlosti 0,2: scénář 30,028 s, skutečně 30,034 s |
+| Každý nástroj a varianta | 32 nástrojů, 136 variant galerie: po Zpět žádný rozdílný pixel | totéž |
+| Dlouhý běh (30 kol práce) | položky nabídek 107 → 107 | GDI 107 → 107, USER 140 → 141, spravovaná paměť 1,4 → 1,7 MB, proces 54 → 54 MB |
+| Obrázek 3840 × 2160 | — | šipka 4 ms na krok, zvýraznění oblasti 500 ms, Zpět 22 ms, barvy 526 ms, otočení 80 ms, PNG 137 ms |
+| Rozložení při 125 % (simulace) | — | panel 1 sloupec, 17 nástrojů, výška 802 px; lišty bez přetečení; plátno 1605 × 802 px; snímek `okno-125.png` |
+| Start do 1000 ms | — | 541–573 ms (běh 48741027262 se stejným kódem startu: 434–441 ms; rozdíl je stroj CI, ne kód) |
+| Velikost | — | exe 610 kB, zip 275 kB |
+
+Neověřeno: skutečných 125 % na T460 (zkouška jen zvětšuje měřítko a písma na stroji se 100 %), průvodce naostro ve Windows
+(CI ho pouští pětkrát rychleji; drží čas na 0,02 %), náhradní cesta ukládání na svazku bez výměny souboru (FAT, síťový disk),
+zamčený cílový soubor jinde než v testu jádra, okna „Další barvy (256)“ a „Vlastní barva“ a příkaz Otevřít složku výstupů
+(v hromadné zkoušce příkazů jsou vynechané), tisk na skutečnou tiskárnu.
+
+Změna chování, kterou má Ondřej potvrdit: otázka na uložení i u neupraveného výřezu obrazovky (volba 1 v TODO.md).
+
 ## 0.8.0 (2026-12-10)
 
 Sedmé zadání: ikona s písmenem A a tužkou šikmo svisle, průvodce na 2 minuty (docs/ZADANI.md).
@@ -150,12 +174,21 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. Ondřejovy poznámky ze zkoušky 0.5–0.8 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Směr: nic nepřidávat
-   na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
-   Průvodce: scénář `UI/Tutorial.cs` (kapitoly `Case1`–`Case4`, souřadnice ve výřezu; co závisí na písmu, měří
-   `TutorialScenes` při kreslení, viz `At["rc"]`), pruh a ukazatel `UI/TutorialView.cs`, okno `MainForm.Tutorial.cs`.
-   Barvy nástrojů `MainForm.Colors.cs`, nabídka objektu `MainForm.ObjectMenu.cs`, ikona `Glyphs.AppIcon`
-   (po změně `xvfb-run mono dist/PaintBoy/PaintBoy.exe --make-icon src/PaintBoy.ico`), zkoušky `SelfTest06–08.cs`.
-3. Mapa: panel × nabídka `MainForm.BuildTools` (`panelGroups`, `toolGroups`), klávesy `UI/KeyMap.cs` + `UI/Shortcuts.cs`,
-   Hotovo a ukládání bez dialogu `UI/MainForm.Quick.cs` + `App/Output.cs`, oznámení `Canvas.Toast`, popisek
-   `Model/Callout.cs` + `UI/QuickTools.cs`, zkouška 0.3–0.4 `SelfTest03.cs`. Ostatní `docs/MAP.md`.
+2. Ondřejovy odpovědi na tři volby k 0.9 a poznámky ze zkoušky 0.5–0.9 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku.
+   Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
+3. Kde co je z 0.9:
+   - otázky a dialogy: `UI/Dialogs.cs` (`Show`, `Ask`, `Common` a jejich náhrady pro zkoušku), zavírání `MainForm.ConfirmClose`
+     a `AskSave`, neuložený výřez `Doc.Fresh` (`Core/History.cs`), hlášení Hotovo `MainForm.Quick.cs` → `DoneCmd`;
+   - průvodce: scénář `UI/Tutorial.cs` (`Case1`–`Case5`, čekání jen přes `Wait` a `Animate`, výběr nástroje z nabídky
+     `PickFromMenu`), obrazovky `UI/TutorialScenes.cs` (souřadnice ve výřezu; co závisí na písmu, měří se při kreslení,
+     viz `At[...]`), okno a blokování vstupu `MainForm.Tutorial.cs`; délka na jednom místě: `Tutorial.PlannedSeconds`, `Tutorial.Minutes`;
+   - zkoušky: `SelfTest09.cs` (otázky, dialogy), `SelfTest10.cs` (myš, všechny nástroje a varianty, příkazy, náhodná práce),
+     `SelfTest11.cs` (průvodce jako proces, dlouhý běh, 4K, 125 %), `tests/Tests09.cs` (poškozené soubory, nastavení, jména výstupů);
+   - proměnné prostředí jen pro zkoušku: `PAINTBOY_PRUVODCE_ZKOUSKA` (rychlost průvodce, okno se samo zavře),
+     `PAINTBOY_ZKOUSKA_MERITKO` (měřítko 1.25), `PAINTBOY_ZKOUSKA_JEN=rozlozeni` (druhý proces měří jen rozložení).
+4. Starší mapa: panel × nabídka `MainForm.BuildTools` (`panelGroups`, `toolGroups`), klávesy `UI/KeyMap.cs` + `UI/Shortcuts.cs`,
+   Hotovo a ukládání bez dialogu `UI/MainForm.Quick.cs` + `App/Output.cs`, oznámení `Canvas.Toast`, barvy nástrojů
+   `MainForm.Colors.cs`, nabídka objektu `MainForm.ObjectMenu.cs`, ikona `Glyphs.AppIcon`
+   (po změně `xvfb-run mono dist/PaintBoy/PaintBoy.exe --make-icon src/PaintBoy.ico`). Ostatní `docs/MAP.md`.
+5. Etapa standardů je S1; audit pro S2 už prochází (průměr 1,00). Zvednout jen po Ondřejově volbě (3 v TODO.md):
+   `project.json` → `stage` a `std.stage`, pak `std.py check . --ratchet` a `std.py accept .`.

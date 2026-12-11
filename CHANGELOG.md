@@ -2,7 +2,8 @@
 
 ## 0.9.0 – 2026-12-11
 
-Volby k 0.8: 1a (ikona zůstává), 2b (pátý případ průvodce) a pokyn „proveď celkovou kontrolu a podrobné testování“.
+Volby k 0.8: 1a (ikona zůstává), 2b (pátý případ průvodce) a pokyn „proveď celkovou kontrolu a podrobné testování“
+(osmé zadání, docs/ZADANI.md).
 
 - **Průvodce má pátý případ:** obrazovka nastavení plná voleb → Zvýraznění oblasti (okolí ztmavne) → čísla kroků →
   stránka příručky oddělení. Pět případů trvá 2,5 minuty a nabídka, titulek i hodiny to říkají. Nástroje, které nejsou
@@ -11,16 +12,26 @@ Volby k 0.8: 1a (ikona zůstává), 2b (pátý případ průvodce) a pokyn „pr
 - **Výřez obrazovky je neuložený hned:** když ho neupravíš a zavřeš okno nebo uděláš další výřez, Paint-Boy se zeptá
   (dřív ho zahodil bez otázky). Obrázek vložený ze schránky se bez úprav dál neptá – ve schránce zůstává. Otázka
   u nového obrázku říká, kam ho „Ano“ uloží.
+- **Hotovo při nedostupné složce výstupů** (odpojený disk) už netvrdí, že je vše v pořádku: řekne „Zkopírováno do
+  schránky, ale ULOŽIT SE NEPOVEDLO“ a obrázek zůstane neuložený.
+- **Úklid výstupů je přísnější:** do Koše jdou jen soubory, jejichž jméno má přesně tvar šablony (text doslova, datum
+  jako číslice, případně pořadové -2). Cizí obrázek ve složce PaintBoyOut, i kdyby začínal stejně, zůstane.
 - **Zvýraznění oblasti** je v nabídce Nástroje u rámečků (dřív poslední položka, na nízké obrazovce pod okrajem).
 - **Opravy z kontroly:**
   - guma při šikmém tahu mazala kousek mimo oblast kroku – po Zpět zůstávaly smazané tečky;
   - myšlenková bublina nechávala po Zpět zbytky kroužků;
   - při 100 % se po zoomu kolem kurzoru mohlo kreslit o pixel vedle toho, co je pod kurzorem;
   - nepovedené uložení nechávalo ve složce dočasný soubor;
-  - v průvodci ukazatel u křížku „klikal“ do rohu panelu nástrojů.
-- **Zkoušky:** otázky na uložení (Ano / Ne / Zrušit, selhané uložení, formát, který nejde uložit), všechny dialogy,
-  výběr výřezu myší, myš přes plátno při různém zoomu, každý nástroj a každá varianta galerie s porovnáním pixelů
-  po Zpět, každý příkaz v pěti stavech, 400 náhodných akcí.
+  - v průvodci ukazatel u křížku „klikal“ do rohu panelu nástrojů;
+  - průvodce trval ve skutečnosti déle, než sliboval (kroky animací se protahovaly); teď drží čas scénáře;
+  - nabídka na pravé tlačítko nad výběrem po sobě nechávala položky v paměti (při běhu na pozadí celé dny by přibývaly);
+  - hodnota „NaN“ v `PaintBoy.ini` dala nesmyslné číslo; jméno výstupu shodné se jménem zařízení Windows (CON, NUL…)
+    dostane předponu; když se ukládání nastavení přeruší v půlce, příští start si vezme rozepsanou kopii.
+- **Zkoušky (jen pro vývoj):** otázky na uložení (Ano / Ne / Zrušit, selhané uložení, formát, který nejde uložit),
+  všechny dialogy se snímky, výběr výřezu myší, myš přes plátno při různém zoomu, všech 32 nástrojů a 136 variant
+  galerie s porovnáním pixelů po Zpět, každý příkaz v pěti stavech, 400 náhodných akcí, průvodce jako samostatný
+  proces, 30 kol práce s měřením paměti a objektů Windows, obrázek 3840 × 2160, rozložení okna při 125 %.
+  Ve Windows 179 kontrol ve skutečném okně a 40 testů jádra.
 
 ## 0.8.0 – 2026-12-10
 

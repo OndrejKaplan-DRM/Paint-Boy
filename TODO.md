@@ -1,9 +1,15 @@
 # Co dál
 
 ## Teď
-- [ ] Ondřej vyzkouší 0.5–0.8 na T460 v provozu (průvodce: Nápověda → Průvodce, Shift+F1): ostrost písma, Ctrl+PrtSc z jiného okna i ze schovaného Paint-Boye,
+- [ ] Ondřej rozhodne tři volby k 0.9 (stačí „1a 2a 3a“):
+      1. Otázka na uložení i u výřezu obrazovky, který jsi neupravil: (a) nechat nově – ptá se při zavření i před dalším
+         výřezem (doporučuji), (b) vrátit původní – ptá se až po úpravě, (c) ptát se jen při zavření, další výřez starý zahodí.
+      2. Průvodce s pěti případy trvá 2,5 minuty: (a) nechat (doporučuji), (b) zkrátit na 2 minuty (kratší čtení u každého případu).
+      3. Etapa standardů: (a) zvednout na S2 – audit už prochází (doporučuji), (b) nechat S1.
+- [ ] Ondřej vyzkouší 0.5–0.9 na T460 v provozu (průvodce: Nápověda → Průvodce, Shift+F1): ostrost písma, Ctrl+PrtSc z jiného okna i ze schovaného Paint-Boye,
       prohnutí šipky prostředním táhlem, panel nahoře, údaje dole u palety, spouštění s Windows, barvy nástrojů,
-      nabídka na pravé tlačítko, nová ikona na liště a v Průzkumníku, vejde se panel v jednom sloupci při 125 %.
+      nabídka na pravé tlačítko, nová ikona na liště a v Průzkumníku, vejde se panel v jednom sloupci při 125 %
+      (simulace v CI říká ano: 17 nástrojů, výška 802 px), plynulost ukazatele v průvodci.
 - [ ] Barva textu („černě psal, vyšel červený“): Ondřej neví, jestli měl obrys barvou 2; obrys je od 0.4 tenčí. Když se to
       zopakuje, poslat snímek okna i s lištou voleb.
 - [ ] Ověřit ve Windows ručně: psaní do hledání v panelu Zkratky a stisk nové klávesy v panelu, Alt+1…9 bez pípnutí.
@@ -15,7 +21,18 @@
 - [ ] Zmenšený náhled při zoomu < 100 % z mezipaměti (rychlejší překreslení 4K snímků).
 - [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
+- [ ] Zkouška oken „Další barvy (256)“ a „Vlastní barva“ a příkazu Otevřít složku výstupů (v hromadné zkoušce příkazů vynechané).
+- [ ] Ukládání na svazek bez výměny souboru (FAT na flashce, síťový disk): náhradní cesta je napsaná, zkouška chybí (v CI není kde).
+- [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 0.9.0 (2026-12-11)
+- [x] Volby 1a 2b: ikona zůstává; průvodce má pátý případ (návod do příručky se zvýrazněním oblasti), 2,5 minuty.
+- [x] Celková kontrola: 11 chyb nalezeno a opraveno (guma, myšlenková bublina, pixel vedle při 100 %, dočasný soubor po
+      nepovedeném uložení, ukazatel průvodce u křížku, vstup do okna průvodce, hlášení Hotovo, NaN v nastavení, čas průvodce,
+      položky nabídky výběru, pád při ukončení v Mono); výřez obrazovky je neuložený hned, úklid jen podle přesného tvaru jména.
+- [x] Zkoušky: otázky a dialogy, myš přes plátno, 32 nástrojů a 136 variant, každý příkaz, náhodná práce, průvodce jako proces,
+      dlouhý běh, 4K, 125 %. Windows CI 48741714261: testy 40/40, zkouška 179/179, start 541–573 ms.
 
 ## Hotovo v 0.8.0 (2026-12-10)
 - [x] Průvodce na 2 minuty se 4 případy a „co dál“ (mail, chat, požadavek); ikona s A a tužkou; oprava šířky panelu v nízkém okně.
