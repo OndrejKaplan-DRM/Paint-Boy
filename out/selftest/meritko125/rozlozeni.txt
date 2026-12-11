@@ -1,0 +1,7 @@
+1	měřítko 1,25 a okno 1920 × 1030 px	měřítko 1.25, okno 1920 × 1030, obrazovka 1920 × 1080
+1	panel nástrojů v jednom sloupci a všechny nástroje vidět	1 sl., 17 nástrojů, mimo 0, výška panelu 802
+1	horní lišta se vejde celá (nic v přetečení)	
+1	nabídka a stavový řádek se vejdou	 | 
+1	lišta voleb se u každého nástroje vejde celá	
+1	údaje o obrázku dole se vejdou na šířku	místo 1154 px, řádky 259 a 478 px
+1	plátno má aspoň 1500 × 700 px	1605 × 802

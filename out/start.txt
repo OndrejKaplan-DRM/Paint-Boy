@@ -1,0 +1,5 @@
+start 1: proces od spuštění po konec 596 ms, od začátku programu po první vykreslení 463 ms
+start 2: proces od spuštění po konec 605 ms, od začátku programu po první vykreslení 514 ms
+start 3: proces od spuštění po konec 552 ms, od začátku programu po první vykreslení 470 ms
+start 4: proces od spuštění po konec 553 ms, od začátku programu po první vykreslení 465 ms
+start 5: proces od spuštění po konec 575 ms, od začátku programu po první vykreslení 488 ms

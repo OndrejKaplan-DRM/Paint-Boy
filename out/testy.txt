@@ -1,0 +1,56 @@
+$ dotnet build tests/PaintBoy.Tests.csproj -c Release -nologo -v q
+D:\a\Paint-Boy\Paint-Boy\src\SelfTest11.cs(121,17): warning CS8321: The local function 'outFiles' is declared but never used [D:\a\Paint-Boy\Paint-Boy\src\PaintBoy.csproj]
+
+Build succeeded.
+
+D:\a\Paint-Boy\Paint-Boy\src\SelfTest11.cs(121,17): warning CS8321: The local function 'outFiles' is declared but never used [D:\a\Paint-Boy\Paint-Boy\src\PaintBoy.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:08.93
+$ D:\a\Paint-Boy\Paint-Boy\tests\bin\Release\net48\PaintBoy.Tests.exe
+ok   TestCopyPutRoundTrip
+ok   TestFloodFillTolerance
+ok   TestTrimRotateResizeCanvas
+ok   TestPixelateAndBorderColor
+ok   TestUndoRedoAll
+ok   TestAbandonedBranch
+ok   TestReopenDisjointObject
+ok   TestHistoryMemoryBudget
+ok   TestCancelLeavesNoStep
+ok   TestObjectsStayInsideBounds
+ok   TestLineFormsEndAtHandles
+ok   TestFreeCurveHandles
+ok   TestShapeAdjustHandles
+ok   TestStampBadgeToggle
+ok   TestSpotlightDimsOutside
+ok   TestPaletteMigration
+ok   TestSymbolsWellFormed
+ok   TestPrintFitsPage
+ok   TestRecoveryFindsOrphans
+ok   TestColorReplaceAndLassoMask
+ok   TestTextWrapAndCaret
+ok   TestBubbleGrowsWithText
+ok   TestSaveLoadFormats
+ok   TestGifExactPaletteForFewColors
+ok   TestCalloutTailFollowsFrame
+ok   TestTextOutlineKeepsLetterColor
+ok   TestEveryIconDraws
+ok   TestOutputNames
+ok   TestKeyMap
+ok   TestSettingsSchema
+ok   TestVersionMatchesProjectJson
+ok   TestStraightArrowBendsByMiddleHandle
+ok   TestCountColors
+ok   TestImageInfoText
+ok   TestTidyCandidates
+ok   TestLoadBrokenFiles
+ok   TestSaveFailureKeepsOriginal
+ok   TestPaletteGridIndex
+ok   TestSettingsGarbage
+ok   TestOutputNamesFromOddTemplates
+ok   TestHistoryRandomWalk
+
+41 prošlo, 0 selhalo
+$ C:\hostedtoolcache\windows\Python\3.12.10\x64\python.exe D:\a\Paint-Boy\Paint-Boy\tests\test_build.py
+ok   test_czech_output_in_cp1252_console

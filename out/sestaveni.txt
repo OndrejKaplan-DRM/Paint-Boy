@@ -1,0 +1,9 @@
+$ dotnet build src/PaintBoy.csproj -c Release -nologo -v q
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.20
+dist/PaintBoy: 615 kB (4 souborů), mez 10 MB
+D:\a\Paint-Boy\Paint-Boy\dist\PaintBoy-win.zip: 276 kB

@@ -1,0 +1,8 @@
+
+CurrentHorizontalResolution CurrentVerticalResolution
+--------------------------- -------------------------
+                       1920                      1080
+
+
+NET Framework release: 533509
+Microsoft Windows NT 10.0.26100.0
