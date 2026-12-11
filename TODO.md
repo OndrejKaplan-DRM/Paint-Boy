@@ -32,7 +32,8 @@
       nepovedeném uložení, ukazatel průvodce u křížku, vstup do okna průvodce, hlášení Hotovo, NaN v nastavení, čas průvodce,
       položky nabídky výběru, okraj mřížky 256 barev, pád při ukončení v Mono); výřez obrazovky je neuložený hned, úklid jen podle přesného tvaru jména.
 - [x] Zkoušky: otázky a dialogy, myš přes plátno, 32 nástrojů a 136 variant (celá galerie, tloušťky, směry, režimy), každý příkaz, náhodná práce, průvodce jako proces,
-      dlouhý běh, 4K, 125 %. Windows CI 48742816361: testy 40/40, zkouška 179/179, start 303–316 ms (dva běhy předtím se stejným kódem 353–363 a 452–487 ms: rozptyl strojů CI).
+      dlouhý běh, 4K, 125 %, okna barev. Windows CI 48744245572: testy 41/41, zkouška 184/184, start 463–514 ms (tři běhy předtím se stejným
+      kódem startu 303–316, 452–487 a 353–363 ms: rozptyl strojů CI).
 
 ## Hotovo v 0.8.0 (2026-12-10)
 - [x] Průvodce na 2 minuty se 4 případy a „co dál“ (mail, chat, požadavek); ikona s A a tužkou; oprava šířky panelu v nízkém okně.

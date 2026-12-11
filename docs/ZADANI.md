@@ -156,6 +156,16 @@ Z hlasovky (výtah, pořadí jako v nahrávce; citace zkrácené):
 | Panely vpravo | po vypnutí galerie a historie „zmizely a už se neobjevily“ | chyba – oprava |
 | Zkratky | „dobrý“, Výchozí vše „dobře“ | beze změny |
 
+## 2026-12-10 před 02:21 – volby k 0.4 (bez nového zadání)
+
+Doslova: „Rychlé volby: Panel vlevo: (a) jeden sloupec, jak je teď (doporučuji), (b) zpátky dva.--> (a) / Popisek (rámeček
+s bublinou): (a) nechat jen v galerii a na Shift+B (doporučuji), (b) úplně pryč. --> (a) / Vložení obrázku ze schránky při
+startu a ořez hned po puštění myši: (a) nechat (doporučuji), (b) vypnout. --> (a) / Další krok: (a) ostřejší písmo, porovnám
+dvě vyhlazení na snímcích z Windows (doporučuji), (b) klávesa, která udělá výřez obrazovky rovnou do Paint-Boye, (c) zatím
+nic, nejdřív zkouším. --> (a) + (b)“
+
+Výklad: 1a, 2a, 3a beze změny; 4a + 4b = verze 0.5.0 (ostřejší písmo, výřez obrazovky odkudkoli na Ctrl+PrtSc).
+
 ## 2026-12-10 20:03 – páté zadání (po 0.5.0, se snímkem okna)
 
 Doslova: „Kristíno, docela dobré - teď by to chtělo otestovat na provozu. Za mě teď docela dobré - je postrádám zaoblenou

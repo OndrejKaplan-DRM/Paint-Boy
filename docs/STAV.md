@@ -5,17 +5,17 @@
 Osmé zadání: volby 1a 2b (ikona zůstává, pátý případ průvodce) a „proveď celkovou kontrolu a podrobné testování“
 (docs/ZADANI.md). Kontrola našla 12 chyb, všechny jsou opravené a hlídá je test (seznam v CHANGELOG.md a v deníku).
 
-| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48742816361, commit 3e2999c – z něj je sestavení ke stažení) |
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48744245572, commit 7e75c68 – z něj je sestavení ke stažení) |
 |---|---|---|
-| Testy jádra | 40 prošlo | 40 prošlo |
-| Zkouška ve skutečném okně | 172/172 | 179/179 |
-| Průvodce | 5 případů, zrychleně v okně i jako samostatný proces; naostro 132,913 s proti scénáři 132,876 s (bez okna ukazatele jsou přesuny kratší, proto ne 150 s) | scénář 150,1 s (kapitoly 7,6 / 31,5 / 24,8 / 30,8 / 27,0 / 22,4 / 6,0); proces při rychlosti 0,2: scénář 30,028 s, skutečně 30,029 s |
+| Testy jádra | 41 prošlo | 41 prošlo |
+| Zkouška ve skutečném okně | 177/177 | 184/184 |
+| Průvodce | 5 případů, zrychleně v okně i jako samostatný proces; naostro 132,913 s proti scénáři 132,876 s (bez okna ukazatele jsou přesuny kratší, proto ne 150 s) | scénář 150,1 s (kapitoly 7,6 / 31,5 / 24,8 / 30,8 / 27,0 / 22,4 / 6,0); proces při rychlosti 0,2: scénář 30,028 s, skutečně 30,035 s (v předchozích bězích 30,029 a 30,034 s) |
 | Každý nástroj a varianta | 32 nástrojů a 136 variant (celá galerie se 73 variantami, nejsilnější čáry, směry tahu, režimy zakrytí, textu a tvarů): po Zpět žádný rozdílný pixel | totéž; každý příkaz v pěti stavech (426 spuštění) a 400 náhodných akcí bez výjimky |
-| Dlouhý běh (30 kol práce) | položky nabídek 107 → 107 | GDI 107 → 107, USER 140 → 140 (ve čtyřech bězích −1 až +1), položky nabídek 107 → 107, spravovaná paměť 1,4 → 1,7 MB, proces 54 → 54 MB (ve čtyřech bězích −0,2 až +0,4 MB) |
-| Obrázek 3840 × 2160 | — | šipka 1,5–4,2 ms na krok, zvýraznění oblasti 248–500 ms, Zpět 7,5–22 ms, barvy 312–526 ms, otočení 32–80 ms, PNG 75–137 ms (rozsah ze čtyř běhů) |
+| Dlouhý běh (30 kol práce) | položky nabídek 107 → 107 | GDI 107 → 107, USER 140 → 141 (v pěti bězích −1 až +1), položky nabídek 107 → 107, spravovaná paměť 1,4 → 1,7 MB, proces 54 → 54 MB (v pěti bězích −0,2 až +0,4 MB) |
+| Obrázek 3840 × 2160 | — | šipka 1,5–4,2 ms na krok, zvýraznění oblasti 248–500 ms, Zpět 7,5–22 ms, barvy 312–526 ms, otočení 32–80 ms, PNG 75–156 ms (rozsah z pěti běhů) |
 | Rozložení při 125 % (simulace) | — | panel 1 sloupec, 17 nástrojů, výška 802 px; lišty bez přetečení; plátno 1605 × 802 px; snímek `okno-125.png` |
-| Start do 1000 ms | — | 303–316 ms; dva předchozí běhy se stejným kódem startu 452–487 ms (48741714261) a 353–363 ms (48741027262), tři běhy 0.8.0 283–451 ms: čísla se mezi stroji CI liší víc než mezi verzemi. Na stejném stroji (Mono, střídavě 7 + 7 startů) 0.8.0 369–415 ms, medián 392; 0.9.0 368–423 ms, medián 398 |
-| Velikost | — | exe 610 kB, zip 275 kB |
+| Start do 1000 ms | — | 463–514 ms; tři předchozí běhy se stejným kódem startu 303–316 ms (48742816361), 452–487 ms (48741714261) a 353–363 ms (48741027262), tři běhy 0.8.0 283–451 ms: čísla se mezi stroji CI liší víc než mezi verzemi. Na stejném stroji (Mono, střídavě 7 + 7 startů) 0.8.0 369–415 ms, medián 392; 0.9.0 368–423 ms, medián 398 |
+| Velikost | — | exe 613 kB, zip 276 kB |
 
 Neověřeno: skutečných 125 % na T460 (zkouška jen zvětšuje měřítko a písma na stroji se 100 %), průvodce naostro ve Windows
 (CI ho pouští pětkrát rychleji; drží čas na 0,02 %), náhradní cesta ukládání na svazku bez výměny souboru (FAT, síťový disk),
@@ -190,5 +190,7 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
    Hotovo a ukládání bez dialogu `UI/MainForm.Quick.cs` + `App/Output.cs`, oznámení `Canvas.Toast`, barvy nástrojů
    `MainForm.Colors.cs`, nabídka objektu `MainForm.ObjectMenu.cs`, ikona `Glyphs.AppIcon`
    (po změně `xvfb-run mono dist/PaintBoy/PaintBoy.exe --make-icon src/PaintBoy.ico`). Ostatní `docs/MAP.md`.
-5. Etapa standardů je S1; audit pro S2 už prochází (průměr 1,00). Zvednout jen po Ondřejově volbě (3 v TODO.md):
+5. Předávka celé sešny 2026-12-09 až 2026-12-11 (0.1 až 0.9) je v projektu Claude jako `claude/PaintBoy_predavka_2026-12-11_cast1.md`
+   až `_cast3.md`; číst jen při nejasnostech, pravda je tady v repu.
+6. Etapa standardů je S1; audit pro S2 už prochází (průměr 1,00). Zvednout jen po Ondřejově volbě (3 v TODO.md):
    `project.json` → `stage` a `std.stage`, pak `std.py check . --ratchet` a `std.py accept .`.
