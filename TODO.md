@@ -21,18 +21,18 @@
 - [ ] Zmenšený náhled při zoomu < 100 % z mezipaměti (rychlejší překreslení 4K snímků).
 - [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
-- [ ] Zkouška oken „Další barvy (256)“ a „Vlastní barva“ a příkazu Otevřít složku výstupů (v hromadné zkoušce příkazů vynechané).
+- [ ] Zkouška příkazu Otevřít složku výstupů (spouští Průzkumníka; v hromadné zkoušce příkazů vynechaný).
 - [ ] Ukládání na svazek bez výměny souboru (FAT na flashce, síťový disk): náhradní cesta je napsaná, zkouška chybí (v CI není kde).
 - [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
 
 ## Hotovo v 0.9.0 (2026-12-11)
 - [x] Volby 1a 2b: ikona zůstává; průvodce má pátý případ (návod do příručky se zvýrazněním oblasti), 2,5 minuty.
-- [x] Celková kontrola: 11 chyb nalezeno a opraveno (guma, myšlenková bublina, pixel vedle při 100 %, dočasný soubor po
+- [x] Celková kontrola: 12 chyb nalezeno a opraveno (guma, myšlenková bublina, pixel vedle při 100 %, dočasný soubor po
       nepovedeném uložení, ukazatel průvodce u křížku, vstup do okna průvodce, hlášení Hotovo, NaN v nastavení, čas průvodce,
-      položky nabídky výběru, pád při ukončení v Mono); výřez obrazovky je neuložený hned, úklid jen podle přesného tvaru jména.
-- [x] Zkoušky: otázky a dialogy, myš přes plátno, 32 nástrojů a 136 variant, každý příkaz, náhodná práce, průvodce jako proces,
-      dlouhý běh, 4K, 125 %. Windows CI 48741714261: testy 40/40, zkouška 179/179, start 541–573 ms.
+      položky nabídky výběru, okraj mřížky 256 barev, pád při ukončení v Mono); výřez obrazovky je neuložený hned, úklid jen podle přesného tvaru jména.
+- [x] Zkoušky: otázky a dialogy, myš přes plátno, 32 nástrojů a 136 variant (celá galerie, tloušťky, směry, režimy), každý příkaz, náhodná práce, průvodce jako proces,
+      dlouhý běh, 4K, 125 %. Windows CI 48742816361: testy 40/40, zkouška 179/179, start 303–316 ms (dva běhy předtím se stejným kódem 353–363 a 452–487 ms: rozptyl strojů CI).
 
 ## Hotovo v 0.8.0 (2026-12-10)
 - [x] Průvodce na 2 minuty se 4 případy a „co dál“ (mail, chat, požadavek); ikona s A a tužkou; oprava šířky panelu v nízkém okně.

@@ -208,6 +208,18 @@ namespace PaintBoy.UI
             return Color.FromArgb(K(r), K(g), K(b));
         }
 
+        /// <summary>Otevřená mřížka 256 barev (zkouška v okně na ni kliká); po zavření null.</summary>
+        public ToolStripDropDown GridDrop { get; private set; }
+
+        /// <summary>Které políčko mřížky je pod bodem (x, y); -1 = pod poslední řadou. Okraj mřížky (1 px kolem) patří krajnímu políčku:
+        /// bez toho klik na pravý okraj vybral první barvu další řady.</summary>
+        public static int GridIndex(int x, int y, int cell, int perRow, int count)
+        {
+            int col = Math.Min(perRow - 1, Math.Max(0, x - 1) / cell), row = Math.Max(0, y - 1) / cell;
+            int i = row * perRow + col;
+            return i < count ? i : -1;
+        }
+
         public void ShowGrid()
         {
             var cols = Colors256();
@@ -224,12 +236,13 @@ namespace PaintBoy.UI
             dd.Items.Add(new ToolStripLabel("Levé tlačítko = barva 1, pravé = barva 2") { ForeColor = Theme.Ink2, Font = Ui.Small });
             grid.MouseDown += (o, e) =>
             {
-                int i = (e.Y - 1) / s * n + (e.X - 1) / s;
-                if (i < 0 || i >= cols.Count) return;
+                int i = GridIndex(e.X, e.Y, s, n, cols.Count);
+                if (i < 0) return;
                 F.SetColor(cols[i], e.Button == MouseButtons.Right ? 2 : 1);
                 dd.Close();
             };
-            dd.Closed += (o, e) => BeginInvoke(new Action(dd.Dispose));
+            dd.Closed += (o, e) => { if (GridDrop == dd) GridDrop = null; BeginInvoke(new Action(dd.Dispose)); };
+            GridDrop = dd;
             dd.Show(this, new Point(more.X, -grid.Height - Ui.S(30)));
         }
 

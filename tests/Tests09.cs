@@ -68,6 +68,17 @@ namespace PaintBoy.Tests
             Need(!File.ReadAllBytes(file).SequenceEqual(before) && Directory.GetFiles(Tmp, "*.pbtmp").Length == 0, "přepsání přes dočasný soubor");
         }
 
+        public static void TestPaletteGridIndex()
+        {
+            int s = 15, n = 16, count = 256;                                  // mřížka 256 barev: 16 × 16 políček po 15 px, kolem 1 px okraj
+            Need(Palette.GridIndex(1, 1, s, n, count) == 0 && Palette.GridIndex(0, 0, s, n, count) == 0, "levý horní roh i jeho okraj = první barva");
+            Need(Palette.GridIndex(1 + 3 * s, 1 + 5 * s, s, n, count) == 5 * n + 3 && Palette.GridIndex(3 * s + s, 5 * s + s, s, n, count) == 5 * n + 3, "políčko 3, 5 od prvního do posledního pixelu");
+            Need(Palette.GridIndex(n * s + 1, 1 + 2 * s, s, n, count) == 2 * n + 15, "pravý okraj patří poslednímu sloupci téže řady (dřív první barva další řady)");
+            Need(Palette.GridIndex(n * s, 16 * s, s, n, count) == 255, "poslední políčko");
+            Need(Palette.GridIndex(5, 16 * s + 1, s, n, count) == -1, "pod poslední řadou nic");
+            Need(Palette.Colors256().Count == count && Palette.Colors256().Distinct().Count() > 200, "256 barev, většina různých");
+        }
+
         public static void TestSettingsGarbage()
         {
             string ini = Path.Combine(Tmp, "nesmysly.ini");

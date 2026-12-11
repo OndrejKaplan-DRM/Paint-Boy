@@ -25,13 +25,14 @@ Volby k 0.8: 1a (ikona zůstává), 2b (pátý případ průvodce) a pokyn „pr
   - v průvodci ukazatel u křížku „klikal“ do rohu panelu nástrojů;
   - průvodce trval ve skutečnosti déle, než sliboval (kroky animací se protahovaly); teď drží čas scénáře;
   - nabídka na pravé tlačítko nad výběrem po sobě nechávala položky v paměti (při běhu na pozadí celé dny by přibývaly);
+  - klik na úplný pravý okraj mřížky 256 barev vybral první barvu další řady;
   - hodnota „NaN“ v `PaintBoy.ini` dala nesmyslné číslo; jméno výstupu shodné se jménem zařízení Windows (CON, NUL…)
     dostane předponu; když se ukládání nastavení přeruší v půlce, příští start si vezme rozepsanou kopii.
 - **Zkoušky (jen pro vývoj):** otázky na uložení (Ano / Ne / Zrušit, selhané uložení, formát, který nejde uložit),
   všechny dialogy se snímky, výběr výřezu myší, myš přes plátno při různém zoomu, všech 32 nástrojů a 136 variant
-  galerie s porovnáním pixelů po Zpět, každý příkaz v pěti stavech, 400 náhodných akcí, průvodce jako samostatný
+  (celá galerie, nejsilnější čáry, směry tahu, režimy) s porovnáním pixelů po Zpět, každý příkaz v pěti stavech, 400 náhodných akcí, průvodce jako samostatný
   proces, 30 kol práce s měřením paměti a objektů Windows, obrázek 3840 × 2160, rozložení okna při 125 %.
-  Ve Windows 179 kontrol ve skutečném okně a 40 testů jádra.
+  K tomu obě okna barev (mřížka 256 barev, Vlastní barva). Ve Windows 184 kontrol ve skutečném okně a 41 testů jádra.
 
 ## 0.8.0 – 2026-12-10
 

@@ -24,6 +24,7 @@ namespace PaintBoy.UI
         readonly Panel side = new Panel { Dock = DockStyle.Right };
         OptionsBar opts;
         Palette palette;
+        public Palette PaletteBar => palette;
         HistoryPanel hist;
         readonly StatusStrip status = new StatusStrip();
         ToolStripStatusLabel stHint, stPos, stSel, stZoom, stSave;

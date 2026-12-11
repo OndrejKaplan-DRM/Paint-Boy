@@ -29,7 +29,7 @@ namespace PaintBoy
         static void Scribble() { Use("pencil"); Drag(new PointF(10, 10), new PointF(60, 40)); Pump(); }
 
         /// <summary>Snímek libovolného okna i s rámečkem (dialogy).</summary>
-        static void ShotForm(Form f, string name)
+        static void ShotForm(Control f, string name)        // okno nebo rozbalovací panel (obojí má Bounds v souřadnicích obrazovky)
         {
             try
             {
@@ -55,6 +55,7 @@ namespace PaintBoy
                 Closing(asked, a => answer = a, () => common, p => { pick = p; common = 0; });
                 Replacing(asked, a => answer = a, p => pick = p);
                 DialogTour(asked);
+                PaletteDialogs();
                 CaptureOverlay();
             }
             finally { Dialogs.AskHook = null; Dialogs.CommonHook = null; Dialogs.ShowHook = null; }
@@ -177,6 +178,48 @@ namespace PaintBoy
         static IEnumerable<T> All<T>(Control root) where T : Control
         {
             foreach (Control c in root.Controls) { if (c is T t) yield return t; foreach (var x in All<T>(c)) yield return x; }
+        }
+
+        // ---- okna barev u palety: mřížka 256 barev a Vlastní barva (0.9: jdou přes Dialogs.Common) ----
+        static void PaletteDialogs()
+        {
+            var pal = F.PaletteBar; var cols = Palette.Colors256();
+            Color old1 = F.C1, old2 = F.C2; string oldCustom = Settings.Str("colors.custom");
+            var hook = Dialogs.CommonHook;
+            var down = typeof(Control).GetMethod("OnMouseDown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Control Grid() => (pal.GridDrop?.Items[0] as ToolStripControlHost)?.Control;
+            try
+            {
+                F.Commands["more"].Run(); Pump();
+                var g = Grid(); int s = g != null ? (g.Width - 2) / 16 : 0;
+                Need("256 barev: příkaz otevře mřížku 16 × 16", pal.GridDrop != null && pal.GridDrop.Visible && g != null && s > 0 && g.Height == 16 * s + 2 && cols.Count == 256,
+                    g == null ? "mřížka chybí" : g.Size + ", políčko " + s);
+                if (g != null)
+                {
+                    ShotForm(pal.GridDrop, "dialog-256-barev.png");
+                    down.Invoke(g, new object[] { new MouseEventArgs(MouseButtons.Left, 1, 1 + 3 * s + s / 2, 1 + 5 * s + s / 2, 0) }); Pump();
+                    Need("256 barev: levé tlačítko nastaví barvu 1 a mřížku zavře", F.C1.ToArgb() == cols[5 * 16 + 3].ToArgb() && pal.GridDrop == null, Settings.ToHex(F.C1) + " čekám " + Settings.ToHex(cols[5 * 16 + 3]));
+                    F.Commands["more"].Run(); Pump(); g = Grid();
+                    if (g != null) { down.Invoke(g, new object[] { new MouseEventArgs(MouseButtons.Right, 1, 16 * s + 1, 1 + 2 * s + 2, 0) }); Pump(); }
+                    Need("256 barev: pravé tlačítko nastaví barvu 2; klik na pravý okraj bere poslední sloupec téže řady", g != null && F.C2.ToArgb() == cols[2 * 16 + 15].ToArgb() && pal.GridDrop == null,
+                        Settings.ToHex(F.C2) + " čekám " + Settings.ToHex(cols[2 * 16 + 15]));
+                }
+
+                var want = Color.FromArgb(12, 34, 56); var before = F.C1; int shown = 0;
+                Dialogs.CommonHook = d => { shown++; return DialogResult.Cancel; };
+                F.Commands["custom"].Run(); Pump();
+                Need("Vlastní barva: Zrušit nic nezmění", shown == 1 && F.C1.ToArgb() == before.ToArgb(), shown + " × okno, " + Settings.ToHex(F.C1));
+                Dialogs.CommonHook = d => { shown++; if (d is ColorDialog cd) { cd.Color = want; return DialogResult.OK; } return DialogResult.Cancel; };
+                F.Commands["custom"].Run(); Pump();
+                Need("Vlastní barva: OK nastaví barvu 1 a zapamatuje vlastní barvy okna", shown == 2 && F.C1.ToArgb() == want.ToArgb() && Settings.Str("colors.custom").Split(',').Length == 16,
+                    Settings.ToHex(F.C1) + ", uloženo " + Settings.Str("colors.custom").Split(',').Length + " barev");
+            }
+            finally
+            {
+                Dialogs.CommonHook = hook;
+                pal.GridDrop?.Close(); Pump();
+                F.SetColor(old1, 1); F.SetColor(old2, 2); Settings.Set("colors.custom", oldCustom);
+            }
         }
 
         static void DialogTour(List<string> asked)
