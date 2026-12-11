@@ -102,6 +102,9 @@ namespace PaintBoy
             F.CurrentTool.Commit();
             F.Commands["undo"].Run(); F.Commands["undo"].Run(); F.Commands["redo"].Run();
             Use("select");
+            Drag(new PointF(100, 100), new PointF(300, 250));                                  // výběr a jeho nabídka na pravé tlačítko
+            F.ShowSelectionMenu(new Point(200, 200)); Pump(); F.LastObjectMenu?.Close(); Pump();
+            (F.CurrentTool as SelectTool)?.Deselect();
             var at = new PointF(360, 380);
             F.Canvas.ObjectMenu?.Invoke(at, Point.Round(F.Canvas.ToView(at))); Pump(); F.LastObjectMenu?.Close();
             if (i % 3 == 0) { F.Commands["symbol"].Run(); Pump(); F.LastDropDown?.Close(); var gm = F.Gallery.Open(i % F.Gallery.Families.Count); Pump(); gm?.Close(); }
@@ -122,6 +125,7 @@ namespace PaintBoy
                 for (int i = 0; i < 4; i++) Round(i);                       // zahřátí: mezipaměti ikon, písem, nabídek
                 Settle2();
                 int gdi0 = GuiObjects(0), user0 = GuiObjects(1); long man0 = GC.GetTotalMemory(true);
+                int items0 = F.Commands.Values.Sum(c => c.Items.Count);
                 long priv0; using (var me = Process.GetCurrentProcess()) priv0 = me.PrivateMemorySize64;
                 const int rounds = 30;
                 var sw = Stopwatch.StartNew();
@@ -133,6 +137,8 @@ namespace PaintBoy
                 times["rust_gdi"] = gdi1 - gdi0; times["rust_user"] = user1 - user0;
                 times["rust_spravovane_MB"] = (man1 - man0) / 1048576.0; times["rust_procesu_MB"] = (priv1 - priv0) / 1048576.0;
                 if (IsWin) Need($"dlouhý běh ({rounds} kol práce): objekty GDI a USER nerostou", gdi1 - gdi0 <= 12 && user1 - user0 <= 12, $"GDI {gdi0}→{gdi1}, USER {user0}→{user1}");
+                int items1 = F.Commands.Values.Sum(c => c.Items.Count);
+                Need($"dlouhý běh ({rounds} kol práce): položky nabídek u příkazů nepřibývají", items1 == items0, $"{items0} → {items1}");
                 Need($"dlouhý běh ({rounds} kol práce): spravovaná paměť neroste", man1 - man0 < 12 * 1048576, $"{man0 / 1048576.0:0.0} → {man1 / 1048576.0:0.0} MB");
                 Need($"dlouhý běh ({rounds} kol práce): paměť procesu neroste o víc než 80 MB", priv1 - priv0 < 80L * 1048576, $"{priv0 / 1048576.0:0} → {priv1 / 1048576.0:0} MB");
             }

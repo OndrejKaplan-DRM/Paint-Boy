@@ -263,7 +263,14 @@ namespace PaintBoy.UI
             var m = new ContextMenuStrip { Renderer = Renderer, ImageScalingSize = new Size(Ui.S(16), Ui.S(16)) };
             foreach (var id in new[] { "cut", "copy", "paste", "-", "cropsel", "-", "rotr", "rotl", "fliph", "flipv", "-", "delete" })
                 m.Items.Add(id == "-" ? (ToolStripItem)new ToolStripSeparator() : MenuItem(id));
-            m.Closed += (s, e) => BeginInvoke(new Action(m.Dispose));
+            // položky se při vzniku zapisují k příkazům (kvůli zapínání a vypínání): po zavření je zase odepsat, jinak by s každou
+            // nabídkou přibylo devět mrtvých položek a RefreshCommands by je při běhu na pozadí procházel donekonečna
+            m.Closed += (s, e) => BeginInvoke(new Action(() =>
+            {
+                foreach (ToolStripItem it in m.Items) (it.Tag as Cmd)?.Items.Remove(it);
+                m.Dispose();
+            }));
+            LastObjectMenu = m;
             m.Show(canvas, viewPoint);
         }
 
