@@ -46,7 +46,8 @@ namespace PaintBoy.UI
             {
                 await StartTutorial(speed).ConfigureAwait(true);
                 if (!auto) return;
-                try { File.WriteAllText(Settings.FilePath + ".hotovo", $"kapitol={tutorial.Chapters.Count};obrazku={tutorial.Results.Count};dobehl={tutorial.Finished}"); } catch { }
+                try { File.WriteAllText(Settings.FilePath + ".hotovo", string.Format(System.Globalization.CultureInfo.InvariantCulture, "kapitol={0};obrazku={1};dobehl={2};scenar={3:0};skutecne={4:0}",
+                    tutorial.Chapters.Count, tutorial.Results.Count, tutorial.Finished, tutorial.ScheduledMs * speed, tutorial.ElapsedMs)); } catch { }
                 Close();
             }));
         }

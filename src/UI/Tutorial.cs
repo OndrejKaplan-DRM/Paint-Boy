@@ -63,13 +63,20 @@ namespace PaintBoy.UI
 
         // délka průvodce ve skutečném čase, počítaná i při zrychlené zkoušce: čekání + čas na přečtení textů
         public double ScheduledMs { get; private set; }
+        /// <summary>Skutečně uběhlý čas přehrávání bez pauz (zkouška ho srovnává se scénářem).</summary>
+        public double ElapsedMs => clock.Elapsed.TotalMilliseconds;
         double virtRead;
 
         Task Wait(double ms) { ScheduledMs += ms; return Sleep(ms); }
 
-        async Task Sleep(double ms)
+        /// <summary>Ideální konec posledního čekání. Další čekání navazuje na něj, ne na skutečný čas: časovač Windows má krok
+        /// 15,6 ms a každé čekání se o něj protáhne – stovky krátkých čekání (psaní popisů, pohyb ukazatele) by daly desítky vteřin navíc
+        /// a průvodce „na 2,5 minuty“ by trval tři.</summary>
+        double due;
+
+        /// <summary>Čeká do času „end“ na hodinách průvodce (pauza hodiny zastaví); hlídá konec a přeskočení.</summary>
+        async Task Until(double end)
         {
-            double end = Now + ms * speed;
             for (;;)
             {
                 if (stop) throw new OperationCanceledException();
@@ -82,11 +89,36 @@ namespace PaintBoy.UI
             }
         }
 
+        /// <summary>Začátek dalšího úseku na ideální ose: navazuje na konec minulého; po zaseknutí (tažení okna, pomalý krok)
+        /// se nedohání víc než čtvrt vteřiny.</summary>
+        double Mark() { double now = Now; if (now - due > 250) due = now - 250; return due; }
+
+        Task Sleep(double ms)
+        {
+            due = Mark() + ms * speed;
+            return Until(due);
+        }
+
+        /// <summary>Animace řízená časem: krok dostane podíl 0–1 podle toho, kolik času úseku uběhlo. Pomalé kreslení ubere
+        /// snímky, ne čas (pevný počet kroků se na pomalém stroji protahoval).</summary>
+        async Task Animate(double ms, Action<double> frame)
+        {
+            ScheduledMs += ms;
+            double t0 = Mark(), len = Math.Max(1, ms * speed);
+            due = t0 + len;
+            for (;;)
+            {
+                double u = Math.Min(1, Math.Max(0, (Now - t0) / len));
+                frame(u);
+                if (u >= 1) return;
+                await Until(Math.Min(due, Now + 16));
+            }
+        }
+
         async Task Read()
         {
             if (virtRead > ScheduledMs) ScheduledMs = virtRead;
-            double w = readUntil - Now;
-            if (w > 0) await Sleep(w / speed);
+            if (readUntil > Mark()) { due = readUntil; await Until(due); }
         }
 
         /// <summary>Popis dole: piktogramy, psaný text (rychlost jako ve Sluneční soustavě), čas na přečtení.</summary>
@@ -99,7 +131,7 @@ namespace PaintBoy.UI
             else
                 for (int k = step; k < text.Length + step; k += step) { bar.Line = text.Substring(0, Math.Min(k, text.Length)); await Wait(22); }
             double read = Math.Min(5600, 700 + text.Length * 36);
-            readUntil = Now + read * speed;
+            readUntil = Mark() + read * speed;      // na ideální ose, stejně jako čekání
             virtRead = ScheduledMs + read;
         }
 
@@ -118,19 +150,17 @@ namespace PaintBoy.UI
         {
             if (cur == null || target == Point.Empty) { await Wait(ms * 0.4); return; }
             var from = cur.Hot;
-            int n = Math.Max(2, (int)(ms * speed / 16));
-            for (int i = 1; i <= n; i++)
+            await Animate(ms, u =>
             {
-                double u = i / (double)n, e = u * u * (3 - 2 * u);
+                double e = u * u * (3 - 2 * u);
                 cur.Hot = new Point((int)(from.X + (target.X - from.X) * e), (int)(from.Y + (target.Y - from.Y) * e));
-                await Wait(ms / n);
-            }
+            });
         }
 
         async Task Tap(bool right = false)
         {
             if (cur == null) { await Wait(120); return; }
-            for (int i = 0; i <= 4; i++) { cur.Ring(i / 4f, right); cur.Update(); await Wait(45); }
+            await Animate(225, u => { cur.Ring((float)u, right); cur.Update(); });
             cur.Ring(-1);
         }
 
@@ -181,15 +211,14 @@ namespace PaintBoy.UI
             await MoveTo(OnCanvas(a));
             var t = F.CurrentTool;
             t.Down(Ev(a), a);
-            int n = Math.Max(2, (int)(ms * speed / 16));
-            for (int i = 1; i <= n; i++)
+            await Animate(ms, u =>
             {
-                var p = new PointF(a.X + (b.X - a.X) * i / n, a.Y + (b.Y - a.Y) * i / n);
+                if (u <= 0) return;
+                var p = new PointF(a.X + (b.X - a.X) * (float)u, a.Y + (b.Y - a.Y) * (float)u);
                 t.Move(Ev(p), p);
                 if (cur != null) cur.Hot = OnCanvas(p);
                 F.Canvas.Update();
-                await Wait(ms / n);
-            }
+            });
             t.Up(Ev(b), b);
         }
 
@@ -237,15 +266,13 @@ namespace PaintBoy.UI
             await ShowKey(K("globalcapture"));
             var a = new PointF(s.Crop.X, s.Crop.Y);
             await MoveTo(OnScene(a), 600);
-            int n = Math.Max(2, (int)(1000 * speed / 16));
-            for (int i = 1; i <= n; i++)
+            await Animate(1000, t =>
             {
-                float u = i / (float)n;
+                float u = (float)t;
                 F.Canvas.SceneSelection = new RectangleF(a.X, a.Y, s.Crop.Width * u, s.Crop.Height * u);
                 if (cur != null) cur.Hot = OnScene(new PointF(a.X + s.Crop.Width * u, a.Y + s.Crop.Height * u));
                 F.Canvas.Invalidate(); F.Canvas.Update();
-                await Wait(1000.0 / n);
-            }
+            });
             await Wait(350);
             F.Canvas.Scene = null;
             F.SetDoc(new Doc(TutorialScenes.Crop(s)));

@@ -1,4 +1,4 @@
-# Funkce Paint-Boy 0.8
+# Funkce Paint-Boy 0.9
 
 Úplný seznam kláves je v aplikaci (F1 a panel **Zkratky**, Ctrl+K) a vzniká z jediného místa (`BuildCommands`, `BuildQuickCommands`
 a třídy nástrojů). Klávesy si jde změnit; níže jsou výchozí. Tady je přehled podle práce.
@@ -6,15 +6,17 @@ a třídy nástrojů). Klávesy si jde změnit; níže jsou výchozí. Tady je p
 Od 0.4 platí „ubírat a schovávat“: na očích je jen to, co se dělá pořád (panel vlevo, lišta nahoře); všechny nástroje
 jsou dál v nabídce **Nástroje**, varianty v **galerii** vpravo a všechno má klávesu.
 
-## Průvodce (0.8)
+## Průvodce (0.8, pátý případ 0.9)
 
-**Nápověda → Průvodce** (Shift+F1) otevře samostatné okno, ve kterém Paint-Boy sám za 2 minuty projde čtyři typické
-případy: chyba ve formuláři pro vývojáře (mail Dr. Novákovi), návod pro kolegyni (čísla kroků, zvýrazňovač, „sem kliknout“,
+**Nápověda → Průvodce** (Shift+F1) otevře samostatné okno, ve kterém Paint-Boy sám za 2,5 minuty projde pět typických
+případů: chyba ve formuláři pro vývojáře (mail Dr. Novákovi), návod pro kolegyni (čísla kroků, zvýrazňovač, „sem kliknout“,
 chat), úprava webové stránky (rámeček, prohnutá šipka „přesunout sem“, křížek „smazat“, nabídka na pravé tlačítko,
-požadavek pro správce) a tabulka s chybou a rodným číslem (zvýrazňovač, šipka a text, černé zakrytí, mail ekonomce).
-Ukazatel kliká na skutečná tlačítka, dole se píše popis s ikonami nástrojů a štítky kláves. Mezerník = pauza,
-šipka → = další případ, Esc = konec (po konci Esc zavře okno). Průvodce nic neukládá, nesahá na schránku ani na tvoje
-nastavení (běží s dočasnou kopií).
+požadavek pro správce), tabulka s chybou a rodným číslem (zvýrazňovač, šipka a text, černé zakrytí, mail ekonomce)
+a návod do příručky (nastavení plné voleb → zvýraznění oblasti, čísla kroků, stránka příručky).
+Ukazatel kliká na skutečná tlačítka, dole se píše popis s ikonami nástrojů a štítky kláves; nástroj, který není v panelu,
+najde ve skutečné nabídce Nástroje. Mezerník = pauza, šipka → = další případ, Esc = konec (okno průvodce se zavře; po doběhnutí
+ho zavře Esc nebo křížek). Dokud průvodce hraje, jiné klávesy a klikání v jeho okně nic nedělají. Průvodce nic neukládá,
+nesahá na schránku ani na tvoje nastavení (běží s dočasnou kopií). Hodiny jdou podle scénáře, ne podle rychlosti počítače.
 
 ## Rychlá cesta
 
@@ -39,13 +41,17 @@ při prvním uložení. Stažené soubory hledá podle Windows, takže funguje i
 - **Hotovo** a **Ctrl+S** uloží nový obrázek hned, bez dialogu (pak už vždy do stejného souboru). **Uložit jako** začíná
   ve složce výstupů. Po uložení se vpravo dole na plátně krátce ukáže „✓ Uloženo“, stavový řádek „✓ Uloženo“ (do další
   změny) a dole u palety jméno, velikost souboru a složka (klik otevře složku).
-- **Úklid (0.6):** jednou denně jdou obrázky nad 256 nejnovějších nebo starší než 256 dní do Koše; jen soubory podle šablony
-  jména, nikdy otevřený obrázek ani cizí soubory. Meze `out.keep.count` a `out.keep.days` v `PaintBoy.ini`, vypnout
+- **Úklid (0.6):** jednou denně jdou obrázky nad 256 nejnovějších nebo starší než 256 dní do Koše; jen soubory přesně
+  ve tvaru šablony jména (od 0.9: `PaintBoyPic-20261211-093015.png`, i s pořadím `-2`; soubor, který sis přejmenoval nebo
+  který jen stejně začíná, zůstane), nikdy otevřený obrázek ani cizí soubory. Meze `out.keep.count` a `out.keep.days` v `PaintBoy.ini`, vypnout
   v Zkratky → Výstup.
 - **Spouštění s Windows (0.6, volba):** Paint-Boy běží schovaný bez okna a bez ikony u hodin, Ctrl+PrtSc jde hned po zapnutí
   počítače. Zavření okna ho jen schová (po otázce na uložení), úplně ho ukončí Soubor → Konec; další spuštění ukáže okno.
 - Nic se neukládá samo v pozadí (od 0.4). **Při zavření, novém obrázku nebo otevření jiného se Paint-Boy vždy zeptá**,
-  jestli uložit změny; Ano u nového obrázku uloží do složky výstupů bez dialogu.
+  jestli uložit; Ano u nového obrázku uloží do složky výstupů bez dialogu (otázka říká kam). Od 0.9 je **výřez obrazovky
+  neuložený hned po vzniku**, takže se zeptá i na neupravený výřez (při zavření i při dalším Ctrl+PrtSc). Obrázek vložený
+  ze schránky se bez úprav neptá – ve schránce zůstává. Když se uložení nepovede (plný disk, odpojená složka), okno se nezavře
+  a Hotovo to řekne.
 - **Otevřený soubor se sám nikdy nepřepíše** (ani Hotovo); ten uloží jen Ctrl+S nebo Ano při otázce.
 - Složku otevře Ctrl+Shift+E. Složku, šablonu jména (ve `{…}` je formát data a času) a všechny volby rychlosti mění
   panel Zkratky → **Výstup a rychlost**.
@@ -129,7 +135,7 @@ U tužky, gumy, výplně a kapátka je pravé tlačítko dál barva 2.
 | Q | ? Otazník | „co je tohle?“; u všech čtyř volba **v kroužku** a velikost |
 | Shift+Z | Značka | další značky: pozor, info, hvězda, zákaz a odznaky |
 | Z | Zakrytí | černě (bezpečné), okolní barvou, pixelace, rozmazání |
-| – | Zvýraznění oblasti | z galerie (Rámečky): okolí obdélníku nebo elipsy se ztmaví o zvolenou míru |
+| – | Zvýraznění oblasti | z nabídky Nástroje (u rámečků) nebo z galerie (Rámečky): okolí obdélníku nebo elipsy se ztmaví o zvolenou míru |
 
 Pravé tlačítko kreslí barvou 2. `[` a `]` mění tloušťku (na české klávesnici klávesy `ú` a `)`). Esc položí objekt, Del ho smaže, šipky ho posunou.
 Ve verzi 0.1 bylo zakrytí na X; od 0.2 je X křížek a zakrytí Z.
@@ -184,7 +190,7 @@ Otevře PNG, JPG, BMP, GIF, TIFF, ICO a přes kodeky Windows i WebP, HEIC, JPEG 
 JPG, BMP, GIF (256 barev; snímky s málo barvami přesně), TIFF – vždy přes dočasný soubor. Naposledy otevřené s mazáním seznamu.
 Ctrl+V vloží obrázek ze schránky (do prázdného obrázku po startu rovnou jako celý obrázek, jinak jako plovoucí výběr),
 Ctrl+Shift+V jako nový obrázek, Ctrl+C bez výběru zkopíruje celý obrázek. Výřez obrazovky Ctrl+Shift+A, celá obrazovka Ctrl+Shift+F.
-Přetažení souboru do okna ho otevře. Při zavření se u otevřeného souboru zeptá na uložení; nový obrázek se uloží sám do složky výstupů.
+Přetažení souboru do okna ho otevře. Při zavření se Paint-Boy u každého neuloženého obrázku zeptá (viz Rychlá cesta).
 
 ## Výběr a laso
 

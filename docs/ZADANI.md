@@ -211,3 +211,19 @@ Další krok: (a) počká na zkoušku 0.5–0.7 v provozu.
 | 4 případy | formulář → Dr. Novák (mail), dialog tisku → kolegyně (chat), webová stránka → správce (požadavek), tabulka → ekonomka (mail, zakrytí r. č.) |
 | Bezpečnost | samostatné okno, dočasná kopie nastavení, nic se neukládá, schránka se nemění; všechny obrazovky a jména vymyšlené (repo je veřejné) |
 
+
+## 2026-12-11 02:45 – osmé zadání (volby k 0.8, celková kontrola)
+
+Doslova: „1a / 2b / Proved celkovou kontrolu a podrobne testovani - vse proved a otestuj / Proved alignment a logovani
+zkusenosti podle. /sw-standardy / Proved: /session-handoff“ (v 08:30: „Ahoj, prosim pokracuj. Dokonci sve sdeleni.“)
+
+Volby: 1a = ikona 0.8 zůstává; 2b = průvodce dostane pátý případ (nabídnutý jako „návod se zvýrazněním oblasti“).
+
+### Jak osmé zadání čtu (výklad Kristíny pro 0.9)
+
+| Co | Výklad |
+|---|---|
+| Pátý případ | nastavení plné voleb → Zvýraznění oblasti → čísla kroků → stránka příručky; pět případů = 2,5 minuty a aplikace to říká (nezkracovala jsem čtení popisů, aby se vešlo do dvou) |
+| Celková kontrola | projít rizikové cesty (zavírání a otázky, ukládání, úklid, průvodce, běh na pozadí) a doplnit zkoušky tam, kde žádné nebyly: modální okna, myš přes plátno, každý nástroj a varianta galerie, každý příkaz, náhodná práce, dlouhý běh, 125 %, poškozené soubory |
+| Nálezy | každá chyba dostala test, který ji hlídá; změnu chování (otázka i na neupravený výřez) dávám Ondřejovi k potvrzení |
+| Standardy | `std check` (S1 splněna, na S2 by prošel taky), deník při události, lekce, podněty, deník do STANDARDS |

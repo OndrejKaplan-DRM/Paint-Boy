@@ -54,7 +54,7 @@ namespace PaintBoy
             var doc0 = F.Doc; ulong pix0 = Raster.Hash(D.Bmp);
             Settings.Save();                                    // příkaz ukládá nastavení sám; porovnává se stav těsně před ním
             var before = Temp(); int files0 = Files(); ulong ini0 = FileHash(Settings.FilePath);
-            Environment.SetEnvironmentVariable("PAINTBOY_PRUVODCE_ZKOUSKA", "0.03");
+            Environment.SetEnvironmentVariable("PAINTBOY_PRUVODCE_ZKOUSKA", "0.2");      // pětkrát rychleji: asi 30 s, časovače jako naostro
             string marker = null, result = "";
             try
             {
@@ -64,8 +64,15 @@ namespace PaintBoy
                 int code = exited ? p.ExitCode : -1;
                 marker = Temp().Except(before).FirstOrDefault(x => x.EndsWith(".hotovo"));
                 result = marker != null ? File.ReadAllText(marker) : "";
+                var kv = result.Split(';').Select(x => x.Split('=')).Where(x => x.Length == 2).ToDictionary(x => x[0], x => x[1]);
+                string V(string k) => kv.TryGetValue(k, out var v) ? v : "";
                 Need("průvodce z Nápovědy: samostatný proces přehraje všech pět případů a skončí bez chyby",
-                    exited && code == 0 && result == $"kapitol={Tutorial.Cases + 2};obrazku={Tutorial.Cases};dobehl=True", $"kód {code}, {result}");
+                    exited && code == 0 && V("kapitol") == (Tutorial.Cases + 2).ToString() && V("obrazku") == Tutorial.Cases.ToString() && V("dobehl") == "True", $"kód {code}, {result}");
+                double plan = 0, real = 0;
+                double.TryParse(V("scenar"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out plan);
+                double.TryParse(V("skutecne"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out real);
+                times["pruvodce_proces_scenar_s"] = plan / 1000; times["pruvodce_proces_skutecne_s"] = real / 1000;
+                Need("průvodce drží čas scénáře (skutečný běh se od plánu liší nejvýš o 6 %)", plan > 20000 && real > plan * 0.97 && real < plan * 1.06, $"scénář {plan / 1000:0.0} s, skutečně {real / 1000:0.0} s");
                 if (marker != null) File.Delete(marker);
                 var left = Temp().Except(before).ToList();
                 bool clipSame = !clip;

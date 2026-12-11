@@ -5,5 +5,12 @@
     },
     "date": "2026-12-09",
     "note": "CI windows-latest, běh 48304673462, medián 5 startů do prvního vykreslení; mez 1000 ms"
+  },
+  "D2": {
+    "value": {
+      "cycle_growth_pct": 0.7
+    },
+    "date": "2026-12-11",
+    "note": "src/SelfTest11.cs LongRun: 30 kol typické práce (výřez, šipka, rámeček, text, čísla, zvýrazňovač, zakrytí, Zpět/Znovu, nabídky, Hotovo); Windows CI běh 48739081413 (2026-12-11): paměť procesu 54 → 55 MB, GDI 107 → 107, USER 142 → 141, spravovaná 1,4 → 1,7 MB"
   }
 }
