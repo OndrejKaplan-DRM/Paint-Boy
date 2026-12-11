@@ -192,7 +192,7 @@ namespace PaintBoy.UI
             if (TopLevelControl is ToolStripDropDown dd) dd.Close();
             using (var d = new FolderBrowserDialog { Description = "Složka, kam Paint-Boy ukládá nové obrázky", SelectedPath = start, ShowNewFolderButton = true })
             {
-                if (d.ShowDialog(F) != DialogResult.OK) return;
+                if (Dialogs.Common(d, F) != DialogResult.OK) return;
                 Settings.Set("out.dir", d.SelectedPath); Settings.Save();
                 F.Status("Složka výstupů: " + d.SelectedPath);
             }

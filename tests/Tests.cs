@@ -229,6 +229,17 @@ namespace PaintBoy.Tests
                 new BubbleObj { Pos = new PointF(60, 60), Tail = new PointF(180, 10), Text = "Myšlenka", Style = 3, Width = 2 },
                 new PolyObj { Pts = { new PointF(30, 30), new PointF(160, 50), new PointF(100, 170) }, Closed = true, Width = 7, Fill = 2 },
             };
+            // 0.9: myšlenková bublina se špičkou do všech stran (kroužky trčí vedle spojnice i za špičku – zbytky po Zpět)
+            foreach (var tail in new[] { new PointF(12, 78), new PointF(188, 80), new PointF(104, 8), new PointF(96, 190), new PointF(8, 8), new PointF(192, 188), new PointF(20, 150), new PointF(150, 14) })
+                objs.Add(new BubbleObj { Pos = new PointF(70, 70), Tail = tail, Text = "Hm?", Style = 3, Width = 2, SizePt = 16 });
+            foreach (var near in new[] { 7f, 12f, 20f })       // špička těsně u těla: tak vypadá bublina na začátku tažení myší
+            {
+                var probe = new BubbleObj { Pos = new PointF(70, 70), Text = "Hm?", Style = 3, Width = 2, SizePt = 28 };
+                var body = probe.Body();
+                foreach (var tail in new[] { new PointF(body.Left - near, body.Top + body.Height / 2), new PointF(body.Right + near, body.Top + body.Height / 2 + 3),
+                                             new PointF(body.Left + body.Width / 2, body.Top - near), new PointF(body.Left + body.Width / 2 - 4, body.Bottom + near) })
+                    objs.Add(new BubbleObj { Pos = new PointF(70, 70), Tail = tail, Text = "Hm?", Style = 3, Width = 2, SizePt = 28 });
+            }
             // 0.2: čáry s tvarem, tvary z galerie, nadpisy, nové značky
             for (int form = 1; form <= 6; form++)
                 for (int head = 0; head <= 3; head++)

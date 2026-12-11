@@ -53,6 +53,7 @@ namespace PaintBoy
         }
         public static Options Opt;
         static UI.MainForm form;
+        static volatile bool exiting;      // Application.Run skončil: chyby po něm už nikoho neohrožují
         static readonly System.Collections.Generic.List<string> marks = new System.Collections.Generic.List<string>();
 
         /// <summary>Značka času startu (pro --startup-probe): kde se tráví čas do prvního vykreslení.</summary>
@@ -78,6 +79,7 @@ namespace PaintBoy
             form = new UI.MainForm(Opt);
             Mark("okno sestavené");
             Application.Run(form);
+            exiting = true;
             if (Opt.Tutorial && Opt.SettingsPath != null && Path.GetFileName(Opt.SettingsPath).StartsWith("PaintBoy-pruvodce-"))
                 try { File.Delete(Opt.SettingsPath); } catch { }      // dočasná kopie nastavení průvodce
             return Environment.ExitCode;
@@ -100,6 +102,11 @@ namespace PaintBoy
         /// <summary>Nečekaná chyba: obraz uloží do složky obnovy (příští start ho nabídne) a řekne kam.</summary>
         static void Crash(Exception ex)
         {
+            if (exiting)
+            {   // okno je už zavřené a obraz uložený nebo zahozený: pozdní chybu (úklid knihoven při konci) jen zapsat, žádné okno
+                try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "PaintBoy-chyby.log"), DateTime.Now + " (při ukončení)\n" + ex + "\n\n"); } catch { }
+                return;
+            }
             string saved = null;
             try
             {

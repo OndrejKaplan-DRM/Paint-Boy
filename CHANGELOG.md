@@ -1,5 +1,27 @@
 # Změny
 
+## 0.9.0 – 2026-12-11
+
+Volby k 0.8: 1a (ikona zůstává), 2b (pátý případ průvodce) a pokyn „proveď celkovou kontrolu a podrobné testování“.
+
+- **Průvodce má pátý případ:** obrazovka nastavení plná voleb → Zvýraznění oblasti (okolí ztmavne) → čísla kroků →
+  stránka příručky oddělení. Pět případů trvá 2,5 minuty a nabídka, titulek i hodiny to říkají. Nástroje, které nejsou
+  v panelu (křížek, zvýraznění oblasti), ukazatel najde ve skutečné nabídce Nástroje. Dokud průvodce hraje, klikání
+  a klávesy kromě mezerníku, → a Esc v jeho okně nic nedělají.
+- **Výřez obrazovky je neuložený hned:** když ho neupravíš a zavřeš okno nebo uděláš další výřez, Paint-Boy se zeptá
+  (dřív ho zahodil bez otázky). Obrázek vložený ze schránky se bez úprav dál neptá – ve schránce zůstává. Otázka
+  u nového obrázku říká, kam ho „Ano“ uloží.
+- **Zvýraznění oblasti** je v nabídce Nástroje u rámečků (dřív poslední položka, na nízké obrazovce pod okrajem).
+- **Opravy z kontroly:**
+  - guma při šikmém tahu mazala kousek mimo oblast kroku – po Zpět zůstávaly smazané tečky;
+  - myšlenková bublina nechávala po Zpět zbytky kroužků;
+  - při 100 % se po zoomu kolem kurzoru mohlo kreslit o pixel vedle toho, co je pod kurzorem;
+  - nepovedené uložení nechávalo ve složce dočasný soubor;
+  - v průvodci ukazatel u křížku „klikal“ do rohu panelu nástrojů.
+- **Zkoušky:** otázky na uložení (Ano / Ne / Zrušit, selhané uložení, formát, který nejde uložit), všechny dialogy,
+  výběr výřezu myší, myš přes plátno při různém zoomu, každý nástroj a každá varianta galerie s porovnáním pixelů
+  po Zpět, každý příkaz v pěti stavech, 400 náhodných akcí.
+
 ## 0.8.0 – 2026-12-10
 
 Sedmé zadání (docs/ZADANI.md): ikona s písmenem a tužkou šikmo svisle, průvodce jako ve Sluneční soustavě 200.

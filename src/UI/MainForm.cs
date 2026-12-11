@@ -113,14 +113,14 @@ namespace PaintBoy.UI
                 new[] { T(new TextTool(this)), T(new TitleTool(this)), T(new BubbleTool(this)), T(new CalloutTool(this)), T(new NumberTool(this)) },
                 new[] { T(new LineTool(this, true)), T(new LineTool(this, true, 1)), T(new LineTool(this, true, 2)),
                         T(new LineTool(this, false)), T(new LineTool(this, false, 1)), T(new LineTool(this, false, 2)) },
-                new[] { T(new BoxTool(this, false)), T(new BoxTool(this, true)), T(new PolygonTool(this)), T(new ShapeTool(this)) },
+                new[] { T(new BoxTool(this, false)), T(new BoxTool(this, true)), T(new PolygonTool(this)), T(new ShapeTool(this)),
+                        T(new SpotlightTool(this)) },      // u rámečků jako v galerii (dřív poslední položka nabídky: na nízké obrazovce pod okrajem)
                 new[] { T(new MarkTool(this, "ok", "Fajfka – v pořádku", Keys.V, 0, "fajfka „tohle je v pořádku“")),
                         T(new MarkTool(this, "wrong", "Křížek – špatně", Keys.X, 1, "křížek „tohle je špatně“")),
                         T(new MarkTool(this, "warn", "Vykřičník – upozornění", Keys.U, 6, "vykřičník „na tohle upozorňuji“")),
                         T(new MarkTool(this, "question", "Otazník – co je to?", Keys.Q, 7, "otazník „co je tohle?“")),
                         T(new StampTool(this)), T(new RedactTool(this)) },
             };
-            T(new SpotlightTool(this));
             toolGroups = groups;
             // panel vlevo: jen to, co se používá každý den, v jednom sloupci (Ondřej 2026-12-10: ubírat, zbytek v nabídce a galerii)
             Tool[] P(params string[] ids) => ids.Select(id => tools.First(t => t.Id == id)).ToArray();
@@ -323,7 +323,9 @@ namespace PaintBoy.UI
         // ---- klávesy ----
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if ((keyData & Keys.Modifiers) == 0 && TutorialKey(keyData)) return true;   // průvodce: mezerník, →, Esc
+            var tk = TutorialKeys(keyData);                                              // průvodce: mezerník, →, Esc; ostatní klávesy spolkne
+            if (tk == true) return true;
+            if (tk == false) return base.ProcessCmdKey(ref msg, keyData);
             var focused = Control.FromHandle(msg.HWnd);
             bool typing = focused is TextBoxBase || focused is ComboBox || focused is UpDownBase || (focused?.Parent is UpDownBase);
             Keys key = keyData & Keys.KeyCode, mods = keyData & Keys.Modifiers;
@@ -436,16 +438,22 @@ namespace PaintBoy.UI
 
         public bool SkipSavePrompt;
 
-        protected override void OnFormClosing(FormClosingEventArgs e)
+        /// <summary>Zkouška a měření startu se na uložení neptají – ledaže si zkouška otázky bere sama (Dialogs.AskHook).</summary>
+        bool Unattended => opt.ProbeFile != null || opt.SelfTestDir != null && Dialogs.AskHook == null;
+
+        /// <summary>Otázka před zavřením (křížek, Alt+F4, Soubor → Konec i schování na pozadí): True = smí se pokračovat.
+        /// Neuložený obrázek: Ano uloží, Ne zahodí, Zrušit nechá okno, jak je.</summary>
+        public bool ConfirmClose()
         {
             tool?.Commit();
-            if (Resident.Owner && !quitting && e.CloseReason == CloseReason.UserClosing && opt.SelfTestDir == null)
-            {
-                e.Cancel = true;                                  // na pozadí: X jen schová (Ctrl+PrtSc dál funguje)
-                if (AskSave()) HideToBackground();
-                return;
-            }
-            if (!SkipSavePrompt && opt.ProbeFile == null && opt.SelfTestDir == null && !AskSave()) { e.Cancel = true; return; }
+            return SkipSavePrompt || Unattended || AskSave();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            bool toBackground = Resident.Owner && !quitting && e.CloseReason == CloseReason.UserClosing && !Unattended && !SkipSavePrompt;
+            if (!ConfirmClose()) { e.Cancel = true; return; }
+            if (toBackground) { e.Cancel = true; HideToBackground(); return; }      // běh na pozadí: X jen schová (Ctrl+PrtSc dál funguje)
             if (Visible && !opt.Tutorial) RememberWindow();
             if (opt.SelfTestDir == null && opt.ProbeFile == null && !opt.Tutorial) Settings.Save();
             autosaveTimer?.Stop();
@@ -453,7 +461,16 @@ namespace PaintBoy.UI
             Resident.Release();
             Recovery.Shutdown();
             Application.Idle -= OnIdle;
+            FreeDropDowns();
             base.OnFormClosing(e);
+        }
+
+        /// <summary>Rozbalovací panely s vloženými ovládacími prvky (Zkratky, symboly) nepatří žádnému rodiči: uvolnit je při
+        /// zavření. V Mono je jinak uvolňuje až finalizér v náhodném pořadí a shodí tím ukončení (NullReference v DoubleBuffer).</summary>
+        void FreeDropDowns()
+        {
+            foreach (var dd in new[] { shortcutsDrop, opts?.SymbolDrop }) try { dd?.Dispose(); } catch { }
+            shortcutsDrop = null;
         }
 
         void RememberWindow()
@@ -471,7 +488,11 @@ namespace PaintBoy.UI
             tool?.Commit();
             if (doc == null) return true;
             if (!doc.Dirty) return true;
-            var r = MessageBox.Show(this, $"Uložit změny v souboru „{doc.Title}“?", "Paint-Boy", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            // nový obrázek: říct, kam ho Ano uloží (jde to bez dalšího dialogu); otevřený soubor: jde o jeho změny
+            string q = doc.Path != null ? $"Uložit změny v souboru „{doc.Title}“?"
+                     : Settings.Bool("out.quick") ? $"Tenhle obrázek ještě není uložený.\n\nUložit ho do složky {Output.FolderName}?"
+                     : "Tenhle obrázek ještě není uložený.\n\nUložit ho?";
+            var r = Dialogs.Ask(this, q, "Paint-Boy", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) return false;
             return r == DialogResult.No || Save();
         }

@@ -407,6 +407,8 @@ namespace PaintBoy
             Steps06();
             Steps07();
             Steps08();
+            Steps09();
+            Steps10();
             SymbolSheet();
         }
 

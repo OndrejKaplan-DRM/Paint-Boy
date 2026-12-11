@@ -180,7 +180,7 @@ namespace PaintBoy.UI
                 if (saved.Length > 0) dialog.CustomColors = saved;
             }
             dialog.Color = start;
-            if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return null;
+            if (Dialogs.Common(dialog, FindForm()) != DialogResult.OK) return null;
             Settings.Set("colors.custom", string.Join(",", dialog.CustomColors));
             return dialog.Color;
         }

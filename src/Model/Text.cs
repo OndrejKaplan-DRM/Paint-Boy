@@ -255,7 +255,26 @@ namespace PaintBoy.Model
         public override RectangleF Extent()
         {
             var b = Body();
-            return RectangleF.Union(b, new RectangleF(Tail.X - 1, Tail.Y - 1, 2, 2));
+            var e = RectangleF.Union(b, new RectangleF(Tail.X - 1, Tail.Y - 1, 2, 2));
+            foreach (var (c, r) in Dots(b)) e = RectangleF.Union(e, new RectangleF(c.X - r, c.Y - r, r * 2, r * 2));    // kroužky myšlenky trčí do stran i za špičku
+            return e;
+        }
+
+        /// <summary>Kroužky myšlenkové bubliny mezi okrajem oválu a špičkou (střed, poloměr); žádné, když špička leží v těle.
+        /// Jediné místo: kreslení i meze objektu (jinak po Zpět zůstanou zbytky kroužků).</summary>
+        List<(PointF c, float r)> Dots(RectangleF r)
+        {
+            var res = new List<(PointF, float)>();
+            if (Style != 3 || RectangleF.Inflate(r, -2, -2).Contains(Tail)) return res;
+            float a = r.Width / 2, b = r.Height / 2, cx = r.X + a, cy = r.Y + b;
+            double t0 = Math.Atan2((Tail.Y - cy) / b, (Tail.X - cx) / a);
+            var e = new PointF(cx + (float)(a * Math.Cos(t0)), cy + (float)(b * Math.Sin(t0)));
+            for (int i = 1; i <= 2; i++)
+            {
+                float k = i == 1 ? 0.38f : 0.75f, rr = i == 1 ? Px * 0.32f + 3 : Px * 0.2f + 2;
+                res.Add((new PointF(e.X + (Tail.X - e.X) * k, e.Y + (Tail.Y - e.Y) * k), rr));
+            }
+            return res;
         }
 
         protected override void Render(Graphics g, bool sil)
@@ -319,13 +338,7 @@ namespace PaintBoy.Model
             if (Style == 3)
             {
                 p.AddEllipse(r);
-                var e = E(t0);
-                for (int i = 1; i <= 2; i++)
-                {
-                    float k = i == 1 ? 0.38f : 0.75f, rr = i == 1 ? Px * 0.32f + 3 : Px * 0.2f + 2;
-                    var c = new PointF(e.X + (Tail.X - e.X) * k, e.Y + (Tail.Y - e.Y) * k);
-                    p.AddEllipse(c.X - rr, c.Y - rr, rr * 2, rr * 2);
-                }
+                foreach (var (c, rr) in Dots(r)) p.AddEllipse(c.X - rr, c.Y - rr, rr * 2, rr * 2);
                 return;
             }
             double delta = Math.Min(0.35, Math.Max(0.12, 12 / Math.Max(10, Math.Min(a, b))));

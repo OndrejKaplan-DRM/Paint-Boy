@@ -25,13 +25,13 @@ namespace PaintBoy.UI
                 Process.Start(new ProcessStartInfo(Application.ExecutablePath, $"--tutorial --settings \"{tmp}\"") { UseShellExecute = false });
                 Status("Průvodce se otevírá v novém okně – tvůj obrázek tu zůstane, jak je");
             }
-            catch (Exception ex) { MessageBox.Show(this, "Průvodce se nepodařilo spustit:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) { Dialogs.Ask(this, "Průvodce se nepodařilo spustit:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
 
         /// <summary>Okno průvodce: dočasná složka výstupů, žádné ukládání, pak hned scénář.</summary>
         void StartTutorialWindow()
         {
-            Text = "Paint-Boy – průvodce (2 min)";
+            Text = $"Paint-Boy – průvodce ({Tutorial.Minutes})";
             SkipSavePrompt = true;
             Settings.Set("out.dir", Path.Combine(Path.GetTempPath(), "PaintBoy-pruvodce"));
             Settings.Set("out.tidy", false);
@@ -48,5 +48,15 @@ namespace PaintBoy.UI
         public Task StartTutorial(Tutorial t) { tutorial = t; return t.Run(); }
 
         bool TutorialKey(Keys k) => tutorial != null && tutorial.Key(k & Keys.KeyCode);
+
+        /// <summary>Klávesy v okně, kde hraje průvodce: mezerník, → a Esc patří jemu, Alt+F4 oknu, ostatní nic nedělají
+        /// (jinak by šlo uprostřed scény přepnout nástroj nebo otevřít dialog). Null = průvodce nehraje, klávesu řeší okno.</summary>
+        bool? TutorialKeys(Keys keyData)
+        {
+            if (tutorial == null) return null;
+            if ((keyData & Keys.Modifiers) == 0 && TutorialKey(keyData)) return true;
+            if (!tutorial.Running) return null;
+            return keyData != (Keys.Alt | Keys.F4);
+        }
     }
 }

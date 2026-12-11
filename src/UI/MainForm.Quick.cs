@@ -145,7 +145,7 @@ namespace PaintBoy.UI
                     shot.Dispose();
                     return;
                 }
-                SetDoc(new Doc(shot));
+                SetDoc(new Doc(shot) { Fresh = true });
                 Status($"Výřez obrazovky {shot.Width} × {shot.Height} · Hotovo ({cmds["done"].KeyText}) zkopíruje a uloží");
             }
             finally { hotkeyBusy = false; }

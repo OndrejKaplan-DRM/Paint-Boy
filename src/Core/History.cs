@@ -48,16 +48,19 @@ namespace PaintBoy.Core
         public int Width => Bmp.Width;
         public int Height => Bmp.Height;
         public Rectangle Bounds => new Rectangle(0, 0, Bmp.Width, Bmp.Height);
-        public bool Dirty => History.Marker != savedMarker || Recovered;
+        public bool Dirty => History.Marker != savedMarker || Recovered || Fresh;
         /// <summary>Obnovená kopie po pádu: je neuložená, i když nemá kroky historie.</summary>
         public bool Recovered;
+        /// <summary>Výřez obrazovky: obsah, který nikde jinde není (ve schránce ani na disku), je neuložený hned, i bez úprav –
+        /// při zavření nebo dalším výřezu se Paint-Boy zeptá (Ondřej 2026-12-10: „ani se mě to nezeptalo, jestli chci uložit ten předešlej“).</summary>
+        public bool Fresh;
         /// <summary>Roste s každou změnou pixelů (průběžná záloha pozná, že je co ukládat).</summary>
         public int Version { get; private set; }
         public bool Untouched => Path == null && History.Steps.Count == 0;
         public string Title => Path == null ? "Bez názvu" : System.IO.Path.GetFileName(Path);
-        public void MarkSaved() { savedMarker = History.Marker; Recovered = false; }
+        public void MarkSaved() { savedMarker = History.Marker; Recovered = false; Fresh = false; }
         /// <summary>Uloženo v pozadí: platí stav historie z okamžiku, kdy vznikla kopie pro zápis.</summary>
-        public void MarkSaved(object marker) { savedMarker = marker; Recovered = false; }
+        public void MarkSaved(object marker) { savedMarker = marker; Recovered = false; Fresh = false; }
         public object Marker => History.Marker;
         /// <summary>Cestu přidělil Paint-Boy ve složce výstupů (nový obrázek): smí se do ní ukládat bez ptaní.</summary>
         public bool AutoNamed;

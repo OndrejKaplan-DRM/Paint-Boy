@@ -107,8 +107,10 @@ namespace PaintBoy.UI
             view = new Rectangle(0, 0, vw, vh);
             scrollX = Math.Max(0, Math.Min(scrollX, cw - vw));
             scrollY = Math.Max(0, Math.Min(scrollY, ch - vh));
-            originX = needH ? Margin_ - scrollX : (float)Math.Round((vw - Doc.Width * Zoom) / 2);
-            originY = needV ? Margin_ - scrollY : (float)Math.Round((vh - Doc.Height * Zoom) / 2);
+            // počátek obrázku vždy na celém pixelu okna: s půlkou (po zoomu kolečkem, po Reveal) by se při 100 % kreslilo o pixel
+            // vedle toho, co je vidět pod kurzorem
+            originX = (float)Math.Round(needH ? Margin_ - scrollX : (vw - Doc.Width * Zoom) / 2);
+            originY = (float)Math.Round(needV ? Margin_ - scrollY : (vh - Doc.Height * Zoom) / 2);
             if (!needH) scrollX = 0;
             if (!needV) scrollY = 0;
             hs.Visible = needH; vs.Visible = needV; corner.Visible = needH && needV;

@@ -1,7 +1,8 @@
 // Průvodce (Nápověda → Průvodce, Shift+F1; Ondřej 2026-12-10: „Tutorial jako ve Sluneční soustavě 200, 2 minuty, titulky
-// s ikonkami a piktogramy“): čtyři typické případy na vymyšlených obrazovkách – výřez, rámeček, šipka, text, čísla, zvýrazňovač,
-// křížek, zakrytí, Hotovo – a co se s obrázkem děje dál mimo editor (mail Dr. Novákovi, chat, požadavek). Běží v samostatném
-// okně s dočasnou kopií nastavení, nic neukládá a schránky se nedotkne. Mezerník = pauza, → = další případ, Esc = konec.
+// s ikonkami a piktogramy“; 2026-12-11 volba 2b: pátý případ): pět typických případů na vymyšlených obrazovkách – výřez,
+// rámeček, šipka, text, čísla, zvýrazňovač, křížek, zakrytí, zvýraznění oblasti, Hotovo – a co se s obrázkem děje dál mimo
+// editor (mail Dr. Novákovi, chat, požadavek, příručka). Běží v samostatném okně s dočasnou kopií nastavení, nic neukládá
+// a schránky se nedotkne. Mezerník = pauza, → = další případ, Esc = konec; ostatní klávesy a myš v okně průvodce nic nedělají.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -25,12 +26,15 @@ namespace PaintBoy.UI
         readonly Stopwatch clock = new Stopwatch();
         double readUntil;                    // do kdy má čtenář stihnout přečíst poslední text (ms hodin průvodce)
         bool paused, skip, stop;
-        public const double PlannedSeconds = 120;
+        public const double PlannedSeconds = 150;          // pět případů; ve Windows s ukazatelem vychází scénář na 2:2x
+        public const string Minutes = "2,5 min";            // jediné místo pro nabídku, titulek okna a pruh
+        public const int Cases = 5;
         public bool Running { get; private set; }
         public bool Finished { get; private set; }
         public Func<string, Task> Checkpoint; // zkouška: snímek v klíčových chvílích
         public readonly List<Bitmap> Results = new List<Bitmap>();
         public readonly List<string> Chapters = new List<string>();
+        public readonly List<double> ChapterMs = new List<double>();     // čas scénáře na začátku každé kapitoly (zkouška hlídá délky)
         static readonly Color Red = Color.FromArgb(224, 32, 27);
 
         public Tutorial(MainForm f, double speed = 1) { F = f; this.speed = speed; }
@@ -53,7 +57,8 @@ namespace PaintBoy.UI
         {
             if (bar == null) return;
             double s = Math.Min(ScheduledMs / 1000, PlannedSeconds);    // čas podle scénáře: stejný při zkoušce i naostro
-            bar.Clock((float)(s / PlannedSeconds), $"{(int)s / 60}:{(int)s % 60:00} / 2:00", paused);
+            int all = (int)PlannedSeconds;
+            bar.Clock(Finished ? 1f : (float)(s / PlannedSeconds), $"{(int)s / 60}:{(int)s % 60:00} / {all / 60}:{all % 60:00}", paused);
         }
 
         // délka průvodce ve skutečném čase, počítaná i při zrychlené zkoušce: čekání + čas na přečtení textů
@@ -137,11 +142,38 @@ namespace PaintBoy.UI
 
         async Task Pick(string tool, Color? color = null)
         {
-            await MoveTo(OnTool(tool));
-            await Tap();
+            if (F.ToolBox.CenterOf(tool) != Point.Empty) { await MoveTo(OnTool(tool)); await Tap(); }
+            else await PickFromMenu(tool);
             F.SelectTool(tool);
             if (color != null) F.SetColor(color.Value, 1);
             await Wait(160);
+        }
+
+        /// <summary>Nástroj, který není v panelu vlevo: ukazatel otevře nabídku Nástroje a ukáže, kde je.</summary>
+        async Task PickFromMenu(string tool)
+        {
+            var top = F.ToolsMenu;
+            var strip = top?.Owner;
+            if (strip == null) { await Wait(300); return; }
+            await MoveTo(strip.PointToScreen(new Point(top.Bounds.X + top.Bounds.Width / 2, top.Bounds.Y + top.Bounds.Height / 2)));
+            await Tap();
+            var item = top.DropDownItems.OfType<ToolStripMenuItem>().FirstOrDefault(i => (i.Tag as Cmd)?.Id == "t." + tool);
+            if (item == null) return;
+            try
+            {
+                top.ShowDropDown();
+                await Wait(350);
+                var dd = top.DropDown; var r = item.Bounds;
+                if (dd.Visible && r.Top >= 0 && r.Bottom <= dd.Height)       // na nízké obrazovce nabídka roluje: pak stačí klik na Nástroje
+                {
+                    await MoveTo(dd.PointToScreen(new Point(r.X + Math.Min(r.Width / 2, Ui.S(110)), r.Y + r.Height / 2)), 500);
+                    item.Select();
+                    await Wait(500);
+                    await Shot("pruvodce-nabidka-" + tool);
+                    await Tap();
+                }
+            }
+            finally { top.HideDropDown(); }
         }
 
         async Task Drag(PointF a, PointF b, double ms = 700)
@@ -232,14 +264,15 @@ namespace PaintBoy.UI
             Running = true;
             Setup();
             clock.Start();
-            var screens = new[] { TutorialScenes.Form(), TutorialScenes.Print(), TutorialScenes.Web(), TutorialScenes.Table() };
+            var screens = new[] { TutorialScenes.Form(), TutorialScenes.Print(), TutorialScenes.Web(), TutorialScenes.Table(), TutorialScenes.Mailbox() };
             try
             {
                 await Chapter("Úvod", () => Intro(screens));
-                await Chapter("1/4 · Chyba ve formuláři → Dr. Novák", () => Case1(screens[0]));
-                await Chapter("2/4 · Návod pro kolegyni: kam kliknout", () => Case2(screens[1]));
-                await Chapter("3/4 · Úprava stránky: přesunout, smazat", () => Case3(screens[2]));
-                await Chapter("4/4 · Tabulka: chyba a citlivý údaj", () => Case4(screens[3]));
+                await Chapter("1/5 · Chyba ve formuláři → Dr. Novák", () => Case1(screens[0]));
+                await Chapter("2/5 · Návod pro kolegyni: kam kliknout", () => Case2(screens[1]));
+                await Chapter("3/5 · Úprava stránky: přesunout, smazat", () => Case3(screens[2]));
+                await Chapter("4/5 · Tabulka: chyba a citlivý údaj", () => Case4(screens[3]));
+                await Chapter("5/5 · Návod do příručky: kde to zapnout", () => Case5(screens[4]));
                 await Chapter("Konec", Outro);
                 Finished = true;
             }
@@ -255,7 +288,7 @@ namespace PaintBoy.UI
 
         async Task Chapter(string title, Func<Task> body)
         {
-            Chapters.Add(title);
+            Chapters.Add(title); ChapterMs.Add(ScheduledMs);
             bar.Chapter = title;
             try { await body(); }
             catch (SkipChapter) { skip = false; readUntil = 0; }
@@ -266,10 +299,10 @@ namespace PaintBoy.UI
 
         async Task Intro(DemoScreen[] screens)
         {
-            using (var grid = TutorialScenes.Grid("Za 2 minuty: 4 typické případy", screens.Select(s => s.Bmp).ToList(), screens.Select(s => s.Title).ToList()))
+            using (var grid = TutorialScenes.Grid($"Za {Minutes}: {Cases} typických případů", screens.Select(s => s.Bmp).ToList(), screens.Select(s => s.Title).ToList()))
             {
                 F.Canvas.Scene = grid;
-                await Say("Paint-Boy za 2 minuty: výřez → šipky a text → Hotovo → do mailu nebo chatu.", "capture", "arrow", "text", "done");
+                await Say($"Paint-Boy za {Minutes}: výřez → šipky a text → Hotovo → do mailu nebo chatu.", "capture", "arrow", "text", "done");
                 await Shot("pruvodce-uvod");
                 await Wait(3400);
                 await Say("Průvodce hraje sám, nic neukládá a schránky se nedotkne. Mezerník = pauza, šipka → = další případ, Esc = konec.", "app");
@@ -426,10 +459,43 @@ namespace PaintBoy.UI
             }
         }
 
+        async Task Case5(DemoScreen s)
+        {
+            await Say("Do příručky oddělení: kde se zapíná automatická odpověď. Obrazovka je plná voleb.", "capture");
+            await Capture(s);
+            await Say("Zvýraznění oblasti (nabídka Nástroje nebo galerie): okolí ztmavne, důležité zůstane.", "spotlight");
+            Settings.Set("spot.ellipse", false); Settings.Set("spot.dim", 55);
+            await Pick("spotlight");
+            var b = s.At["block"];
+            await Drag(new PointF(b.Left - 6, b.Top - 6), new PointF(b.Right + 6, b.Bottom + 6), 650);
+            await Commit();
+            await Say($"Čísla kroků ({K("t.number")}) svítí i na ztmaveném: 1 nabídka, 2 přepínač.", "number");
+            await Pick("number", Red);
+            var m = s.At["menu"]; var tt = s.At["toggleText"];
+            await ClickAt(new PointF(m.Right - 18, m.Top + m.Height / 2));
+            await ClickAt(new PointF(tt.Right + 22, tt.Top + tt.Height / 2));
+            await Commit();
+            await Shot("pruvodce-pripad5");
+            await Say($"Hotovo ({K("done")}).", "done");
+            await Done();
+            using (var page = TutorialScenes.Manual(Results.Last(), "Jak zapnout automatickou odpověď",
+                new[] { "Nastavení → Automatická odpověď", "Zapni přepínač a vyplň Od–Do" }))
+            {
+                F.Canvas.Scene = page;
+                await Say("Do příručky nebo prezentace: Ctrl+V. Čtenář hned vidí, kam se dívat.", "paste");
+                await ShowKey("Ctrl+V");
+                await Shot("pruvodce-prirucka");
+                await Wait(4500);
+                F.Canvas.Scene = null;
+            }
+        }
+
         async Task Outro()
         {
-            var labels = new[] { "Formulář → Dr. Novák", "Návod pro kolegyni", "Úprava stránky", "Tabulka a zakrytí" };
-            using (var grid = TutorialScenes.Grid("Hotovo: 4 obrázky, každý za pár vteřin", Results.Take(4).ToList(), labels.Take(Results.Count).ToList()))
+            var labels = new[] { "Formulář → Dr. Novák", "Návod pro kolegyni", "Úprava stránky", "Tabulka a zakrytí", "Návod se zvýrazněním" };
+            int n = Results.Count;
+            string count = n == 1 ? "1 obrázek" : n >= 2 && n <= 4 ? n + " obrázky" : n + " obrázků";
+            using (var grid = TutorialScenes.Grid($"Hotovo: {count}, každý za pár vteřin", Results.Take(Cases).ToList(), labels.Take(Results.Count).ToList()))
             {
                 F.Canvas.Scene = grid;
                 await Say($"Průvodce kdykoli znovu: Nápověda → Průvodce. Všechny klávesy: {K("keys")}, vlastní klávesy: {K("shortcuts")}.", "help", "keyboard");
@@ -440,12 +506,20 @@ namespace PaintBoy.UI
         }
 
         // ---- příprava a úklid ----
+        /// <summary>Dokud průvodce hraje, klikání a kolečko v okně nic nedělají (jinak by šlo uprostřed scény otevřít nabídku nebo jiný obrázek).</summary>
+        sealed class MouseBlock : IMessageFilter
+        {
+            public bool PreFilterMessage(ref Message m) => m.Msg >= 0x0200 && m.Msg <= 0x020E;     // WM_MOUSEFIRST … WM_MOUSELAST, jen klientská oblast
+        }
+        readonly MouseBlock block = new MouseBlock();
+
         void Setup()
         {
             bar = new CaptionBar();
             F.Controls.Add(bar);
             bar.SendToBack();                              // dokuje se jako první = úplně dole
             F.Canvas.Enabled = false; F.ToolBox.Enabled = false;   // myš průvodci nevleze do kreslení
+            Application.AddMessageFilter(block);                   // ani do lišt a nabídek (rámeček okna a křížek fungují dál)
             Settings.Set("text.size", 16); Settings.Set("text.bold", true); Settings.Set("text.back", 0); Settings.Set("number.pt", 14);
             if (Environment.OSVersion.Platform == PlatformID.Win32NT)
             {
@@ -458,6 +532,7 @@ namespace PaintBoy.UI
         void Teardown()
         {
             cur?.Close(); cur?.Dispose(); cur = null;
+            Application.RemoveMessageFilter(block);
             F.Canvas.Enabled = true; F.ToolBox.Enabled = true;
             if (F.IsTutorialWindow && !stop)
             {

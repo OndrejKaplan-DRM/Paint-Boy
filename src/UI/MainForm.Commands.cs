@@ -16,6 +16,8 @@ namespace PaintBoy.UI
         public IReadOnlyDictionary<string, Cmd> Commands => cmds;
         ToolStripComboBox zoomBox;
         ToolStripMenuItem recentMenu;
+        /// <summary>Nabídka Nástroje (průvodce v ní ukazuje nástroje, které nejsou v panelu).</summary>
+        public ToolStripMenuItem ToolsMenu { get; private set; }
 
         Cmd Add(string group, string id, string text, string icon, Keys keys, Action run, Func<bool> enabled = null, Func<bool> check = null, Keys keys2 = Keys.None, Keys keys3 = Keys.None)
         {
@@ -81,7 +83,7 @@ namespace PaintBoy.UI
             Add("Zobrazení", "gallery", "Galerie tvarů a značek", "shape", Keys.F9, () => ToggleSide(false), check: () => SideShown(false));
 
             Add("Nápověda", "keys", "Klávesové zkratky a nápověda", "help", Keys.F1, () => Dialogs.Help(this));
-            Add("Nápověda", "tutorial", "Průvodce (2 min)", "play", Keys.Shift | Keys.F1, TutorialCmd);
+            Add("Nápověda", "tutorial", $"Průvodce ({Tutorial.Minutes})", "play", Keys.Shift | Keys.F1, TutorialCmd);
             Add("Nápověda", "about", "O aplikaci", null, Keys.None, () => Dialogs.About(this));
             BuildQuickCommands();
             KeyMap.Load(cmds, Settings.Str("keys.map"));
@@ -138,7 +140,7 @@ namespace PaintBoy.UI
             file.DropDownOpening += (s, e) => FillRecent();
             Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "duplicate", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");
             Top("&Obrázek", "cropsel", "trim", "-", "resize", "canvas", "-", "rotr", "rotl", "rot180", "rotangle", "fliph", "flipv", "-", "invert", "gray");
-            var tm = new ToolStripMenuItem("&Nástroje");
+            var tm = ToolsMenu = new ToolStripMenuItem("&Nástroje");
             var listed = toolGroups.SelectMany(g => g).ToList();
             foreach (var g in toolGroups.Select(x => (IEnumerable<Tool>)x).Concat(new[] { tools.Where(t => !listed.Contains(t)) }))
             {
@@ -243,7 +245,7 @@ namespace PaintBoy.UI
         {
             if (!AskSave()) return;
             using (var d = new OpenFileDialog { Filter = ImageIO.OpenFilter, Title = "Otevřít obrázek", InitialDirectory = Folder("folder.open") })
-                if (d.ShowDialog(this) == DialogResult.OK) Open(d.FileName, false);
+                if (Dialogs.Common(d, this) == DialogResult.OK) Open(d.FileName, false);
         }
 
         static string Folder(string key)
@@ -271,7 +273,7 @@ namespace PaintBoy.UI
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Obrázek se nepodařilo otevřít:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Dialogs.Ask(this, "Obrázek se nepodařilo otevřít:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
         }
@@ -304,7 +306,7 @@ namespace PaintBoy.UI
             using (var d = new SaveFileDialog { Filter = ImageIO.SaveFilter, FilterIndex = idx + 1, FileName = name, AddExtension = true, OverwritePrompt = true,
                 InitialDirectory = doc.Path != null ? Path.GetDirectoryName(doc.Path) : OutFolderOr("folder.save"), Title = "Uložit obrázek" })
             {
-                if (d.ShowDialog(this) != DialogResult.OK) return false;
+                if (Dialogs.Common(d, this) != DialogResult.OK) return false;
                 string path = d.FileName;
                 if (!ImageIO.CanSave(path)) path += ImageIO.SaveExt[Math.Max(0, Math.Min(ImageIO.SaveExt.Length - 1, d.FilterIndex - 1))];
                 Settings.Set("save.format", Path.GetExtension(path).TrimStart('.').ToLowerInvariant().Replace("jpeg", "jpg").Replace("tiff", "tif"));
@@ -331,7 +333,7 @@ namespace PaintBoy.UI
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Uložení se nepovedlo:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Dialogs.Ask(this, "Uložení se nepovedlo:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
         }
@@ -349,7 +351,7 @@ namespace PaintBoy.UI
             if (!(doc.Scratch && doc.Untouched) && !AskSave()) return;
             var shot = ScreenCapture.Take(this, region);
             if (shot == null) { Status("Snímek obrazovky zrušen"); return; }
-            SetDoc(new Doc(shot));
+            SetDoc(new Doc(shot) { Fresh = true });
             Status($"Snímek obrazovky {shot.Width} × {shot.Height} · Ctrl+S uloží, Ctrl+C zkopíruje");
         }
 
@@ -428,7 +430,7 @@ namespace PaintBoy.UI
             if (doc.Scratch && doc.Untouched) { SetDoc(new Doc(b)); Status($"Vloženo ze schránky {b.Width} × {b.Height}"); return; }
             if (b.Width > doc.Width || b.Height > doc.Height)
             {
-                var r = MessageBox.Show(this, $"Vkládaný obrázek ({b.Width} × {b.Height}) je větší než plátno ({doc.Width} × {doc.Height}).\n\nZvětšit plátno, aby se vešel?",
+                var r = Dialogs.Ask(this, $"Vkládaný obrázek ({b.Width} × {b.Height}) je větší než plátno ({doc.Width} × {doc.Height}).\n\nZvětšit plátno, aby se vešel?",
                     "Paint-Boy", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 if (r == DialogResult.Cancel) { b.Dispose(); return; }
                 if (r == DialogResult.Yes) ResizeCanvas(Math.Max(b.Width, doc.Width), Math.Max(b.Height, doc.Height), ContentAlignment.TopLeft, "Zvětšení plátna pro vložení");

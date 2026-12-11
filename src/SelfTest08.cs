@@ -1,5 +1,5 @@
-// Zkouška 0.8 ve skutečném okně: celý průvodce zrychleně (všechny čtyři případy, výsledné obrázky, snímky klíčových chvil
-// i s ukazatelem a pruhem s popisem), délka scénáře kolem 2 minut, příkaz v Nápovědě, nová ikona.
+// Zkouška průvodce ve skutečném okně (0.8, pátý případ 0.9): celý scénář zrychleně (všech pět případů, výsledné obrázky,
+// snímky klíčových chvil i s ukazatelem a pruhem s popisem), délka scénáře a kapitol, příkaz v Nápovědě, nízké okno.
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -47,14 +47,31 @@ namespace PaintBoy
             }
             times["pruvodce_zkouska_ms"] = sw.Elapsed.TotalMilliseconds;
             times["pruvodce_s"] = t.ScheduledMs / 1000;
-            Need("průvodce doběhl celý: úvod, 4 případy, konec", run.IsCompleted && t.Finished && t.Chapters.Count == 6 && !run.IsFaulted,
+            Need("průvodce doběhl celý: úvod, 5 případů, konec", run.IsCompleted && t.Finished && t.Chapters.Count == Tutorial.Cases + 2 && !run.IsFaulted,
                 string.Join(" | ", t.Chapters) + (run.IsFaulted ? " " + run.Exception?.InnerException?.Message : ""));
-            Need("průvodce: 4 hotové obrázky (každý s poznámkami)", t.Results.Count == 4 && t.Results.All(b => b.Width > 300), t.Results.Count.ToString());
-            Need("průvodce trvá kolem 2 minut", t.ScheduledMs > 90000 && t.ScheduledMs < 150000, (t.ScheduledMs / 1000).ToString("0") + " s");
-            Need("průvodce: snímky úvodu, případů, mailu, nabídky a konce", shots.Count >= 6, string.Join(" ", shots));
+            Need("průvodce nenarazil na chybu (text v pruhu)", !(F.Controls.OfType<CaptionBar>().FirstOrDefault()?.Typed ?? "").Contains("narazil"));
+            Need("průvodce: 5 hotových obrázků (každý s poznámkami)", t.Results.Count == Tutorial.Cases && t.Results.All(b => b.Width > 300), t.Results.Count.ToString());
+            // délka: celek podle slibu v nabídce (2,5 min) a žádný případ výrazně delší než ostatní
+            var ends = t.ChapterMs.Skip(1).Concat(new[] { t.ScheduledMs }).ToList();
+            var len = t.ChapterMs.Select((a, i) => (ends[i] - a) / 1000).ToList();
+            for (int i = 0; i < len.Count; i++) times["pruvodce_kapitola" + i + "_s"] = len[i];
+            Need("průvodce trvá kolem 2,5 minuty (slib v nabídce)", t.ScheduledMs > 115000 && t.ScheduledMs < 165000 && Tutorial.PlannedSeconds == 150, (t.ScheduledMs / 1000).ToString("0") + " s");
+            Need("průvodce: každý případ 15–40 s", len.Count == Tutorial.Cases + 2 && len.Skip(1).Take(Tutorial.Cases).All(x => x >= 15 && x <= 40), string.Join(" ", len.Select(x => x.ToString("0"))));
+            Need("průvodce: snímky úvodu, případů, mailu, nabídek, příručky a konce", shots.Count >= 9, string.Join(" ", shots));
+            Need("nabídka a titulek říkají délku průvodce stejně", F.Commands["tutorial"].Text.Contains(Tutorial.Minutes), F.Commands["tutorial"].Text);
             Need("po průvodci je okno zase k použití (pruh pryč, plátno povolené)", F.Canvas.Enabled && !F.Controls.OfType<CaptionBar>().Any());
+            // případ 5: okolí ztmavené, zvýrazněný blok ve své barvě, červená čísla navrchu
+            if (t.Results.Count == Tutorial.Cases)
+            {
+                var mb = TutorialScenes.Mailbox(); var blk = Rectangle.Round(mb.At["block"]); var menu = Rectangle.Round(mb.At["menu"]); mb.Bmp.Dispose();
+                var r5 = t.Results[4];
+                var inside = Raster.Pixel(r5, blk.Left + 300, blk.Top + 80); var outside = Raster.Pixel(r5, blk.Left + 300, blk.Bottom + 100);
+                int red = 0;
+                for (int y = menu.Top; y < menu.Bottom; y++) for (int x = menu.Right - 40; x < menu.Right; x++) { var c = Raster.Pixel(r5, x, y); if (c.R > 190 && c.G < 80 && c.B < 80) red++; }
+                Need("průvodce 5: okolí ztmavené, blok jasný, číslo 1 červené i na ztmaveném", inside.R > 240 && outside.R > 90 && outside.R < 135 && red > 80, $"uvnitř {inside.R}, okolí {outside.R}, červených px {red}");
+            }
             // zakrytí v případu 4 musí přikrýt celé rodné číslo: v oblasti čísla jen černá
-            if (t.Results.Count == 4)
+            if (t.Results.Count >= 4)
             {
                 var tab = TutorialScenes.Table(); var rcr = Rectangle.Round(tab.At["rc"]); tab.Bmp.Dispose();
                 var inner = Rectangle.Inflate(rcr, -3, -3);

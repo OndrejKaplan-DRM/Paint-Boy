@@ -27,13 +27,13 @@ namespace PaintBoy.UI
                     pd.PrintPage += (s, e) => DrawPage(e, img, doc.Dpi);
                     if (preview)
                         using (var d = new PrintPreviewDialog { Document = pd, UseAntiAlias = true, Width = Ui.S(900), Height = Ui.S(700), ShowIcon = false })
-                            d.ShowDialog(this);
+                            Dialogs.Show(d, this);
                     else
                         using (var d = new PrintDialog { Document = pd, UseEXDialog = true, AllowSomePages = false })
-                            if (d.ShowDialog(this) == DialogResult.OK) { pd.Print(); Status("Odesláno na tiskárnu: " + pd.PrinterSettings.PrinterName); }
+                            if (Dialogs.Common(d, this) == DialogResult.OK) { pd.Print(); Status("Odesláno na tiskárnu: " + pd.PrinterSettings.PrinterName); }
                 }
             }
-            catch (Exception ex) { MessageBox.Show(this, "Tisk se nepovedl:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) { Dialogs.Ask(this, "Tisk se nepovedl:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             finally { img.Dispose(); }
         }
 
@@ -152,7 +152,7 @@ namespace PaintBoy.UI
             var e = list[0];
             string what = (e.Title ?? "Bez názvu") + ", " + e.Time.ToString("d. M. H:mm");
             string more = list.Count > 1 ? $"\n\n(Ve složce obnovy je ještě {list.Count - 1} starší záloha: {Recovery.Dir})" : "";
-            var r = MessageBox.Show(this, $"Paint-Boy minule skončil bez uložení práce: {what}.\n\nAno = otevřít zálohu (pak ji ulož)\nNe = zálohu smazat\nZrušit = nechat na příště{more}",
+            var r = Dialogs.Ask(this, $"Paint-Boy minule skončil bez uložení práce: {what}.\n\nAno = otevřít zálohu (pak ji ulož)\nNe = zálohu smazat\nZrušit = nechat na příště{more}",
                 "Paint-Boy – obnova po pádu", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) return;
             if (r == DialogResult.No) { Recovery.Remove(e); return; }
@@ -168,7 +168,7 @@ namespace PaintBoy.UI
                 UpdateTitle();
                 Status("Obnovená práce z " + e.Time.ToString("d. M. H:mm") + " · Ctrl+S ji uloží" + (d.Path != null ? " přes " + Path.GetFileName(d.Path) : ""));
             }
-            catch (Exception ex) { MessageBox.Show(this, "Zálohu se nepodařilo otevřít:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) { Dialogs.Ask(this, "Zálohu se nepodařilo otevřít:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
     }
 }

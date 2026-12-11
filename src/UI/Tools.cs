@@ -130,7 +130,9 @@ namespace PaintBoy.UI
                 {
                     if (kind == "eraser")
                     {
-                        pen.StartCap = pen.EndCap = LineCap.Square;
+                        // ploché konce: čtvercové by u šikmého tahu přesáhly uloženou oblast kroku (rohy o 0,2 × šířka dál) a po Zpět
+                        // by zůstaly smazané tečky; čtverce na obou koncích tah uzavřou
+                        pen.StartCap = pen.EndCap = LineCap.Flat;
                         using (var br = new SolidBrush(color))
                         {
                             float hw = width / 2;

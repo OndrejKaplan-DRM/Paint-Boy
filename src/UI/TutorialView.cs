@@ -41,7 +41,7 @@ namespace PaintBoy.UI
             g.SmoothingMode = SmoothingMode.AntiAlias;
             int pad = Ui.S(14), left = Ui.S(210), right = Ui.S(250);
             // vlevo: kapitola
-            TextRenderer.DrawText(g, "PRŮVODCE · 2 MIN", small, new Rectangle(pad, Ui.S(12), left - pad, Ui.S(18)), Muted, TextFormatFlags.Left);
+            TextRenderer.DrawText(g, "PRŮVODCE · " + Tutorial.Minutes.ToUpperInvariant(), small, new Rectangle(pad, Ui.S(12), left - pad, Ui.S(18)), Muted, TextFormatFlags.Left);
             TextRenderer.DrawText(g, chapter, bold, new Rectangle(pad, Ui.S(32), left - pad - Ui.S(8), Height - Ui.S(40)), Color.White, TextFormatFlags.Left | TextFormatFlags.WordBreak);
             using (var p = new Pen(Color.FromArgb(52, 68, 104))) g.DrawLine(p, left, Ui.S(12), left, Height - Ui.S(16));
             // uprostřed: piktogramy a text

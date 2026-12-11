@@ -23,6 +23,8 @@ namespace PaintBoy.UI
         ToolStripLabel sidesLbl;
         NumericUpDown next;
         ToolStripLabel redactWarn;
+        /// <summary>Panel symbolů u tlačítka Ω: patří liště voleb, okno ho při zavření uvolní.</summary>
+        public ToolStripDropDown SymbolDrop { get; private set; }
         string widthKey;
         bool syncing;
 
@@ -226,7 +228,7 @@ namespace PaintBoy.UI
             {
                 Sep("symbol");
                 var sym = new ToolStripDropDownButton { Image = Glyphs.Get("symbol", Glyphs.IconSize), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "Vložit symbol", ShowDropDownArrow = false };
-                sym.DropDown = SymbolPicker.Make(s => F.InsertSymbol(s));
+                sym.DropDown = SymbolDrop = SymbolPicker.Make(s => F.InsertSymbol(s));
                 Put("symbol", sym);
             });
             // tolerance výplně

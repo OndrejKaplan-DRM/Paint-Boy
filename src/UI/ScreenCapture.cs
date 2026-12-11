@@ -25,7 +25,7 @@ namespace PaintBoy.UI
                 if (!region) { result = shot; shot = null; }
                 else
                     using (var f = new CaptureForm(shot))
-                        if (f.ShowDialog() == DialogResult.OK && f.Result.Width > 0 && f.Result.Height > 0) result = Raster.Copy(shot, f.Result);
+                        if (Dialogs.Show(f, null) == DialogResult.OK && f.Result.Width > 0 && f.Result.Height > 0) result = Raster.Copy(shot, f.Result);
             }
             finally
             {

@@ -122,12 +122,26 @@ namespace PaintBoy.Core
             Raster.SameDpi(out_, b);
             string dir = Path.GetDirectoryName(Path.GetFullPath(path));
             string tmp = Path.Combine(dir, "." + Path.GetFileName(path) + ".pbtmp");
-            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+            try
             {
-                if (codec != null) out_.Save(fs, codec, ep); else out_.Save(fs, fmt);
+                using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+                {
+                    if (codec != null) out_.Save(fs, codec, ep); else out_.Save(fs, fmt);
+                }
+                if (!File.Exists(path)) File.Move(tmp, path);
+                else
+                    try { File.Replace(tmp, path, null, true); }
+                    catch (IOException)
+                    {   // svazek, který výměnu souboru neumí (některé síťové a výměnné disky): hotový dočasný soubor přes cíl zkopírovat
+                        File.Copy(tmp, path, true);
+                        File.Delete(tmp);
+                    }
             }
-            if (File.Exists(path)) File.Replace(tmp, path, null, true);
-            else File.Move(tmp, path);
+            catch
+            {   // nepovedené uložení po sobě nesmí nechat dočasný soubor (plný disk, zamčený cíl, cíl je složka)
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                throw;
+            }
         }
 
         /// <summary>Obrázek ze schránky: PNG (zachová průhlednost), bitmapa, nebo zkopírovaný soubor.</summary>

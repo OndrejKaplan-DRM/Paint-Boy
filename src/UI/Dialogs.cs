@@ -14,6 +14,19 @@ namespace PaintBoy.UI
     {
         public static Color LastBackground = Color.White;
 
+        // ---- šev pro zkoušku: modální okna jdou nahradit funkcí (jinak by zkouška čekala na klik) ----
+        /// <summary>Vlastní dialogy a nápověda: funkce dostane sestavené okno (může ho ukázat, vyfotit, nastavit prvky) a vrátí výsledek.</summary>
+        public static Func<Form, DialogResult> ShowHook;
+        /// <summary>Otázky a hlášení (text, tlačítka) → odpověď.</summary>
+        public static Func<string, MessageBoxButtons, DialogResult> AskHook;
+        /// <summary>Systémové dialogy: soubor, složka, barva, tisk.</summary>
+        public static Func<CommonDialog, DialogResult> CommonHook;
+
+        public static DialogResult Show(Form d, IWin32Window owner) => ShowHook != null ? ShowHook(d) : d.ShowDialog(owner);
+        public static DialogResult Ask(IWin32Window owner, string text, string title, MessageBoxButtons buttons, MessageBoxIcon icon) =>
+            AskHook != null ? AskHook(text, buttons) : MessageBox.Show(owner, text, title, buttons, icon);
+        public static DialogResult Common(CommonDialog d, IWin32Window owner) => CommonHook != null ? CommonHook(d) : d.ShowDialog(owner);
+
         sealed class Dlg : Form
         {
             public readonly TableLayoutPanel Grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true, Padding = new Padding(Ui.S(12)) };
@@ -62,7 +75,7 @@ namespace PaintBoy.UI
                 var bg = d.Row("Pozadí", new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList });
                 bg.Items.AddRange(new object[] { "Bílé", "Průhledné", "Barva 2" }); bg.SelectedIndex = 0;
                 combo.SelectedIndexChanged += (s, e) => { var p = presets[combo.SelectedIndex].Item2; w.Value = p.Width; h.Value = p.Height; };
-                if (d.ShowDialog(owner) != DialogResult.OK) return null;
+                if (Show(d, owner) != DialogResult.OK) return null;
                 LastBackground = bg.SelectedIndex == 1 ? Color.Transparent : bg.SelectedIndex == 2 ? Settings.Col("color.2") : Color.White;
                 return new Size((int)w.Value, (int)h.Value);
             }
@@ -85,7 +98,7 @@ namespace PaintBoy.UI
                 w.ValueChanged += (s, e) => { if (busy) return; busy = true; if (keep.Checked) h.Value = Math.Max(1, Math.Min(30000, Math.Round(w.Value * cur.Height / cur.Width))); busy = false; Info(); };
                 h.ValueChanged += (s, e) => { if (busy) return; busy = true; if (keep.Checked) w.Value = Math.Max(1, Math.Min(30000, Math.Round(h.Value * cur.Width / cur.Height))); busy = false; Info(); };
                 Info();
-                if (d.ShowDialog(owner) != DialogResult.OK) return null;
+                if (Show(d, owner) != DialogResult.OK) return null;
                 return ((int)w.Value, (int)h.Value, q.SelectedIndex == 0);
             }
         }
@@ -118,7 +131,7 @@ namespace PaintBoy.UI
                 using (var thumb = Raster.Resize(bmp, Math.Max(1, Math.Min(bmp.Width, 400)), Math.Max(1, (int)(Math.Min(bmp.Width, 400) * (double)bmp.Height / bmp.Width)), true))
                 {
                     preview.Paint += (s, e) => PaintCanvasPreview(e.Graphics, preview.ClientRectangle, thumb, bmp.Size, new Size((int)w.Value, (int)h.Value), anchor, bg);
-                    if (d.ShowDialog(owner) != DialogResult.OK) return null;
+                    if (Show(d, owner) != DialogResult.OK) return null;
                 }
                 return ((int)w.Value, (int)h.Value, anchor);
             }
@@ -169,7 +182,7 @@ namespace PaintBoy.UI
                         }
                     };
                     ang.ValueChanged += (s, e) => preview.Invalidate(); expand.CheckedChanged += (s, e) => preview.Invalidate();
-                    if (d.ShowDialog(owner) != DialogResult.OK || ang.Value == 0) return null;
+                    if (Show(d, owner) != DialogResult.OK || ang.Value == 0) return null;
                 }
                 return ((double)ang.Value, expand.Checked || selection);
             }
@@ -198,7 +211,7 @@ namespace PaintBoy.UI
                     long len = 0; try { len = new System.IO.FileInfo(doc.Path).Length; } catch { }
                     d.Row("Soubor", new Label { Text = doc.Path + $" ({len / 1024.0:0.#} kB)", AutoSize = true, MaximumSize = new Size(Ui.S(320), 0) });
                 }
-                if (d.ShowDialog(owner) != DialogResult.OK) return null;
+                if (Show(d, owner) != DialogResult.OK) return null;
                 return (float)dpi.Value;
             }
         }
@@ -210,7 +223,7 @@ namespace PaintBoy.UI
                 $"Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy (obrázek ze schránky se vloží sám) → ořez ({K("t.crop")}) → šipka ({K("t.arrow")}), bublina ({K("t.bubble")}) → Hotovo ({K("done")}): zkopíruje a uloží.",
                 $"Hotovo ({K("done")}) a Ctrl+S uloží nový obrázek do Stažené soubory\\{Output.FolderName} jako PaintBoyPic-datum.png bez dialogu; při zavření se Paint-Boy vždy zeptá.",
                 $"Výřez odkudkoli: {K("globalcapture")} z jakéhokoli okna. Se spouštěním s Windows (Zkratky → Výstup) běží Paint-Boy schovaný; zavření okna ho jen schová, úplně ho ukončí Soubor → Konec.",
-                $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}). Průvodce na 2 minuty: Nápověda → Průvodce ({K("tutorial")}).", "",
+                $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}). Průvodce ({Tutorial.Minutes}, pět typických případů): Nápověda → Průvodce ({K("tutorial")}).", "",
                 "NÁSTROJE (písmeno = klávesa)" };
             foreach (var t in f.Tools) lines.Add($"  {f.ToolKeyText(t),-8} {t.Name} – {t.Hint}");
             lines.Add(""); lines.Add("PŘÍKAZY");
@@ -243,13 +256,13 @@ namespace PaintBoy.UI
                 var box = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Both, WordWrap = false, Font = new Font("Consolas", 9.5f), Text = string.Join("\r\n", lines), BackColor = Theme.Paper };
                 d.Controls.Add(box);
                 d.Shown += (s, e) => box.Select(0, 0);
-                d.ShowDialog(f);
+                Show(d, f);
             }
         }
 
         public static void About(IWin32Window owner)
         {
-            MessageBox.Show(owner,
+            Ask(owner,
                 $"Paint-Boy {Program.Version}\n\nRychlé a jednoduché kreslení ve stylu starého Malování, upravené pro snímky obrazovky: šipky, bubliny, rámečky, čísla kroků, zakrytí.\n\n" +
                 "Licence MIT · bez sítě, bez reklam, bez účtu · jedno exe pro .NET Framework 4.8 (Windows 10/11)\n" +
                 "Zadání a zkoušení: Ondřej Kaplan · kód: Kristína (Claude)\nhttps://github.com/OndrejKaplan-DRM/Paint-Boy\n\nNastavení: " + Settings.FilePath,
