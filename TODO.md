@@ -22,6 +22,9 @@
 - [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
 - [ ] Zkouška příkazu Otevřít složku výstupů (spouští Průzkumníka; v hromadné zkoušce příkazů vynechaný).
+- [ ] Průvodce: dvě opravy z 0.9 nemají vlastní kontrolu – a) nástroj mimo panel se vybírá ze skutečné nabídky Nástroje (teď jen
+      snímky; kontrola počtu snímků by si jednoho chybějícího nevšimla), b) okno průvodce nereaguje na klikání a cizí klávesy
+      (teď jen ruční pokus). Doplnit při příští změně `SelfTest08.cs` nebo `UI/Tutorial.cs`.
 - [ ] Ukládání na svazek bez výměny souboru (FAT na flashce, síťový disk): náhradní cesta je napsaná, zkouška chybí (v CI není kde).
 - [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).

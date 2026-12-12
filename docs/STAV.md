@@ -3,7 +3,10 @@
 ## 0.9.0 (2026-12-11)
 
 Osmé zadání: volby 1a 2b (ikona zůstává, pátý případ průvodce) a „proveď celkovou kontrolu a podrobné testování“
-(docs/ZADANI.md). Kontrola našla 12 chyb, všechny jsou opravené a hlídá je test (seznam v CHANGELOG.md a v deníku).
+(docs/ZADANI.md). Kontrola našla 12 chyb a všechny jsou opravené (seznam v CHANGELOG.md a v deníku). Vlastní automatickou kontrolu má 9 z nich;
+pád při ukončení v Mono hlídá návratový kód zkoušky v Linuxu. Dvě opravy v průvodci vlastní kontrolu nemají: výběr nástroje ze
+skutečné nabídky zkouška průvodce jen prochází (snímky `pruvodce-nabidka-wrong.png` a `pruvodce-nabidka-spotlight.png`)
+a blokování vstupu do okna průvodce je ověřené jen pokusem se skutečnými klávesami (Xvfb, xdotool). Doplnění je v TODO.md.
 
 | Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 48744245572, commit 7e75c68 – z něj je sestavení ke stažení) |
 |---|---|---|
