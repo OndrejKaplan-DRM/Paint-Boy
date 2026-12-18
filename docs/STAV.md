@@ -5,7 +5,7 @@
 Deváté zadání: volby 1a 2a 3a (docs/ZADANI.md). Aplikace se pro uživatele nemění. Etapa standardů S2 (audit průměr 1,00).
 Obě opravy průvodce z 0.9, které neměly vlastní kontrolu, ji mají v `SelfTest08.cs`: blokovaný vstup (myš přes
 `Application.FilterMessage`, klávesy přes `MainForm.KeyForTest` → `ProcessCmdKey`, počet dialogů) a výběr nástroje z nabídky
-(`Tutorial.MenuPicks`). Mutací ověřeno, že bez oprav padají. Zkouška v Linuxu 180/180, testy jádra 41/41; Windows CI viz CHANGELOG.
+(`Tutorial.MenuPicks`). Mutací ověřeno, že bez oprav padají. Zkouška v Linuxu 180/180, testy jádra 41/41; Windows CI 50229951215 (workflow_dispatch z větve): testy 41/41, zkouška 187/187, start 401–420 ms, zip 284 kB.
 
 ## 0.9.0 (2026-12-11)
 

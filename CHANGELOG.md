@@ -9,7 +9,7 @@ Volby k 0.9: 1a, 2a, 3a. Aplikace se pro uživatele nemění.
 - Dvě opravy průvodce z 0.9 mají konečně vlastní kontrolu: (a) myš do nabídek a plátna spolkne, rámeček okna ne,
   sedm běžných kláves (P, Del, Ctrl+Z, Ctrl+O, Ctrl+N, Ctrl+S, F1) nic nezmění a neotevře dialog; po průvodci myš
   zase chodí; (b) křížek a zvýraznění oblasti vybere ze skutečné nabídky Nástroje a položku ukáže označenou
-  (`Tutorial.MenuPicks`). Obě kontroly bez opravy padají (ověřeno mutací). Zkouška v Linuxu 180/180.
+  (`Tutorial.MenuPicks`). Obě kontroly bez opravy padají (ověřeno mutací). Zkouška v Linuxu 180/180, ve Windows 187/187 (CI 50229951215, start 401–420 ms, zip 284 kB).
 
 ## 0.9.0 – 2026-12-11
 
