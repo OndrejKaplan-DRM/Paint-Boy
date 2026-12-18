@@ -1,0 +1,17 @@
+ms od začátku programu (poslední start):
+6 Main
+12 nastavení
+22 písma a DPI
+43 ikona okna
+53 nástroje
+63 příkazy
+116 nabídky
+132 lišta
+136 lišta voleb
+147 paleta
+171 galerie, historie a stav
+171 rozvržení
+198 obrázek
+213 okno sestavené
+268 zobrazeno
+381 první vykreslení
