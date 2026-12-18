@@ -1,5 +1,16 @@
 # Změny
 
+## 0.9.1 – 2026-12-18
+
+Volby k 0.9: 1a, 2a, 3a. Aplikace se pro uživatele nemění.
+
+- Výřez obrazovky zůstává neuložený hned po vzniku (1a) a průvodce trvá 2,5 minuty (2a) – obojí potvrzené beze změny.
+- Etapa standardů zvednutá na S2 (3a): `std check --ratchet` průměr 1,00, nová základna.
+- Dvě opravy průvodce z 0.9 mají konečně vlastní kontrolu: (a) myš do nabídek a plátna spolkne, rámeček okna ne,
+  sedm běžných kláves (P, Del, Ctrl+Z, Ctrl+O, Ctrl+N, Ctrl+S, F1) nic nezmění a neotevře dialog; po průvodci myš
+  zase chodí; (b) křížek a zvýraznění oblasti vybere ze skutečné nabídky Nástroje a položku ukáže označenou
+  (`Tutorial.MenuPicks`). Obě kontroly bez opravy padají (ověřeno mutací). Zkouška v Linuxu 180/180, ve Windows 187/187 (CI 50229951215, start 401–420 ms, zip 284 kB).
+
 ## 0.9.0 – 2026-12-11
 
 Volby k 0.8: 1a (ikona zůstává), 2b (pátý případ průvodce) a pokyn „proveď celkovou kontrolu a podrobné testování“

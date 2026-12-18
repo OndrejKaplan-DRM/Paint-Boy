@@ -1,5 +1,12 @@
 # Stav Paint-Boy
 
+## 0.9.1 (2026-12-18)
+
+Deváté zadání: volby 1a 2a 3a (docs/ZADANI.md). Aplikace se pro uživatele nemění. Etapa standardů S2 (audit průměr 1,00).
+Obě opravy průvodce z 0.9, které neměly vlastní kontrolu, ji mají v `SelfTest08.cs`: blokovaný vstup (myš přes
+`Application.FilterMessage`, klávesy přes `MainForm.KeyForTest` → `ProcessCmdKey`, počet dialogů) a výběr nástroje z nabídky
+(`Tutorial.MenuPicks`). Mutací ověřeno, že bez oprav padají. Zkouška v Linuxu 180/180, testy jádra 41/41; Windows CI 50229951215 (workflow_dispatch z větve): testy 41/41, zkouška 187/187, start 401–420 ms, zip 284 kB.
+
 ## 0.9.0 (2026-12-11)
 
 Osmé zadání: volby 1a 2b (ikona zůstává, pátý případ průvodce) a „proveď celkovou kontrolu a podrobné testování“
@@ -177,7 +184,7 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. Ondřejovy odpovědi na tři volby k 0.9 a poznámky ze zkoušky 0.5–0.9 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku.
+2. Volby k 0.9 jsou rozhodnuté (1a 2a 3a, 2026-12-18). Čeká se na poznámky ze zkoušky 0.5–0.9.1 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku.
    Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
 3. Kde co je z 0.9:
    - otázky a dialogy: `UI/Dialogs.cs` (`Show`, `Ask`, `Common` a jejich náhrady pro zkoušku), zavírání `MainForm.ConfirmClose`
@@ -195,5 +202,4 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
    (po změně `xvfb-run mono dist/PaintBoy/PaintBoy.exe --make-icon src/PaintBoy.ico`). Ostatní `docs/MAP.md`.
 5. Předávka celé sešny 2026-12-09 až 2026-12-11 (0.1 až 0.9) je v projektu Claude jako `claude/PaintBoy_predavka_2026-12-11_cast1.md`
    až `_cast3.md`; číst jen při nejasnostech, pravda je tady v repu.
-6. Etapa standardů je S1; audit pro S2 už prochází (průměr 1,00). Zvednout jen po Ondřejově volbě (3 v TODO.md):
-   `project.json` → `stage` a `std.stage`, pak `std.py check . --ratchet` a `std.py accept .`.
+6. Etapa standardů je S2 (volba 3a, 2026-12-18, základna `std accept`). Zbývá D2 (cyklus start → konec, 0,93) a I5 (integrita distribuce).

@@ -1,11 +1,6 @@
 # Co dál
 
 ## Teď
-- [ ] Ondřej rozhodne tři volby k 0.9 (stačí „1a 2a 3a“):
-      1. Otázka na uložení i u výřezu obrazovky, který jsi neupravil: (a) nechat nově – ptá se při zavření i před dalším
-         výřezem (doporučuji), (b) vrátit původní – ptá se až po úpravě, (c) ptát se jen při zavření, další výřez starý zahodí.
-      2. Průvodce s pěti případy trvá 2,5 minuty: (a) nechat (doporučuji), (b) zkrátit na 2 minuty (kratší čtení u každého případu).
-      3. Etapa standardů: (a) zvednout na S2 – audit už prochází (doporučuji), (b) nechat S1.
 - [ ] Ondřej vyzkouší 0.5–0.9 na T460 v provozu (průvodce: Nápověda → Průvodce, Shift+F1): ostrost písma, Ctrl+PrtSc z jiného okna i ze schovaného Paint-Boye,
       prohnutí šipky prostředním táhlem, panel nahoře, údaje dole u palety, spouštění s Windows, barvy nástrojů,
       nabídka na pravé tlačítko, nová ikona na liště a v Průzkumníku, vejde se panel v jednom sloupci při 125 %
@@ -22,12 +17,13 @@
 - [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
 - [ ] Zkouška příkazu Otevřít složku výstupů (spouští Průzkumníka; v hromadné zkoušce příkazů vynechaný).
-- [ ] Průvodce: dvě opravy z 0.9 nemají vlastní kontrolu – a) nástroj mimo panel se vybírá ze skutečné nabídky Nástroje (teď jen
-      snímky; kontrola počtu snímků by si jednoho chybějícího nevšimla), b) okno průvodce nereaguje na klikání a cizí klávesy
-      (teď jen ruční pokus). Doplnit při příští změně `SelfTest08.cs` nebo `UI/Tutorial.cs`.
 - [ ] Ukládání na svazek bez výměny souboru (FAT na flashce, síťový disk): náhradní cesta je napsaná, zkouška chybí (v CI není kde).
 - [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 0.9.1 (2026-12-18)
+- [x] Volby k 0.9: 1a (výřez neuložený hned), 2a (průvodce 2,5 min), 3a (etapa S2, audit 1,00).
+- [x] Vlastní kontroly dvou oprav průvodce (blokovaný vstup, výběr z nabídky Nástroje); bez opravy padají.
 
 ## Hotovo v 0.9.0 (2026-12-11)
 - [x] Volby 1a 2b: ikona zůstává; průvodce má pátý případ (návod do příručky se zvýrazněním oblasti), 2,5 minuty.

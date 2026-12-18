@@ -237,3 +237,16 @@ Volby: 1a = ikona 0.8 zůstává; 2b = průvodce dostane pátý případ (nabíd
 | Celková kontrola | projít rizikové cesty (zavírání a otázky, ukládání, úklid, průvodce, běh na pozadí) a doplnit zkoušky tam, kde žádné nebyly: modální okna, myš přes plátno, každý nástroj a varianta galerie, každý příkaz, náhodná práce, dlouhý běh, 125 %, poškozené soubory |
 | Nálezy | každá chyba dostala test, který ji hlídá; změnu chování (otázka i na neupravený výřez) dávám Ondřejovi k potvrzení |
 | Standardy | `std check` (S1 splněna, na S2 by prošel taky), deník při události, lekce, podněty, deník do STANDARDS |
+
+## 2026-12-18 00:03 – deváté zadání (volby k 0.9)
+
+> Ahoj, prosim navaz v tomto projektu a jed dal.. Predavam info u minule sesny. Podivej se na startovni prompt a na ukoly. Navaz a pokracuj dal ve vyvoji. Dik
+> Volby jsou 1a 2a 3a 4a
+
+| Co | Výklad |
+|---|---|
+| 1a | výřez obrazovky zůstává neuložený hned po vzniku (zavření i další výřez se zeptají) |
+| 2a | průvodce zůstává 2,5 minuty |
+| 3a | etapa standardů S2 |
+| 4a | v TODO ani v předávce čtvrtá volba nebyla; beru jako „pokračuj“ a ptám se, co tím myslel |
+| Jeď dál | bez nových funkcí na očích (směr „primitivní“): doplnit chybějící kontroly průvodce z TODO, pak čekat na zkoušku v provozu |
