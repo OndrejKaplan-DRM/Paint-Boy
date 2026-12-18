@@ -32,6 +32,27 @@ namespace PaintBoy
             string pending = null; TaskCompletionSource<bool> gate = null;
             var shots = new System.Collections.Generic.List<string>();
             t.Checkpoint = name => { pending = name; gate = new TaskCompletionSource<bool>(); return gate.Task; };
+            // vstup do okna během průvodce (0.9 jen ručně): myš do lišt a nabídek spolkne filtr, klávesy kromě mezerníku, → a Esc okno
+            string inputCheck = null; int dialogs = 0;
+            var askHook = Dialogs.AskHook; var showHook = Dialogs.ShowHook; var commonHook = Dialogs.CommonHook;
+            Dialogs.AskHook = (x, b) => { dialogs++; return DialogResult.Cancel; };
+            Dialogs.ShowHook = d => { dialogs++; return DialogResult.Cancel; };
+            Dialogs.CommonHook = d => { dialogs++; return DialogResult.Cancel; };
+            void TryInput()
+            {
+                var menu = F.MainMenuStrip; IntPtr h = menu != null ? menu.Handle : F.Handle;
+                var down = Message.Create(h, 0x0201, (IntPtr)1, (IntPtr)((10 << 16) | 20));           // WM_LBUTTONDOWN do nabídky
+                var move = Message.Create(F.Canvas.Handle, 0x0200, IntPtr.Zero, (IntPtr)((50 << 16) | 50)); // WM_MOUSEMOVE nad plátnem
+                var frame = Message.Create(F.Handle, 0x00A1, (IntPtr)2, IntPtr.Zero);                   // WM_NCLBUTTONDOWN na titulek
+                bool mDown = Application.FilterMessage(ref down), mMove = Application.FilterMessage(ref move), mFrame = Application.FilterMessage(ref frame);
+                string toolBefore = F.CurrentTool?.Id; int steps = D.History.Steps.Count;
+                var keys = new[] { Keys.P, Keys.Delete, Keys.Control | Keys.Z, Keys.Control | Keys.O, Keys.Control | Keys.N, Keys.Control | Keys.S, Keys.F1 };
+                var passed = keys.Where(k => !F.KeyForTest(k)).ToList();
+                Pump();
+                inputCheck = (t.BlockingInput && mDown && mMove && !mFrame ? "mys-ok" : $"mys: filtr {t.BlockingInput}, klik {mDown}, pohyb {mMove}, rámeček {mFrame}")
+                    + (passed.Count == 0 ? " klavesy-ok" : " prošly klávesy " + string.Join(",", passed))
+                    + (F.CurrentTool?.Id == toolBefore && D.History.Steps.Count == steps ? " stav-ok" : $" nástroj {toolBefore}→{F.CurrentTool?.Id}, kroků {steps}→{D.History.Steps.Count}");
+            }
             var sw = Stopwatch.StartNew();
             var run = F.StartTutorial(t);
             while (!run.IsCompleted && sw.Elapsed.TotalSeconds < 120)
@@ -42,10 +63,21 @@ namespace PaintBoy
                     string name = pending; pending = null;
                     Application.DoEvents(); Thread.Sleep(60); Application.DoEvents();
                     ShotWindow(name + ".png", false); shots.Add(name);
+                    if (name == "pruvodce-pripad1") TryInput();
                     gate.SetResult(true);
                 }
             }
+            Dialogs.AskHook = askHook; Dialogs.ShowHook = showHook; Dialogs.CommonHook = commonHook;
             times["pruvodce_zkouska_ms"] = sw.Elapsed.TotalMilliseconds;
+            Need("průvodce: myš do nabídek a plátna spolkne, rámeček okna ne; klávesy kromě mezerníku, → a Esc nic nedělají; žádný dialog",
+                inputCheck == "mys-ok klavesy-ok stav-ok" && dialogs == 0, (inputCheck ?? "kontrola neproběhla") + $", dialogů {dialogs}");
+            var after = Message.Create(F.Handle, 0x0201, (IntPtr)1, IntPtr.Zero);
+            Need("po průvodci myš zase chodí (filtr pryč)", !t.BlockingInput && !Application.FilterMessage(ref after));
+            // nástroje mimo panel (křížek, zvýraznění oblasti) průvodce vybírá ze skutečné nabídky Nástroje a položku ukáže
+            var offPanel = new[] { "wrong", "spotlight" };
+            Need("průvodce: křížek a zvýraznění vybere z nabídky Nástroje (položka ukázaná a označená)",
+                offPanel.All(x => F.ToolBox.CenterOf(x) == Point.Empty) && offPanel.All(x => t.MenuPicks.Contains(x + ":vybrana")) && t.MenuPicks.All(x => x.EndsWith(":vybrana"))
+                && offPanel.All(x => shots.Contains("pruvodce-nabidka-" + x)), string.Join(" ", t.MenuPicks));
             times["pruvodce_s"] = t.ScheduledMs / 1000;
             Need("průvodce doběhl celý: úvod, 5 případů, konec", run.IsCompleted && t.Finished && t.Chapters.Count == Tutorial.Cases + 2 && !run.IsFaulted,
                 string.Join(" | ", t.Chapters) + (run.IsFaulted ? " " + run.Exception?.InnerException?.Message : ""));

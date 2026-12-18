@@ -35,6 +35,11 @@ namespace PaintBoy.UI
         public readonly List<Bitmap> Results = new List<Bitmap>();
         public readonly List<string> Chapters = new List<string>();
         public readonly List<double> ChapterMs = new List<double>();     // čas scénáře na začátku každé kapitoly (zkouška hlídá délky)
+        /// <summary>Nástroje vybrané přes nabídku Nástroje: „id:vybrana“ (položka ukázaná a označená), „id:jen-nabidka“
+        /// (nabídka roluje, ukazatel jen otevřel Nástroje), „id:chybi“ (položka v nabídce není). Zkouška chce u každého „vybrana“.</summary>
+        public readonly List<string> MenuPicks = new List<string>();
+        /// <summary>Zda je zapnutý filtr, který bere myš liště, nabídkám a plátnu (zkouška ho ověřuje přes Application.FilterMessage).</summary>
+        public bool BlockingInput { get; private set; }
         static readonly Color Red = Color.FromArgb(224, 32, 27);
 
         public Tutorial(MainForm f, double speed = 1) { F = f; this.speed = speed; }
@@ -188,7 +193,7 @@ namespace PaintBoy.UI
             await MoveTo(strip.PointToScreen(new Point(top.Bounds.X + top.Bounds.Width / 2, top.Bounds.Y + top.Bounds.Height / 2)));
             await Tap();
             var item = top.DropDownItems.OfType<ToolStripMenuItem>().FirstOrDefault(i => (i.Tag as Cmd)?.Id == "t." + tool);
-            if (item == null) return;
+            if (item == null) { MenuPicks.Add(tool + ":chybi"); return; }
             try
             {
                 top.ShowDropDown();
@@ -199,9 +204,11 @@ namespace PaintBoy.UI
                     await MoveTo(dd.PointToScreen(new Point(r.X + Math.Min(r.Width / 2, Ui.S(110)), r.Y + r.Height / 2)), 500);
                     item.Select();
                     await Wait(500);
+                    MenuPicks.Add(tool + (item.Selected && dd.Visible ? ":vybrana" : ":nevybrana"));
                     await Shot("pruvodce-nabidka-" + tool);
                     await Tap();
                 }
+                else MenuPicks.Add(tool + ":jen-nabidka");
             }
             finally { top.HideDropDown(); }
         }
@@ -547,6 +554,7 @@ namespace PaintBoy.UI
             bar.SendToBack();                              // dokuje se jako první = úplně dole
             F.Canvas.Enabled = false; F.ToolBox.Enabled = false;   // myš průvodci nevleze do kreslení
             Application.AddMessageFilter(block);                   // ani do lišt a nabídek (rámeček okna a křížek fungují dál)
+            BlockingInput = true;
             Settings.Set("text.size", 16); Settings.Set("text.bold", true); Settings.Set("text.back", 0); Settings.Set("number.pt", 14);
             if (Environment.OSVersion.Platform == PlatformID.Win32NT)
             {
@@ -560,6 +568,7 @@ namespace PaintBoy.UI
         {
             cur?.Close(); cur?.Dispose(); cur = null;
             Application.RemoveMessageFilter(block);
+            BlockingInput = false;
             F.Canvas.Enabled = true; F.ToolBox.Enabled = true;
             if (F.IsTutorialWindow && !stop)
             {

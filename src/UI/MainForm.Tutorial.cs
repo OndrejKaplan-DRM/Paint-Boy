@@ -61,6 +61,13 @@ namespace PaintBoy.UI
 
         public Task StartTutorial(Tutorial t) { tutorial = t; return t.Run(); }
 
+        /// <summary>Zkouška: klávesa cestou, kterou jde stisk v okně (ProcessCmdKey). True = okno ji spolklo nebo vyřídilo.</summary>
+        internal bool KeyForTest(Keys keyData)
+        {
+            var m = Message.Create(Handle, 0x0100, (IntPtr)(int)(keyData & Keys.KeyCode), IntPtr.Zero);   // WM_KEYDOWN
+            return ProcessCmdKey(ref m, keyData);
+        }
+
         bool TutorialKey(Keys k) => tutorial != null && tutorial.Key(k & Keys.KeyCode);
 
         /// <summary>Klávesy v okně, kde hraje průvodce: mezerník, → a Esc patří jemu, Alt+F4 oknu, ostatní nic nedělají
