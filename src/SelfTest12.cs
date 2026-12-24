@@ -27,6 +27,7 @@ namespace PaintBoy
                 SafeSaving(asked, a => answer = a);
                 DiscardedImages(asked, a => answer = a);
                 AllSettingsWindow(asked, a => answer = a);
+                PreviewCache();
             }
             finally { Dialogs.AskHook = null; Dialogs.CommonHook = null; Dialogs.ShowHook = null; }
             F.NewBlank(400, 300, Color.White); D.MarkSaved(); Use("arrow");
@@ -195,6 +196,48 @@ namespace PaintBoy
             F.Commands["allsettings"].Run(); Pump();
             Settings.Set("out.dir", outDir); Settings.Set("out.quick", quick);
             Dialogs.ShowHook = null;
+        }
+
+        // ---- zmenšený náhled (zoom pod 100 %) ----
+        static void PreviewCache()
+        {
+            var bad = new List<string>(); int looks = 0;
+            void Look(string what) { F.Canvas.Refresh(); looks++; int n = F.Canvas.Preview.StalePixels(); if (n > 0) bad.Add(what + " (" + n + " px)"); }
+            Dialogs.ShowHook = d => DialogResult.Cancel;
+            foreach (float zoom in new[] { 0.5f, 0.667f, 0.74f })
+            {
+                F.NewBlank(700, 460, Color.White); FakeScreen(D.Bmp); D.Touch(Rectangle.Empty); D.MarkSaved(); F.Canvas.SetZoom(zoom);
+                Look("začátek");
+                foreach (var t in F.Tools)
+                {
+                    F.SelectTool(t); Gesture(t, new PointF(60, 50), new PointF(330, 240), MouseButtons.Left); Look(t.Id); Settle(); Look(t.Id + " položený");
+                    if (D.History.CanUndo) { D.History.Undo(); Look(t.Id + " Zpět"); D.History.Redo(); Look(t.Id + " Znovu"); }
+                }
+                foreach (var id in new[] { "selectall", "delete", "undo", "rotr", "undo", "fliph", "invert", "undo", "gray", "rot180", "paste", "trim", "undo", "restore" })
+                    if (F.Commands[id].Enabled()) { F.Commands[id].Run(); Pump(); Look("příkaz " + id); }
+            }
+            Dialogs.ShowHook = null;
+            Need($"náhled pod 100 %: po každém nástroji, Zpět, Znovu a příkazu odpovídá obrázku ({looks} pohledů)", bad.Count == 0 && looks > 200, string.Join(", ", bad.Take(8)));
+
+            using (var white = Raster.New(333, 217, Color.White)) using (var doc = new Doc(white)) using (var p = new Preview())
+            {
+                int off = 0;
+                foreach (float z in new[] { 0.05f, 0.31f, 0.5f, 0.667f, 0.74f, 0.99f })
+                { var b = p.Get(doc, z, new Rectangle(0, 0, 9999, 9999)); for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) if (b.GetPixel(x, y).ToArgb() != Color.White.ToArgb()) off++; }
+                Need("náhled: bílá zůstane přesně bílá až do krajů při každém zoomu", off == 0 && !p.Transparent, off + " px");
+            }
+
+            // rychlost: celé překreslení 4K snímku, dřív a teď
+            F.NewBlank(3840, 2160, Color.White); FakeScreen(D.Bmp); D.Touch(Rectangle.Empty); D.MarkSaved(); F.Canvas.FitOrActual(); Pump();
+            double Paint(int n) { var sw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < n; i++) F.Canvas.Refresh(); return sw.Elapsed.TotalMilliseconds / n; }
+            Preview.On = false; Paint(1); double before = Paint(5);
+            Preview.On = true; F.Canvas.Preview.Drop(); double first = Paint(1), now = Paint(5);
+            times["4k_prekresleni_drive_ms"] = Math.Round(before, 1); times["4k_nahled_prvni_ms"] = Math.Round(first, 1); times["4k_prekresleni_ms"] = Math.Round(now, 1);
+            Need("náhled: překreslení 4K snímku je rychlejší než dřív", now < before, $"{before:0.0} → {now:0.0} ms, poprvé {first:0.0} ms při zoomu {F.Canvas.Zoom:0.00}");
+            ShotWindow("okno-4k-nahled.png");
+            F.NewBlank(1920, 1080, Color.White); FakeScreen(D.Bmp); D.Touch(Rectangle.Empty); D.MarkSaved(); F.Canvas.SetZoom(0.74f); Pump();
+            Preview.On = false; Paint(1); times["fhd_prekresleni_drive_ms"] = Math.Round(Paint(5), 1); ShotWindow("okno-fhd-074-drive.png");
+            Preview.On = true; Paint(1); times["fhd_prekresleni_ms"] = Math.Round(Paint(5), 1); ShotWindow("okno-fhd-074.png");
         }
     }
 }
