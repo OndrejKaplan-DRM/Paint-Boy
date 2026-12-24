@@ -21,7 +21,7 @@ namespace PaintBoy.UI
         readonly Label note, help;
         readonly Button resetAll;
         readonly Panel outPage;
-        TextBox dirBox, nameBox; Label preview;
+        TextBox dirBox, nameBox; Label preview; CheckBox sendTo; bool syncing;
         readonly List<(CheckBox box, string key)> checks = new List<(CheckBox, string)>();
         int tab;
         readonly int tabH = Ui.S(32), pad = Ui.S(10);
@@ -34,7 +34,7 @@ namespace PaintBoy.UI
         {
             F = f;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            Size = Ui.Sz(620, 610);
+            Size = Ui.Sz(620, 636);
             BackColor = Theme.Paper; Font = Ui.Font;
             int w = Width - 2 * pad, y = tabH + pad;
             search = new TextBox { Location = new Point(pad, y), Width = w, BorderStyle = BorderStyle.FixedSingle };
@@ -169,10 +169,19 @@ namespace PaintBoy.UI
             C("crop.instant", "Ořez hned po puštění myši (Ctrl+Z vrátí)");
             C("done.minimize", "Hotovo po zkopírování schová okno na lištu");
             y += Ui.S(6);
-            L("Na pozadí", true);
+            L("Windows", true);
             string gk = F.Commands["globalcapture"].KeyText.Length > 0 ? F.Commands["globalcapture"].KeyText : "výřez odkudkoli";
             C("start.windows", "Spouštět s Windows schovaně – " + gk + " půjde hned po zapnutí počítače").CheckedChanged += (s, e) => F.ApplyAutostart();
             C("out.tidy", $"Úklid složky výstupů: obrázky nad {Settings.Int("out.keep.count")} souborů nebo starší než {Settings.Int("out.keep.days")} dní do Koše");
+            sendTo = new CheckBox { Text = "V Průzkumníku: pravé tlačítko na obrázku → Odeslat do → Paint-Boy – upravit", AutoSize = false, Location = new Point(x, y), Size = new Size(w, Ui.S(24)), Enabled = SendTo.Available };
+            sendTo.CheckedChanged += (s, e) =>
+            {
+                if (syncing) return;
+                try { SendTo.Set(sendTo.Checked); F.Status(sendTo.Checked ? "Paint-Boy je v nabídce Odeslat do (Průzkumník, pravé tlačítko na obrázku)" : "Paint-Boy už v nabídce Odeslat do není"); }
+                catch (Exception ex) { F.Status("Nabídku Odeslat do se nepodařilo změnit: " + ex.Message); }
+                SyncOut();
+            };
+            p.Controls.Add(sendTo); y += Ui.S(25);
             y += Ui.S(6);
             var all = B("Všechna nastavení…", x, 150, (s, e) => { CloseDrop(); F.Commands["allsettings"].Run(); });
             var tip = new Label { AutoSize = false, Location = new Point(x + Ui.S(162), y), Size = new Size(w - Ui.S(162), Height - tabH - y - Ui.S(6)), ForeColor = Theme.Ink2 };
@@ -216,6 +225,7 @@ namespace PaintBoy.UI
             dirBox.Text = Output.Dir;
             nameBox.Text = Settings.Str("out.name");
             foreach (var (box, key) in checks) box.Checked = Settings.Bool(key);
+            syncing = true; sendTo.Checked = SendTo.On; syncing = false;
         }
 
         /// <summary>Pro hledání: malá písmena bez diakritiky.</summary>

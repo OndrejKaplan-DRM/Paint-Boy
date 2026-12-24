@@ -1,0 +1,19 @@
+{
+ "sada": 1,
+ "id": "paint-boy",
+ "nazev": "Paint-Boy",
+ "verze": "{verze}",
+ "osa": "rychly",
+ "popis": "Rychlé popisky do snímku obrazovky a obrázku: šipka, rámeček, bublina, začernění",
+ "okno": "PaintBoy.exe",
+ "prijima": [".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic", ".ico"],
+ "slovesa": [
+  {
+   "id": "upravit",
+   "popis": "Dokreslit šipky, rámečky a popisky",
+   "pripony": [".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic", ".ico"],
+   "okno": true,
+   "argumenty": ["{soubor}"]
+  }
+ ]
+}

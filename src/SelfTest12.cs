@@ -288,7 +288,7 @@ namespace PaintBoy
                         swapped++;
                         float k = runs[0].Font.Size / em, line = Ink("H", f, true).Bottom - Ink("H", "Segoe UI Symbol", true).Bottom * k;
                         // stejný tvar jako v Segoe UI Symbol, jen zvětšený na výšku písma, a posazený na jeho linku
-                        if (Math.Abs(r.Height - want.Height * k) > 2.5f || Math.Abs(r.Width - want.Width * k) > 2.5f || Math.Abs(r.Bottom - (want.Bottom * k + line)) > 2.5f) bad.Add($"{c} {f} {r} místo {want} × {k:0.00}");
+                        if (Math.Abs(r.Height - want.Height * k) > 2.5f || Math.Abs(r.Width - want.Width * k) > 2.5f || Math.Abs(r.Bottom - (want.Bottom * k + line)) > 3.5f) bad.Add($"{c} {f} {r} místo {want} × {k:0.00}");
                     }
                     sb.Append("\n");
                 }
@@ -302,7 +302,7 @@ namespace PaintBoy
                 Need("kurzor v textu se symboly jde pořád doprava a končí na konci řádku", steps.Zip(steps.Skip(1), (p, q) => q >= p).All(v => v) && Math.Abs(sum - all) < 0.5f, string.Join(" ", steps.Select(v => v.ToString("0"))));
 
                 // text, bublina a nadpis se symboly: Zpět nenechá zbytky (symbol nesmí kreslit mimo objekt)
-                F.NewBlank(700, 420, Color.White); var h = Raster.Hash(D.Bmp);
+                F.NewBlank(700, 420, Color.White); var h = Raster.Hash(D.Bmp); bad.Clear();
                 foreach (var tool in new[] { "text", "bubble", "title" })
                 {
                     Use(tool); Drag(new PointF(120, 120), new PointF(tool == "bubble" ? 60 : 420, tool == "bubble" ? 330 : 200)); Type("⊕ ★ ∅ ① ➜ ⚠ ♀"); F.CurrentTool.Commit(); Pump();

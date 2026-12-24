@@ -278,7 +278,7 @@ namespace PaintBoy.UI
         // ---- dokument ----
         void StartDoc()
         {
-            if (opt.File != null && File.Exists(opt.File)) { if (Open(opt.File, false)) return; }
+            if (opt.File != null && File.Exists(opt.File)) { if (Open(opt.File, false)) { OpenOthers(opt.More); return; } }
             if (opt.Clip) { var b = ImageIO.FromClipboard(out _); if (b != null) { SetDoc(new Doc(b)); Status("Obrázek ze schránky"); return; } }
             NewBlank(Settings.Int("new.width"), Settings.Int("new.height"), Color.White);
             doc.Scratch = true;
@@ -398,8 +398,8 @@ namespace PaintBoy.UI
         {
             if (e.Data.GetData(DataFormats.FileDrop) is string[] f)
             {
-                var p = f.FirstOrDefault(ImageIO.IsImagePath);
-                if (p != null) BeginInvoke(new Action(() => Open(p, true)));
+                var l = f.Where(ImageIO.IsImagePath).ToList();
+                if (l.Count > 0) BeginInvoke(new Action(() => OpenMany(l, true)));
             }
             base.OnDragDrop(e);
         }

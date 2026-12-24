@@ -35,6 +35,12 @@ def exe(path, args=()):
     return [path, *args] if WIN else ["mono", path, *args]
 
 
+def manifest():
+    """nastroj.json: šablona packaging/nastroj.json s verzí z project.json."""
+    text = open(os.path.join(ROOT, "packaging", "nastroj.json"), encoding="utf-8").read()
+    return text.replace("{verze}", json.load(open(os.path.join(ROOT, "project.json"), encoding="utf-8"))["version"])
+
+
 def build():
     if run(["dotnet", "build", "src/PaintBoy.csproj", "-c", "Release", "-nologo", "-v", "q"]) != 0:
         sys.exit("sestavení selhalo")
@@ -45,6 +51,9 @@ def build():
         shutil.copy2(os.path.join(out, f), DIST)
     shutil.copy2(os.path.join(ROOT, "LICENSE"), os.path.join(DIST, "LICENSE.txt"))
     shutil.copy2(os.path.join(ROOT, "packaging", "CTI-ME.txt"), os.path.join(DIST, "CTI-ME.txt"))
+    # popis pro ostatní programy řady Boy (smlouva řady: PDF-boy docs/SADA_BOY.md)
+    with open(os.path.join(DIST, "nastroj.json"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(manifest())
     total = sum(os.path.getsize(os.path.join(DIST, f)) for f in os.listdir(DIST))
     sums = []
     for f in sorted(os.listdir(DIST)):

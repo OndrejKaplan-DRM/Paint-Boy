@@ -34,10 +34,12 @@ namespace PaintBoy.UI
         void BuildCommands()
         {
             Add("Soubor", "new", "Nový…", "new", Keys.Control | Keys.N, NewCmd);
+            Add("Soubor", "newwin", "Nové okno", null, Keys.Control | Keys.Shift | Keys.N, NewWindowCmd);
             Add("Soubor", "open", "Otevřít…", "open", Keys.Control | Keys.O, OpenCmd);
             Add("Soubor", "save", "Uložit", "save", Keys.Control | Keys.S, () => Save());
             Add("Soubor", "saveas", "Uložit jako…", "saveas", Keys.Control | Keys.Shift | Keys.S, () => SaveAs());
             Add("Soubor", "saveover", "Uložit přes původní soubor (starý obsah do Koše)", null, Keys.None, SaveOverCmd, () => doc.Original != null && (doc.Dirty || !SamePath(doc.Path, doc.Original)));
+            Add("Soubor", "openin", "Otevřít v jiném programu řady Boy…", null, Keys.None, SuiteCmd);
             Add("Soubor", "undiscard", "Vrátit zahozený obrázek", "history", Keys.None, UndiscardCmd);
             Add("Soubor", "capture", "Výřez obrazovky…", "capture", Keys.Control | Keys.Shift | Keys.A, () => CaptureCmd(true));
             Add("Soubor", "capturefull", "Celá obrazovka", "capturefull", Keys.Control | Keys.Shift | Keys.F, () => CaptureCmd(false));
@@ -135,12 +137,15 @@ namespace PaintBoy.UI
                 menu.Items.Add(t);
                 return t;
             }
-            var file = Top("&Soubor", "new", "open");
+            var file = Top("&Soubor", "new", "newwin", "open");
+            suiteMenu = new ToolStripMenuItem("Otevřít v…") { ToolTipText = "Uloží obrázek a otevře ho v PicsVieweru, OCR-boyi nebo PDF-boyi" };
+            suiteMenu.DropDownItems.Add(new ToolStripMenuItem("(hledám…)") { Enabled = false });
+            suiteMenu.DropDownOpening += (s, e) => FillSuite();
             recentMenu = new ToolStripMenuItem("Naposledy otevřené");
             discardedMenu = new ToolStripMenuItem("Vrátit zahozený obrázek") { Image = Glyphs.Get("history", Ui.S(18)) };
             file.DropDownItems.Add(recentMenu);
-            foreach (var id in new[] { "zahozene", "-", "save", "saveas", "saveover", "outdir", "-", "done", "-", "capture", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "settings", "-", "exit" })
-                file.DropDownItems.Add(id == "-" ? new ToolStripSeparator() : id == "zahozene" ? (ToolStripItem)discardedMenu : MenuItem(id));
+            foreach (var id in new[] { "zahozene", "-", "save", "saveas", "saveover", "outdir", "rada", "-", "done", "-", "capture", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "settings", "-", "exit" })
+                file.DropDownItems.Add(id == "-" ? new ToolStripSeparator() : id == "zahozene" ? discardedMenu : id == "rada" ? (ToolStripItem)suiteMenu : MenuItem(id));
             file.DropDownOpening += (s, e) => { FillRecent(); FillDiscarded(); };
             Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "duplicate", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");
             Top("&Obrázek", "cropsel", "trim", "-", "resize", "canvas", "-", "rotr", "rotl", "rot180", "rotangle", "fliph", "flipv", "-", "invert", "gray");
@@ -248,8 +253,8 @@ namespace PaintBoy.UI
         void OpenCmd()
         {
             if (!AskSave()) return;
-            using (var d = new OpenFileDialog { Filter = ImageIO.OpenFilter, Title = "Otevřít obrázek", InitialDirectory = Folder("folder.open") })
-                if (Dialogs.Common(d, this) == DialogResult.OK) Open(d.FileName, false);
+            using (var d = new OpenFileDialog { Filter = ImageIO.OpenFilter, Title = "Otevřít obrázek (víc najednou: každý ve vlastním okně)", InitialDirectory = Folder("folder.open"), Multiselect = true })
+                if (Dialogs.Common(d, this) == DialogResult.OK) OpenMany(d.FileNames, false);
         }
 
         static string Folder(string key)

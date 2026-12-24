@@ -1,5 +1,7 @@
 """Test sestavovacího skriptu: výpis češtiny nesmí spadnout v konzoli cp1252 (Windows CI, běh 48303388335)."""
+import json
 import os
+import re
 import subprocess
 import sys
 
@@ -13,6 +15,19 @@ def test_czech_output_in_cp1252_console():
     assert "Paint-Boy" in r.stdout.decode("utf-8", "replace")
 
 
+def test_manifest_and_versions():
+    """Popis pro řadu Boy má správnou verzi a tvar (smlouva 1) a verze v project.json a v projektu C# je stejná."""
+    sys.path.insert(0, ROOT)
+    import build
+    d = json.loads(build.manifest())
+    version = json.load(open(os.path.join(ROOT, "project.json"), encoding="utf-8"))["version"]
+    csproj = open(os.path.join(ROOT, "src", "PaintBoy.csproj"), encoding="utf-8").read()
+    assert re.search(r"<Version>(.*?)</Version>", csproj).group(1) == version
+    assert (d["sada"], d["id"], d["okno"], d["verze"]) == (1, "paint-boy", "PaintBoy.exe", version)
+    assert all(v["okno"] and v["argumenty"] == ["{soubor}"] and all(e.startswith(".") for e in v["pripony"]) for v in d["slovesa"])
+
+
 if __name__ == "__main__":
-    test_czech_output_in_cp1252_console()
-    print("ok   test_czech_output_in_cp1252_console")
+    for t in (test_czech_output_in_cp1252_console, test_manifest_and_versions):
+        t()
+        print("ok   " + t.__name__)
