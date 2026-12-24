@@ -28,6 +28,7 @@ namespace PaintBoy
                 DiscardedImages(asked, a => answer = a);
                 AllSettingsWindow(asked, a => answer = a);
                 PreviewCache();
+                SymbolHeights();
             }
             finally { Dialogs.AskHook = null; Dialogs.CommonHook = null; Dialogs.ShowHook = null; }
             F.NewBlank(400, 300, Color.White); D.MarkSaved(); Use("arrow");
@@ -238,6 +239,40 @@ namespace PaintBoy
             F.NewBlank(1920, 1080, Color.White); FakeScreen(D.Bmp); D.Touch(Rectangle.Empty); D.MarkSaved(); F.Canvas.SetZoom(0.74f); Pump();
             Preview.On = false; Paint(1); times["fhd_prekresleni_drive_ms"] = Math.Round(Paint(5), 1); ShotWindow("okno-fhd-074-drive.png");
             Preview.On = true; Paint(1); times["fhd_prekresleni_ms"] = Math.Round(Paint(5), 1); ShotWindow("okno-fhd-074.png");
+        }
+
+        // ---- symboly: výška inkoustu v písmu textu a v Segoe UI Symbol (podklad pro kreslení náhradních znaků) ----
+        static void SymbolHeights()
+        {
+            const float em = 60;
+            Rectangle Ink(string text, string font)
+            {
+                using (var b = new Bitmap(200, 160, PixelFormat.Format32bppArgb))
+                {
+                    using (var g = Graphics.FromImage(b)) { g.Clear(Color.White); g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.DrawString(text, Model.Fonts.Get(font, em, false, false), Brushes.Black, 40, 30, Model.Fonts.Format); }
+                    var a = Raster.Read(b, Raster.Bounds(b), out int s);
+                    int x0 = 999, y0 = 999, x1 = -1, y1 = -1;
+                    for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) if ((a[y * s + x] & 255) < 128) { x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y); }
+                    return x1 < 0 ? Rectangle.Empty : Rectangle.FromLTRB(x0 - 40, y0 - 30, x1 - 39, y1 - 29);
+                }
+            }
+            var sb = new System.Text.StringBuilder("znak\tkód");
+            var fonts = new[] { "Segoe UI", "Arial", "Calibri", "Tahoma", "Segoe UI Symbol", "Cambria Math" };
+            foreach (var f in fonts) sb.Append("\t" + f + " (" + Model.Fonts.Family(f).Name + ")");
+            sb.Append("\n");
+            var chars = new List<string> { "H", "x", "+", "0" };
+            foreach (var item in Symbols.All)
+            {
+                var en = System.Globalization.StringInfo.GetTextElementEnumerator(item);
+                while (en.MoveNext()) { var c = (string)en.Current; if (!chars.Contains(c) && c.Trim().Length > 0) chars.Add(c); }
+            }
+            foreach (var c in chars)
+            {
+                sb.Append(c + "\t" + string.Join(" ", c.Select(x => ((int)x).ToString("X4"))));
+                foreach (var f in fonts) { var r = Ink(c, f); sb.Append("\t" + r.X + "," + r.Y + " " + r.Width + "x" + r.Height); }
+                sb.Append("\n");
+            }
+            File.WriteAllText(Path.Combine(dir, "symboly-mereni.txt"), sb.ToString(), new System.Text.UTF8Encoding(false));
         }
     }
 }
