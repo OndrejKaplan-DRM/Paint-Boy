@@ -62,10 +62,23 @@ namespace PaintBoy
         static void Type(string s) { foreach (char c in s) F.CurrentTool.Char(c); }
         static Doc D => F.Doc;
 
+        /// <summary>Celá zkouška; PAINTBOY_ZKOUSKA_CAST=1 až 5 pustí jen tu část (build.py je v Linuxu pouští najednou, každou na vlastní
+        /// obrazovce). Ve Windows běží vždy celá v jednom okně, tak jako při dlouhé práci.</summary>
         static void Steps()
         {
+            string part = Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_CAST") ?? "";
             var sw = Stopwatch.StartNew();
             Settings.Set("out.dir", Path.Combine(dir, "vystupy"));      // výstupy zkoušky ne do Stažených souborů
+            if (part == "" || part == "1") { Basics(); Steps03(); Steps06(); Steps07(); Steps08(); }
+            if (part == "" || part == "2") { Steps09(); Steps12(); SymbolSheet(); }
+            if (part == "" || part == "3") Steps10();
+            if (part == "" || part == "4" || part == "5") Steps11(part != "5", part != "4");
+            times["cast" + part + "_s"] = Math.Round(sw.Elapsed.TotalSeconds, 1);
+        }
+
+        static void Basics()
+        {
+            var sw = Stopwatch.StartNew();
             Settings.Set("crop.instant", false);                          // starší kroky čekají na Enter; rychlý ořez má vlastní krok
             F.NewBlank(960, 600, Color.White);
             FakeScreen(D.Bmp);
@@ -404,14 +417,6 @@ namespace PaintBoy
             var bad = F.Gallery.Families.SelectMany(f => f.Items).Where(v => Gallery.Icon(v, 24) == null || !F.Tools.Any(t => t.Id == v.Tool)).Select(v => v.Name).ToList();
             Need("galerie: " + F.Gallery.Families.Sum(f => f.Items.Length) + " variant v " + F.Gallery.Families.Count + " rodinách má ikonu a nástroj", bad.Count == 0, string.Join(", ", bad));
 
-            Steps03();
-            Steps06();
-            Steps07();
-            Steps08();
-            Steps09();
-            Steps10();
-            Steps11();
-            SymbolSheet();
         }
 
         /// <summary>Všechny symboly písmem Segoe UI do obrázku a kontrola, které znaky se kreslí jako prázdný čtvereček.</summary>

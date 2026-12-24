@@ -97,6 +97,8 @@ namespace PaintBoy.App
             D("out.dir", "", "složka výstupů (prázdné = Stažené soubory\\PaintBoyOut)"),
             D("out.name", "PaintBoyPic-{yyyyMMdd-HHmmss}", "jméno nového obrázku; ve {…} je formát data a času"),
             D("out.quick", true, "Ctrl+S u nového obrázku uloží hned do složky výstupů, bez dialogu"),
+            D("save.version", true, "Ctrl+S u otevřeného souboru uloží vedle něj novou verzi (jméno_v02.0) a původní nechá; ne = přepíše ho a starý obsah dá do Koše"),
+            D("discard.keep", true, "obrázek zahozený odpovědí Ne podržet 24 hodin (nejvýš 5), Soubor → Vrátit zahozený obrázek"),
             D("start.paste", true, "při startu vložit obrázek ze schránky (ne vlastní výsledek z minula)"),
             D("crop.instant", true, "ořez hned po puštění myši (Ctrl+Z vrátí)"),
             D("done.minimize", false, "Hotovo (Ctrl+Enter) po zkopírování schová okno na lištu"),

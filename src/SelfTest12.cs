@@ -1,0 +1,200 @@
+// Zkouška 1.0 ve skutečném okně: hledání příkazů (každý jde najít podle svého jména), ukládání, které nic nepřepíše (nové verze,
+// vlastní příkaz na přepsání originálu, soubor změněný jiným programem, složka jen pro čtení, příloha z mailu, animace),
+// zahozený obrázek a okno Všechna nastavení.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using PaintBoy.App;
+using PaintBoy.Core;
+using PaintBoy.UI;
+
+namespace PaintBoy
+{
+    static partial class SelfTest
+    {
+        static void Steps12()
+        {
+            var asked = new List<string>(); var answer = DialogResult.No;
+            Dialogs.AskHook = (text, buttons) => { asked.Add(text); return buttons == MessageBoxButtons.OK ? DialogResult.OK : answer; };
+            Dialogs.CommonHook = d => DialogResult.Cancel;
+            try
+            {
+                FindCommands();
+                SafeSaving(asked, a => answer = a);
+                DiscardedImages(asked, a => answer = a);
+                AllSettingsWindow(asked, a => answer = a);
+            }
+            finally { Dialogs.AskHook = null; Dialogs.CommonHook = null; Dialogs.ShowHook = null; }
+            F.NewBlank(400, 300, Color.White); D.MarkSaved(); Use("arrow");
+        }
+
+        // ---- hledání příkazů ----
+        static void FindCommands()
+        {
+            var all = F.SearchList();
+            var lost = all.Where(c => !CommandSearch.Find(all, c.Text, 8).Any(x => x.Text == c.Text)).Select(c => c.Id).ToList();
+            Need($"hledání: všech {all.Count} příkazů, nástrojů a tvarů galerie se najde podle vlastního jména", lost.Count == 0 && all.Count > 150, string.Join(", ", lost.Take(12)));
+            var unknown = CommandSearch.Synonyms.Keys.Where(id => !F.Commands.ContainsKey(id)).ToList();
+            Need("hledání: lidová slova patří ke skutečným příkazům", unknown.Count == 0, string.Join(", ", unknown));
+            var want = new[] { ("rozmazat", "t.redact"), ("začernit", "t.redact"), ("screenshot", "capture"), ("zmenšit", "resize"), ("tiskárna", "print"), ("dpi", "props"), ("kybl", "t.fill"), ("kroužek", "t.ellipse"), ("nastavení", "settings") };
+            var wrong = want.Where(w => !CommandSearch.Find(all, w.Item1, 5).Any(c => c.Id == w.Item2)).Select(w => w.Item1 + " → " + string.Join("/", CommandSearch.Find(all, w.Item1, 5).Select(c => c.Id))).ToList();
+            Need("hledání: běžná slova najdou, co člověk čeká, do pátého místa", wrong.Count == 0, string.Join(" · ", wrong));
+
+            F.NewBlank(400, 300, Color.White); D.MarkSaved(); Use("pencil");
+            Action<SearchForm> act = null; bool chose = false;
+            Dialogs.ShowHook = d =>
+            {
+                d.StartPosition = FormStartPosition.Manual; d.Location = new Point(F.Left + 120, F.Top + 90); d.Show(F); Pump();
+                try { act((SearchForm)d); Pump(); chose = ((SearchForm)d).Chosen != null; return chose ? DialogResult.OK : DialogResult.Cancel; } finally { d.Hide(); }
+            };
+            act = d => { d.Query = "otoč"; Pump(); ShotForm(d, "dialog-hledani.png"); d.Query = "zakryti"; Pump(); d.Accept(); };
+            F.Commands["findcmd"].Run(); Pump();
+            Need("Ctrl+F: „zakryti“ + Enter zvolí nástroj Zakrytí", chose && F.CurrentTool.Id == "redact" && F.Commands["findcmd"].Keys == (Keys.Control | Keys.F), F.CurrentTool.Id);
+            act = d => { d.Query = "vlnovka"; Pump(); d.Accept(); };
+            F.Commands["findcmd"].Run(); Pump();
+            Need("Ctrl+F najde i tvar z galerie a hned ho zvolí", chose && F.CurrentTool.Id == "wave", F.CurrentTool.Id);
+            act = d => { d.Query = "přes původní"; Pump(); d.Accept(); };
+            F.Commands["findcmd"].Run(); Pump();
+            Need("příkaz, který teď nejde (nový obrázek nemá původní soubor), hledání nespustí a okno nechá otevřené", !chose && !F.Commands["saveover"].Enabled());
+            act = d => { d.Query = "xyzzy"; Pump(); d.Accept(); };
+            F.Commands["findcmd"].Run(); Pump();
+            Need("hledání nesmyslu nic nespustí", !chose);
+            Dialogs.ShowHook = null;
+        }
+
+        // ---- ukládání ----
+        static void SafeSaving(List<string> asked, Action<DialogResult> answer)
+        {
+            string box = Path.Combine(dir, "ukladani-12"); Directory.CreateDirectory(box);
+            string file = Path.Combine(box, "smlouva.png"), v2 = Path.Combine(box, "smlouva_v02.0.png"), v3 = Path.Combine(box, "smlouva_v03.0.png");
+            using (var b = Raster.New(160, 100, Color.LightYellow)) ImageIO.Save(b, file, 90);
+            ulong h0 = FileHash(file);
+
+            F.Open(file, false); asked.Clear();
+            Need("Ctrl+S bez úprav nezakládá zbytečnou verzi", F.Save() && !File.Exists(v2) && F.StatusText.Contains("beze změn"), F.StatusText);
+            Scribble();
+            Need("Ctrl+S u otevřeného souboru: nová verze vedle něj, původní beze změny, bez otázky", F.Save() && File.Exists(v2) && SameAsFile(v2) && FileHash(file) == h0 && asked.Count == 0 && D.Path == v2 && !D.Dirty, D.Path);
+            Need("oznámení řekne jméno nové verze i to, že původní zůstal", F.Canvas.ToastText.Contains("smlouva_v02.0.png") && F.Canvas.ToastText.Contains("smlouva.png zůstal"), F.Canvas.ToastText);
+            Scribble2();
+            Need("další Ctrl+S aktualizuje tutéž verzi (nevzniká hromada souborů)", F.Save() && SameAsFile(v2) && Directory.GetFiles(box).Length == 2, string.Join(", ", Directory.GetFiles(box).Select(Path.GetFileName)));
+            F.Open(file, false); Scribble(); F.Save();
+            Need("nové otevření originálu a Ctrl+S: další verze, starší verze zůstane", File.Exists(v3) && D.Path == v3 && FileHash(file) == h0, D.Path);
+            F.Open(v3, false); Scribble2(); F.Save();
+            Need("otevřená verze + Ctrl+S: další iterace (_v03.1), ne řetěz jmen", Path.GetFileName(D.Path) == "smlouva_v03.1.png", D.Path);
+
+            // vlastní verzi mezitím změnil jiný program: jeho obsah se nesmí ztratit
+            string mine = D.Path;
+            using (var b = Raster.New(20, 20, Color.Red)) ImageIO.Save(b, mine, 90);
+            var foreign = File.ReadAllBytes(mine);
+            Scribble(); F.Save();
+            var kept = Directory.GetFiles(box, "smlouva_v03.1_puvodni-*.png");
+            Need("soubor změněný mezitím jiným programem: jeho obsah jde do Koše (nebo zůstane vedle), nic se neztratí",
+                SameAsFile(mine) && (IsWin ? kept.Length == 0 && F.StatusText.Contains("Koši") : kept.Length == 1 && File.ReadAllBytes(kept[0]).SequenceEqual(foreign)), F.StatusText);
+            foreach (var k in kept) File.Delete(k);
+
+            // přepsat originál jde jen vlastním příkazem; starý obsah do Koše
+            F.Open(file, false); Scribble();
+            Need("Uložit přes původní soubor jde jen u upraveného otevřeného souboru", F.Commands["saveover"].Enabled());
+            F.Commands["saveover"].Run(); Pump();
+            kept = Directory.GetFiles(box, "smlouva_puvodni-*.png");
+            Need("Uložit přes původní: soubor má nový obsah, starý je v Koši (kde Koš není, zůstane vedle)", SameAsFile(file) && FileHash(file) != h0 && !D.Dirty &&
+                (IsWin ? kept.Length == 0 && F.StatusText.Contains("Koši") : kept.Length == 1 && FileHash(kept[0]) == h0), F.StatusText);
+            int n = Directory.GetFiles(box).Length;
+            Scribble2(); F.Save();
+            Need("po vlastním přepsání Ctrl+S aktualizuje týž soubor a nehromadí zálohy", D.Path == file && SameAsFile(file) && Directory.GetFiles(box).Length == n, Directory.GetFiles(box).Length + " z " + n);
+            F.NewBlank(50, 50, Color.White);
+            Need("Uložit přes původní u nového obrázku nejde", !F.Commands["saveover"].Enabled());
+
+            // animace nebo vícestránkový TIFF: přepsat nejde nikdy
+            F.Open(v2, false); D.Frames = 7; Scribble(); asked.Clear(); ulong hv = FileHash(v2);
+            F.Commands["saveover"].Run(); Pump();
+            Settings.Set("save.version", false);
+            bool ok = F.Save();
+            Settings.Set("save.version", true);
+            Need("soubor s více snímky se nepřepíše ani příkazem, ani s vypnutými verzemi", asked.Count == 1 && asked[0].Contains("7 snímků") && ok && FileHash(v2) == hv && D.Path != v2, D.Path + " " + string.Join(" | ", asked).Replace("\n", " "));
+
+            // kdo chce staré chování: vypnuté verze přepíšou originál, ale starý obsah jde pořád do Koše
+            string plain = Path.Combine(box, "prosty.jpg");
+            using (var b = Raster.New(90, 60, Color.LightBlue)) ImageIO.Save(b, plain, 90);
+            ulong hp = FileHash(plain);
+            Settings.Set("save.version", false); F.Open(plain, false); Scribble();
+            answer(DialogResult.Cancel); asked.Clear(); F.ConfirmClose();
+            ok = F.Save(); Settings.Set("save.version", true);
+            kept = Directory.GetFiles(box, "prosty_puvodni-*.jpg");
+            Need("vypnuté verze: Ctrl+S přepíše otevřený soubor, starý obsah jde do Koše a otázka to předem říká",
+                ok && D.Path == plain && FileHash(plain) != hp && (IsWin ? kept.Length == 0 : kept.Length == 1 && FileHash(kept[0]) == hp) && asked.Count == 1 && asked[0].Contains("Koše"), F.StatusText);
+
+            // příloha otevřená z mailu: složka dočasných souborů, úpravy do výstupů
+            string att = Path.Combine(Path.GetTempPath(), "paintboy-priloha-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".png");
+            string testRoot = Settings.Str("out.dir");
+            using (var b = Raster.New(80, 60, Color.White)) ImageIO.Save(b, att, 90);
+            ulong ha = FileHash(att);
+            F.Open(att, false); Scribble();
+            Need("příloha z dočasné složky: úpravy jdou do složky výstupů, příloha zůstane", F.Save() && Path.GetDirectoryName(D.Path) == Output.Dir && FileHash(att) == ha && File.Exists(D.Path), D.Path + " (výstupy " + testRoot + ")");
+            try { File.Delete(att); File.Delete(D.Path); } catch { }
+        }
+
+        static void Scribble2() { Use("pencil"); Drag(new PointF(15, 50), new PointF(75, 20)); Pump(); }
+
+        // ---- zahozený obrázek ----
+        static void DiscardedImages(List<string> asked, Action<DialogResult> answer)
+        {
+            foreach (var e in Discarded.List()) e.Remove();
+            F.NewBlank(210, 140, Color.White); Scribble();
+            ulong h = Raster.Hash(D.Bmp);
+            answer(DialogResult.No); asked.Clear();
+            F.ConfirmClose();
+            Need("otázka řekne, že Ne jde den vrátit", asked.Count == 1 && asked[0].Contains("Vrátit zahozený obrázek"), string.Join(" | ", asked).Replace("\n", " "));
+            F.NewBlank(50, 50, Color.White); D.Scratch = true;
+            F.Commands["undiscard"].Run(); Pump();
+            Need("Vrátit zahozený obrázek: vrátí ho pixel po pixelu, neuložený, a z odložených zmizí", D.Width == 210 && Raster.Hash(D.Bmp) == h && D.Dirty && Discarded.List().Count == 0, D.Bmp.Size + " " + D.Dirty);
+            Settings.Set("discard.keep", false); asked.Clear();
+            F.ConfirmClose();
+            Need("vypnuté odkládání: nic se neuloží a otázka to neslibuje", Discarded.List().Count == 0 && !asked[0].Contains("vrátit"), string.Join(" | ", asked).Replace("\n", " "));
+            Settings.Set("discard.keep", true);
+            D.MarkSaved();
+            F.Commands["undiscard"].Run(); Pump();
+            Need("bez zahozeného obrázku příkaz jen řekne, že tu nic není", F.StatusText.Contains("Žádný zahozený"), F.StatusText);
+        }
+
+        // ---- všechna nastavení ----
+        static void AllSettingsWindow(List<string> asked, Action<DialogResult> answer)
+        {
+            var items = AllSettingsForm.Items();
+            Need($"Všechna nastavení: {items.Count} hodnot ze schématu ve skupinách, výběry mají jména", items.Count > 55 && items.Where(i => i.Kind == AllSettingsForm.Kind.Choice).All(i => i.Choices.All(c => c.name.Length > 1)) &&
+                items.Count(i => i.Kind == AllSettingsForm.Kind.Choice) >= 9, items.Count(i => i.Kind == AllSettingsForm.Kind.Choice) + " výběrů");
+            Dialogs.ShowHook = d =>
+            {
+                var s = (AllSettingsForm)d;
+                d.StartPosition = FormStartPosition.Manual; d.Location = new Point(F.Left + 60, F.Top + 60); d.Show(F); Pump();
+                try
+                {
+                    var broken = new List<string>();
+                    foreach (var i in items) try { s.Select(i.Key); Pump(); if (s.Input == null) broken.Add(i.Key); } catch (Exception ex) { broken.Add(i.Key + ": " + ex.Message); }
+                    Need("Všechna nastavení: každá hodnota má ovládání podle svého druhu", broken.Count == 0, string.Join(", ", broken.Take(8)));
+                    s.Query = "šipk"; Pump();
+                    s.Select("width.arrow"); ((NumericUpDown)s.Input).Value = 9; Pump();
+                    Need("Všechna nastavení: změna čísla se uloží a hned platí", Settings.Int("width.arrow") == 9 && s.Current.Changed, Settings.Str("width.arrow"));
+                    ShotForm(d, "dialog-nastaveni.png");
+                    s.Query = "neexistuje"; Pump();
+                    Need("Všechna nastavení: hledání bez výsledku je prázdné a nespadne", s.RowCount == 0 && s.Current == null);
+                    s.Query = ""; s.Select("shape.fill"); ((ComboBox)s.Input).SelectedIndex = 2; Pump();
+                    Need("Všechna nastavení: výběr ze jmen", Settings.Int("shape.fill") == 2, Settings.Str("shape.fill"));
+                    answer(DialogResult.OK); asked.Clear();
+                    All<Button>(d).First(b => b.Text.StartsWith("Všechno")).PerformClick(); Pump();
+                    Need("Všechno na výchozí: zeptá se a vrátí i obě změny", asked.Count == 1 && Settings.Int("width.arrow") == 4 && Settings.Int("shape.fill") == 0, string.Join(" | ", asked).Replace("\n", " "));
+                }
+                finally { d.Hide(); }
+                return DialogResult.OK;
+            };
+            string outDir = Settings.Str("out.dir"); bool quick = Settings.Bool("out.quick");
+            F.Commands["allsettings"].Run(); Pump();
+            Settings.Set("out.dir", outDir); Settings.Set("out.quick", quick);
+            Dialogs.ShowHook = null;
+        }
+    }
+}

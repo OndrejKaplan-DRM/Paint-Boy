@@ -79,6 +79,17 @@ namespace PaintBoy.UI
                  : "Spouštění s Windows se nepodařilo zapsat");
         }
 
+        // ---- zahozené obrázky: po 24 hodinách pryč (chvíli po startu a pak každou hodinu, ať to platí i při běhu na pozadí) ----
+        System.Windows.Forms.Timer discardTimer;
+
+        void ScheduleDiscardedCleanup()
+        {
+            if (discardTimer != null || opt.SelfTestDir != null || opt.ProbeFile != null) return;
+            discardTimer = new System.Windows.Forms.Timer { Interval = 6000 };
+            discardTimer.Tick += (s, e) => { discardTimer.Interval = 3600 * 1000; ThreadPool.QueueUserWorkItem(_ => Discarded.Clean(DateTime.Now)); };
+            discardTimer.Start();
+        }
+
         // ---- úklid složky výstupů ----
         System.Windows.Forms.Timer tidyTimer;
 

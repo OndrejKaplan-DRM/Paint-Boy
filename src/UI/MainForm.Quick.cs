@@ -31,6 +31,8 @@ namespace PaintBoy.UI
             Add("Soubor", "outdir", "Otevřít složku výstupů", "outdir", Keys.Control | Keys.Shift | Keys.E,
                 () => Output.Reveal(doc?.AutoNamed == true && File.Exists(doc.Path) ? doc.Path : SafeOutDir()));
             Add("Nápověda", "shortcuts", "Zkratky a výstup…", "keyboard", Keys.Control | Keys.K, ShowShortcuts);
+            Add("Soubor", "settings", "Nastavení…", "props", Keys.Control | Keys.Oemcomma, () => { ShowShortcuts(); ShortcutsPanel.ShowTab(1); });
+            Add("Soubor", "allsettings", "Všechna nastavení…", null, Keys.None, () => { using (var d = new AllSettingsForm(this)) Dialogs.Show(d, this); });
             Add("Nástroje", "prevtool", "Předchozí nástroj", null, Keys.Tab, RestorePreviousTool);
             Add("Nástroje", "widthup", "Silnější čára", null, Keys.OemCloseBrackets, () => opts.NudgeWidth(1));
             Add("Nástroje", "widthdown", "Tenčí čára", null, Keys.OemOpenBrackets, () => opts.NudgeWidth(-1));
@@ -163,7 +165,7 @@ namespace PaintBoy.UI
             bool failed = own && saved == null;
             string msg = saved != null ? $"Zkopírováno a uloženo: {Output.FolderName}\\{Path.GetFileName(saved)}"
                        : failed ? "Zkopírováno do schránky, ale ULOŽIT SE NEPOVEDLO – složka výstupů není dostupná (Ctrl+S uloží jinam)"
-                       : "Zkopírováno do schránky" + (doc.Path != null ? " · otevřený soubor se sám nepřepisuje, uloží ho Ctrl+S" : "");
+                       : "Zkopírováno do schránky" + (doc.Path != null ? (doc.Own ? " · soubor aktualizuje Ctrl+S" : " · Ctrl+S uloží novou verzi, původní soubor zůstane") : "");
             Status("Hotovo: " + msg);
             canvas.Toast((failed ? "⚠ " : "✓ ") + msg);
             if (Settings.Bool("done.minimize") && opt.SelfTestDir == null) WindowState = FormWindowState.Minimized;
@@ -232,6 +234,14 @@ namespace PaintBoy.UI
         ToolStripMenuItem shortcutsTab;
         ToolStripDropDown shortcutsDrop;
         public ShortcutPanel ShortcutsPanel { get; private set; }
+
+        /// <summary>Hodnota změněná v okně Všechna nastavení se projeví hned, bez nového spuštění.</summary>
+        public void SettingChanged(string key)
+        {
+            if (key == "start.windows") ApplyAutostart();
+            if (key == "recovery.sec") { autosaveTimer?.Dispose(); autosaveTimer = null; StartAutosave(); }
+            tool?.OptionsChanged(); RefreshOptions(); toolBox.Invalidate(); gallery.Invalidate(); canvas.Invalidate();
+        }
 
         ToolStripMenuItem ShortcutsTab()
         {

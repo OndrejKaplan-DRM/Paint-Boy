@@ -89,23 +89,24 @@ namespace PaintBoy
             asked.Clear();
             Need("uložený obrázek se při zavření neptá", F.ConfirmClose() && asked.Count == 0);
 
-            // otevřený soubor: Ne ho nechá být, Ano ho přepíše přes dočasný soubor
-            string file = Path.Combine(dir, "otevreny-09.png");
+            // otevřený soubor: Ne ho nechá být, Ano uloží vedle něj novou verzi (1.0) a původní zůstane bajt po bajtu
+            string file = Path.Combine(dir, "otevreny-09.png"), ver = Path.Combine(dir, "otevreny-09_v02.0.png");
             using (var b = Raster.New(120, 80, Color.White)) ImageIO.Save(b, file, 90);
             F.Open(file, false);
             ulong h0 = FileHash(file);
             Scribble();
             answer(DialogResult.No); asked.Clear();
             go = F.ConfirmClose();
-            Need("otevřený soubor + Ne: soubor zůstane beze změny", go && FileHash(file) == h0 && asked.Count == 1 && asked[0].Contains("otevreny-09.png"), string.Join(" | ", asked));
-            answer(DialogResult.Yes);
+            Need("otevřený soubor + Ne: soubor zůstane beze změny", go && FileHash(file) == h0 && !File.Exists(ver) && asked.Count == 1 && asked[0].Contains("otevreny-09.png"), string.Join(" | ", asked));
+            answer(DialogResult.Yes); asked.Clear();
             go = F.ConfirmClose();
-            Need("otevřený soubor + Ano: uloží se do něj a nezůstane žádný dočasný soubor", go && FileHash(file) != h0 && !D.Dirty && Leftovers(dir) == 0);
+            Need("otevřený soubor + Ano: otázka řekne jméno nové verze, uloží se vedle a původní zůstane bajt po bajtu", go && FileHash(file) == h0 && File.Exists(ver) && D.Path == ver && SameAsFile(ver) &&
+                !D.Dirty && Leftovers(dir) == 0 && asked.Count == 1 && asked[0].Contains("otevreny-09_v02.0.png"), string.Join(" | ", asked).Replace("\n", " "));
 
             // uložení selže (místo souboru je složka): okno se nesmí zavřít a práce nesmí zmizet
             string blocked = Path.Combine(dir, "slozka-09.png");
             Directory.CreateDirectory(blocked);
-            F.NewBlank(100, 60, Color.White); D.Path = blocked;
+            F.NewBlank(100, 60, Color.White); D.Path = blocked; D.Own = true;
             Scribble();
             answer(DialogResult.Yes); asked.Clear();
             go = F.ConfirmClose();
@@ -122,16 +123,24 @@ namespace PaintBoy
             Need("Hotovo s nedostupnou složkou výstupů: řekne, že se uložit nepovedlo, a obrázek zůstane neuložený", said.Contains("NEPOVEDLO") && D.Dirty && D.Path == null, said);
             Settings.Set("out.dir", outKeep);
 
-            // formát, který Paint-Boy neukládá (ICO): Ano nabídne Uložit jako; Zrušit v něm okno nezavře
+            // formát, který Windows neumí zapsat (ICO, WebP, HEIC): nová verze vedle něj jako PNG, bez dialogu
             F.NewBlank(100, 60, Color.White); D.Path = Path.Combine(dir, "ikona-09.ico");
             Scribble();
             answer(DialogResult.Yes); pick(null);
             go = F.ConfirmClose();
-            Need("Ano u formátu, který nejde uložit: Uložit jako; Zrušit v něm okno nezavře", !go && common() == 1 && D.Dirty, "dialogů " + common());
+            Need("Ano u formátu, který nejde uložit: nová verze jako PNG vedle něj, bez dialogu", go && common() == 0 && !D.Dirty && D.Path == Path.Combine(dir, "ikona-09_v02.0.png") && File.Exists(D.Path), D.Path + ", dialogů " + common());
+
+            // nový obrázek bez rychlého ukládání: Uložit jako; Zrušit v něm okno nezavře
+            Settings.Set("out.quick", false);
+            F.NewBlank(100, 60, Color.White); Scribble();
+            answer(DialogResult.Yes); pick(null);
+            go = F.ConfirmClose();
+            Need("Ano s vypnutým rychlým ukládáním: Uložit jako; Zrušit v něm okno nezavře", !go && common() == 1 && D.Dirty, "dialogů " + common());
             string as_ = Path.Combine(dir, "ikona-09-jako");
             pick(as_);
             go = F.ConfirmClose();
             Need("Uložit jako bez přípony doplní .png a obrázek už není „samo-pojmenovaný“", go && File.Exists(as_ + ".png") && D.Path == as_ + ".png" && !D.AutoNamed && !D.Dirty, D.Path);
+            Settings.Set("out.quick", true);
         }
 
         // ---- nový obrázek, otevření, výřez přes neuložený obrázek ----

@@ -166,7 +166,7 @@ namespace PaintBoy.UI
                 autosaved = -1;
                 Autosave();
                 UpdateTitle();
-                Status("Obnovená práce z " + e.Time.ToString("d. M. H:mm") + " · Ctrl+S ji uloží" + (d.Path != null ? " přes " + Path.GetFileName(d.Path) : ""));
+                Status("Obnovená práce z " + e.Time.ToString("d. M. H:mm") + " · Ctrl+S ji uloží" + (d.Path != null ? " jako novou verzi vedle " + Path.GetFileName(d.Path) : ""));
             }
             catch (Exception ex) { Dialogs.Ask(this, "Zálohu se nepodařilo otevřít:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }

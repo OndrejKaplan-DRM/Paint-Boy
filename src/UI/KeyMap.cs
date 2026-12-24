@@ -17,6 +17,7 @@ namespace PaintBoy.UI
         public Tool Tool;                       // příkaz, který zvolí nástroj
         public bool Global;                     // klávesa platí v celých Windows (RegisterHotKey), ne jen v okně
         public System.Drawing.Color Swatch;     // rychlá barva: v panelu zkratek kolečko té barvy
+        public Func<int, System.Drawing.Bitmap> Picture;     // vlastní obrázek (varianta z galerie v hledání příkazů)
         public Action Run;
         public Func<bool> Enabled = () => true;
         public Func<bool> Checked;
