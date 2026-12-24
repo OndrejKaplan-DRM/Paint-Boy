@@ -23,8 +23,14 @@ namespace PaintBoy.UI
             return SavesOver ? SaveTo(doc.Path) : SaveVersion();
         }
 
-        /// <summary>Přepíše Ctrl+S otevřený soubor? Jen když si to uživatel zapnul a nepřijde se tím o další snímky ani o formát.</summary>
-        bool SavesOver => !Settings.Bool("save.version") && doc.Frames == 1 && ImageIO.CanSave(doc.Path);
+        /// <summary>Přepíše Ctrl+S otevřený soubor? Jen když si to uživatel zapnul a nic se tím neztratí.</summary>
+        bool SavesOver => !Settings.Bool("save.version") && LossIfOver(doc.Path) == null;
+
+        /// <summary>O co by soubor přišel, kdyby se přes něj uložil otevřený obrázek; null = o nic.</summary>
+        string LossIfOver(string path) =>
+            doc.Frames > 1 ? $"Soubor má {doc.Frames} snímků a Paint-Boy otevřel jen první. Přepsáním by se ostatní ztratily."
+            : doc.Info?.Deep == true ? "Soubor má 16 bitů na barvu a Paint-Boy ukládá 8. Přepsáním by ztratil jemné odstíny."
+            : !ImageIO.CanSave(path) ? $"Do formátu {Path.GetExtension(path)} Windows zapisovat neumí." : null;
 
         /// <summary>Kam půjde nová verze otevřeného souboru: vedle něj; ze složky pro dočasné soubory (příloha mailu, zip) do složky výstupů.</summary>
         string VersionPath()
@@ -62,8 +68,7 @@ namespace PaintBoy.UI
             tool?.Commit();
             string path = doc.Original;
             if (path == null) return;
-            string why = doc.Frames > 1 ? $"Soubor má {doc.Frames} snímků a Paint-Boy otevřel jen první. Přepsáním by se ostatní ztratily."
-                       : !ImageIO.CanSave(path) ? $"Do formátu {Path.GetExtension(path)} Windows zapisovat neumí." : null;
+            string why = LossIfOver(path);
             if (why != null)
             {
                 Dialogs.Ask(this, $"Přes „{Path.GetFileName(path)}“ uložit nejde.\n{why}\n\nCtrl+S uloží úpravy jako novou verzi vedle něj.", "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -89,12 +94,23 @@ namespace PaintBoy.UI
             string fmt = Settings.Str("save.format");
             int idx = Math.Max(0, Array.IndexOf(ImageIO.SaveExt, "." + fmt));
             string name = doc.Path != null ? Path.GetFileNameWithoutExtension(doc.Path) : Output.Name(Settings.Str("out.name"), DateTime.Now);
+            string FullName(FileDialog f) => ImageIO.CanSave(f.FileName) ? f.FileName : f.FileName + ImageIO.SaveExt[Math.Max(0, Math.Min(ImageIO.SaveExt.Length - 1, f.FilterIndex - 1))];
+            // „foto 24.12.2026“: příponu doplňuje až Paint-Boy, takže se na existující soubor musí zeptat sám (okno Windows zná jen jméno bez ní)
+            string agreed = null;
+            bool Free(FileDialog f)
+            {
+                string p = FullName(f);
+                if (p == f.FileName || p == agreed || !File.Exists(p)) return true;
+                if (Dialogs.Ask(this, $"„{Path.GetFileName(p)}“ už existuje. Nahradit ho?\n\nPůvodní obsah půjde do Koše.", "Uložit obrázek", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return false;
+                agreed = p;
+                return true;
+            }
             using (var d = new SaveFileDialog { Filter = ImageIO.SaveFilter, FilterIndex = idx + 1, FileName = name, AddExtension = true, OverwritePrompt = true,
                 InitialDirectory = doc.Path != null && !Output.IsTemporary(doc.Path) ? Path.GetDirectoryName(doc.Path) : OutFolderOr("folder.save"), Title = "Uložit obrázek" })
             {
-                if (Dialogs.Common(d, this) != DialogResult.OK) return false;
-                string path = d.FileName;
-                if (!ImageIO.CanSave(path)) path += ImageIO.SaveExt[Math.Max(0, Math.Min(ImageIO.SaveExt.Length - 1, d.FilterIndex - 1))];
+                d.FileOk += (s, e) => e.Cancel = !Free(d);             // Ne = okno zůstane otevřené a jméno jde změnit
+                if (Dialogs.Common(d, this) != DialogResult.OK || !Free(d)) return false;
+                string path = FullName(d);
                 Settings.Set("save.format", Path.GetExtension(path).TrimStart('.').ToLowerInvariant().Replace("jpeg", "jpg").Replace("tiff", "tif"));
                 Settings.Set("folder.save", Path.GetDirectoryName(path));
                 if (!SaveTo(path)) return false;
@@ -117,7 +133,7 @@ namespace PaintBoy.UI
                 bool mine = doc.Own && SamePath(path, doc.Path) && doc.Stamp.Matches(path);
                 string backup = File.Exists(path) && !mine
                     ? Output.NextPath(Path.GetDirectoryName(Path.GetFullPath(path)), $"{Path.GetFileNameWithoutExtension(path)}_puvodni-{DateTime.Now:yyyyMMdd-HHmmss}", Path.GetExtension(path)) : null;
-                ImageIO.Save(doc.Bmp, path, Settings.Int("jpeg.quality"), backup);
+                ImageIO.Save(doc.Bmp, path, Settings.Int("jpeg.quality"), backup, Settings.Bool("save.info") ? doc.Info : null);
                 string old = null;
                 if (backup != null && File.Exists(backup)) old = Tidy.Recycle(new[] { backup }) && !File.Exists(backup) ? "původní obsah je v Koši" : "původní obsah zůstal jako " + Path.GetFileName(backup);
                 doc.Path = path; doc.Own = true; doc.Stamp = FileStamp.Of(path); doc.MarkSaved(); doc.Scratch = false;
@@ -131,7 +147,7 @@ namespace PaintBoy.UI
             }
             catch (Exception ex)
             {
-                Dialogs.Ask(this, "Uložení se nepovedlo:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Dialogs.Ask(this, $"Uložení se nepovedlo:\n{ex.Message}\n\nObrázek zůstal otevřený a neuložený. Zkus ho uložit jinam: Soubor → Uložit jako.", "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
         }
@@ -185,13 +201,22 @@ namespace PaintBoy.UI
             RestoreDiscarded(e);
         }
 
+        /// <summary>Obrázek ze zálohy (po pádu, zahozený): patří k původnímu souboru, takže Ctrl+S uloží novou verzi vedle něj i s údaji fotky.</summary>
+        static Doc Reopened(Bitmap b, string original)
+        {
+            if (original == null || !File.Exists(original)) return new Doc(b) { Recovered = true };
+            int frames = 1; PhotoInfo info = null;
+            try { ImageIO.Load(original, out _, out frames, out info).Dispose(); } catch { }
+            return new Doc(b, original) { Recovered = true, Frames = frames, Info = info };
+        }
+
         bool RestoreDiscarded(Discarded.Entry e)
         {
             try
             {
                 var b = ImageIO.Load(e.Image, out _);            // dřív než otázka: její „Ne“ odkládá další obrázek a nejstarší z pěti maže
                 if (!(doc.Scratch && doc.Untouched) && !AskSave()) { b.Dispose(); return false; }
-                SetDoc(new Doc(b, e.Original != null && File.Exists(e.Original) ? e.Original : null) { Recovered = true });
+                SetDoc(Reopened(b, e.Original));
                 e.Remove();
                 autosaved = -1;
                 UpdateTitle();

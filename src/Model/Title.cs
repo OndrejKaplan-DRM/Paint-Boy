@@ -53,7 +53,7 @@ namespace PaintBoy.Model
             var p = new GraphicsPath(FillMode.Winding);
             var f = Font; var ls = Layout(); float lh = LineH;
             for (int i = 0; i < ls.Count; i++)
-                if (ls[i].S.Length > 0) p.AddString(ls[i].S, f.FontFamily, (int)f.Style, f.Size, new PointF(Pos.X, Pos.Y + i * lh), Fonts.Format);
+                if (ls[i].S.Length > 0) Fonts.AddTo(p, ls[i].S, f, new PointF(Pos.X, Pos.Y + i * lh));
             return p;
         }
 

@@ -117,6 +117,8 @@ namespace PaintBoy.Core
         public FileStamp Stamp;
         /// <summary>Počet snímků v otevřeném souboru (animace, vícestránkový TIFF); otevřel se jen první, přes originál se proto neukládá.</summary>
         public int Frames = 1;
+        /// <summary>Údaje otevřené fotky (datum pořízení, místo), které se vrátí do uloženého souboru; null = nový obrázek.</summary>
+        public PhotoInfo Info;
         public void Touch(Rectangle r) { Version++; Changed?.Invoke(r); }
 
         internal void SetBitmap(Bitmap b)

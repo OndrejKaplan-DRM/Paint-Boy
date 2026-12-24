@@ -241,38 +241,79 @@ namespace PaintBoy
             Preview.On = true; Paint(1); times["fhd_prekresleni_ms"] = Math.Round(Paint(5), 1); ShotWindow("okno-fhd-074.png");
         }
 
-        // ---- symboly: výška inkoustu v písmu textu a v Segoe UI Symbol (podklad pro kreslení náhradních znaků) ----
+        // ---- symboly ----
+        /// <summary>Symboly, které písmo nemá: stejná velikost a linka ve všech písmech (dřív je Windows braly z pěti různých písem).
+        /// Mimo Windows se chybějící znaky předstírají, měří se jen skládání řádku.</summary>
         static void SymbolHeights()
         {
             const float em = 60;
-            Rectangle Ink(string text, string font)
+            Rectangle Ink(string text, string font, bool raw = false)
             {
-                using (var b = new Bitmap(200, 160, PixelFormat.Format32bppArgb))
+                using (var b = new Bitmap(260, 160, PixelFormat.Format32bppArgb))
                 {
-                    using (var g = Graphics.FromImage(b)) { g.Clear(Color.White); g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.DrawString(text, Model.Fonts.Get(font, em, false, false), Brushes.Black, 40, 30, Model.Fonts.Format); }
+                    using (var g = Graphics.FromImage(b))
+                    {
+                        g.Clear(Color.White); g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+                        var f = Model.Fonts.Get(font, em, false, false);
+                        if (raw) g.DrawString(text, f, Brushes.Black, 40, 30, Model.Fonts.Format); else Model.Fonts.Draw(g, text, f, Brushes.Black, new PointF(40, 30));
+                    }
                     var a = Raster.Read(b, Raster.Bounds(b), out int s);
                     int x0 = 999, y0 = 999, x1 = -1, y1 = -1;
                     for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) if ((a[y * s + x] & 255) < 128) { x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y); }
                     return x1 < 0 ? Rectangle.Empty : Rectangle.FromLTRB(x0 - 40, y0 - 30, x1 - 39, y1 - 29);
                 }
             }
-            var sb = new System.Text.StringBuilder("znak\tkód");
-            var fonts = new[] { "Segoe UI", "Arial", "Calibri", "Tahoma", "Segoe UI Symbol", "Cambria Math" };
-            foreach (var f in fonts) sb.Append("\t" + f + " (" + Model.Fonts.Family(f).Name + ")");
-            sb.Append("\n");
-            var chars = new List<string> { "H", "x", "+", "0" };
+            var fonts = new[] { "Segoe UI", "Arial", "Calibri", "Tahoma", "Times New Roman", "Comic Sans MS", "Impact" };
+            var chars = new List<string>();
             foreach (var item in Symbols.All)
             {
                 var en = System.Globalization.StringInfo.GetTextElementEnumerator(item);
-                while (en.MoveNext()) { var c = (string)en.Current; if (!chars.Contains(c) && c.Trim().Length > 0) chars.Add(c); }
+                while (en.MoveNext()) { var c = (string)en.Current; if (!chars.Contains(c) && c[0] >= '\u2010') chars.Add(c); }
             }
-            foreach (var c in chars)
+            if (!IsWin) Model.Fonts.MissingHook = (font, c) => c >= '\u2190';
+            try
             {
-                sb.Append(c + "\t" + string.Join(" ", c.Select(x => ((int)x).ToString("X4"))));
-                foreach (var f in fonts) { var r = Ink(c, f); sb.Append("\t" + r.X + "," + r.Y + " " + r.Width + "x" + r.Height); }
-                sb.Append("\n");
+                var sb = new System.Text.StringBuilder("znak\tkód\tSegoe UI Symbol"); foreach (var f in fonts) sb.Append("\t" + f + "\tdřív"); sb.Append("\n");
+                var bad = new List<string>(); int swapped = 0;
+                foreach (var c in chars)
+                {
+                    var want = Ink(c, "Segoe UI Symbol", true);
+                    sb.Append(c + "\t" + string.Join(" ", c.Select(x => ((int)x).ToString("X4"))) + "\t" + want.Width + "x" + want.Height);
+                    foreach (var f in fonts)
+                    {
+                        var font = Model.Fonts.Get(f, em, false, false); var runs = Model.Fonts.Runs(c, font);
+                        var r = Ink(c, f); var was = Ink(c, f, true);
+                        sb.Append($"\t{r.Width}x{r.Height}{(runs[0].Font != font ? "*" : "")}\t{was.Width}x{was.Height}");
+                        if (runs[0].Font == font || want.IsEmpty) continue;
+                        swapped++;
+                        float k = runs[0].Font.Size / em, line = Ink("H", f, true).Bottom - Ink("H", "Segoe UI Symbol", true).Bottom * k;
+                        // stejný tvar jako v Segoe UI Symbol, jen zvětšený na výšku písma, a posazený na jeho linku
+                        if (Math.Abs(r.Height - want.Height * k) > 2.5f || Math.Abs(r.Width - want.Width * k) > 2.5f || Math.Abs(r.Bottom - (want.Bottom * k + line)) > 2.5f) bad.Add($"{c} {f} {r} místo {want} × {k:0.00}");
+                    }
+                    sb.Append("\n");
+                }
+                File.WriteAllText(Path.Combine(dir, "symboly-mereni.txt"), sb.ToString(), new System.Text.UTF8Encoding(false));
+                times["symboly_nahrazene"] = swapped;
+                Need($"symboly, které písmo nemá, mají ve všech {fonts.Length} písmech stejnou velikost a linku", bad.Count == 0 && swapped > 100, bad.Count + " z " + swapped + ": " + string.Join(" · ", bad.Take(6)));
+
+                var g1 = Model.Fonts.Get("Arial", 40, false, false); string mix = "pH ⊕ 7 ⊖ 3 ⚠ konec";
+                float sum = mix.Select((ch, i) => Model.Fonts.Width(mix.Substring(0, i + 1), g1)).Last(), all = Model.Fonts.Width(mix, g1);
+                var steps = Enumerable.Range(1, mix.Length).Select(i => Model.Fonts.Width(mix.Substring(0, i), g1)).ToList();
+                Need("kurzor v textu se symboly jde pořád doprava a končí na konci řádku", steps.Zip(steps.Skip(1), (p, q) => q >= p).All(v => v) && Math.Abs(sum - all) < 0.5f, string.Join(" ", steps.Select(v => v.ToString("0"))));
+
+                // text, bublina a nadpis se symboly: Zpět nenechá zbytky (symbol nesmí kreslit mimo objekt)
+                F.NewBlank(700, 420, Color.White); var h = Raster.Hash(D.Bmp);
+                foreach (var tool in new[] { "text", "bubble", "title" })
+                {
+                    Use(tool); Drag(new PointF(120, 120), new PointF(tool == "bubble" ? 60 : 420, tool == "bubble" ? 330 : 200)); Type("⊕ ★ ∅ ① ➜ ⚠ ♀"); F.CurrentTool.Commit(); Pump();
+                    if (tool == "text") ShotWindow("okno-symboly-text.png");
+                    while (D.History.Pos > 0) F.Commands["undo"].Run();
+                    if (Raster.Hash(D.Bmp) != h) bad.Add(tool);
+                }
+                Need("text, bublina a nadpis se symboly: po Zpět nic nezbyde", bad.Count == 0, string.Join(", ", bad.Take(5)));
+                D.MarkSaved();
             }
-            File.WriteAllText(Path.Combine(dir, "symboly-mereni.txt"), sb.ToString(), new System.Text.UTF8Encoding(false));
+            finally { if (!IsWin) Model.Fonts.MissingHook = null; }
         }
     }
 }

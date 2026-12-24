@@ -172,7 +172,7 @@ namespace PaintBoy.Model
     }
 
     /// <summary>Písma v pixelech (nezávisle na DPI obrázku) a měření textu; vše v jednom vlákně okna.</summary>
-    static class Fonts
+    static partial class Fonts
     {
         public static readonly string[] Names =
             { "Segoe UI", "Arial", "Calibri", "Verdana", "Tahoma", "Georgia", "Times New Roman", "Consolas", "Comic Sans MS", "Impact" };
@@ -241,7 +241,5 @@ namespace PaintBoy.Model
                 return measureG;
             }
         }
-
-        public static float Width(string s, Font f) => string.IsNullOrEmpty(s) ? 0 : Measure.MeasureString(s, f, PointF.Empty, Format).Width;
     }
 }

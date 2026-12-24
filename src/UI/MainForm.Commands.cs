@@ -268,8 +268,8 @@ namespace PaintBoy.UI
             if (ask && !AskSave()) return false;
             try
             {
-                var b = ImageIO.Load(path, out var note, out int frames);
-                SetDoc(new Doc(b, path) { Frames = frames });
+                var b = ImageIO.Load(path, out var note, out int frames, out var info);
+                SetDoc(new Doc(b, path) { Frames = frames, Info = info });
                 Settings.AddRecent(path);
                 Settings.Set("folder.open", Path.GetDirectoryName(path));
                 Status($"Otevřeno: {Path.GetFileName(path)}" + (note != null ? " · " + note : ""));

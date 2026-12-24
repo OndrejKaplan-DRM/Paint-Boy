@@ -98,6 +98,7 @@ namespace PaintBoy.App
             D("out.name", "PaintBoyPic-{yyyyMMdd-HHmmss}", "jméno nového obrázku; ve {…} je formát data a času"),
             D("out.quick", true, "Ctrl+S u nového obrázku uloží hned do složky výstupů, bez dialogu"),
             D("save.version", true, "Ctrl+S u otevřeného souboru uloží vedle něj novou verzi (jméno_v02.0) a původní nechá; ne = přepíše ho a starý obsah dá do Koše"),
+            D("save.info", true, "při ukládání zachovat údaje fotky (datum pořízení, přístroj, místo); ne = uložit jen obraz"),
             D("discard.keep", true, "obrázek zahozený odpovědí Ne podržet 24 hodin (nejvýš 5), Soubor → Vrátit zahozený obrázek"),
             D("start.paste", true, "při startu vložit obrázek ze schránky (ne vlastní výsledek z minula)"),
             D("crop.instant", true, "ořez hned po puštění myši (Ctrl+Z vrátí)"),
@@ -131,7 +132,8 @@ namespace PaintBoy.App
             vals.Clear();
             try
             {
-                if (!File.Exists(path) && File.Exists(path + ".tmp")) File.Move(path + ".tmp", path);     // minulé ukládání skončilo v půlce
+                foreach (var half in new[] { path + ".tmp", path + ".puvodni" })                          // minulé ukládání skončilo v půlce
+                    if (!File.Exists(path) && File.Exists(half)) File.Move(half, path);
                 if (File.Exists(path))
                     foreach (var line in File.ReadAllLines(path, Encoding.UTF8))
                     {
@@ -164,12 +166,7 @@ namespace PaintBoy.App
                 var sb = new StringBuilder("# Paint-Boy – nastavení (smazáním souboru se vrátí výchozí)\r\n");
                 foreach (var d in Schema)
                     if (vals.TryGetValue(d.Key, out var v) && v != d.Default) sb.Append(d.Key).Append('=').Append(v).Append("\r\n");
-                string tmp = FilePath + ".tmp";
-                File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
-                if (!File.Exists(FilePath)) File.Move(tmp, FilePath);
-                else
-                    try { File.Replace(tmp, FilePath, null, true); }
-                    catch (IOException) { File.Delete(FilePath); File.Move(tmp, FilePath); }      // svazek bez výměny souboru
+                Core.SafeFile.Write(FilePath, new UTF8Encoding(false).GetBytes(sb.ToString()), flush: false);
             }
             catch { /* nastavení nesmí shodit program */ }
         }

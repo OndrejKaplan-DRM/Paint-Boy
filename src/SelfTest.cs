@@ -460,9 +460,9 @@ namespace PaintBoy
                         float x = 10, yy = y + 22;
                         foreach (var it in items)
                         {
-                            float w = g.MeasureString(it, big, PointF.Empty, Model.Fonts.Format).Width + 12;
+                            float w = Model.Fonts.Width(it, big) + 12;
                             if (x + w > sheet.Width - 10) { x = 10; yy += 34; }
-                            g.DrawString(it, big, missing.Any(it.Contains) ? Brushes.Red : Brushes.Black, x, yy, Model.Fonts.Format);
+                            Model.Fonts.Draw(g, it, big, missing.Any(it.Contains) ? Brushes.Red : Brushes.Black, new PointF(x, yy));
                             x += w;
                         }
                         y = yy + 44;

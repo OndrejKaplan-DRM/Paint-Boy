@@ -160,7 +160,7 @@ namespace PaintBoy.UI
             try
             {
                 var b = ImageIO.Load(e.Image, out _);
-                var d = new Doc(b, e.Original != null && File.Exists(e.Original) ? e.Original : null) { Recovered = true };
+                var d = Reopened(b, e.Original);
                 SetDoc(d);
                 Recovery.Remove(e);
                 autosaved = -1;

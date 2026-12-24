@@ -25,6 +25,7 @@ namespace PaintBoy.App
         static FileStream lockFile;
         static readonly object gate = new object();
         static int busy;
+        static string lastMeta;
 
         /// <summary>Složka a jméno záznamu této instance; nic nezapisuje (start musí být rychlý).</summary>
         public static void Init(string dir)
@@ -54,7 +55,7 @@ namespace PaintBoy.App
             return true;
         }
 
-        /// <summary>Zapíše obraz hned (při pádu, v testu). Obraz přes dočasný soubor, aby nikdy nezůstal napůl.</summary>
+        /// <summary>Zapíše obraz hned (při pádu, v testu). Minulá záloha platí až do chvíle, kdy je nová celá na disku.</summary>
         public static bool Write(Bitmap bmp, string original, string title)
         {
             if (Dir == null || bmp == null) return false;
@@ -63,11 +64,11 @@ namespace PaintBoy.App
                 try
                 {
                     EnsureLock();
-                    string img = File_(".png"), tmp = img + ".tmp";
-                    bmp.Save(tmp, ImageFormat.Png);
-                    if (File.Exists(img)) File.Delete(img);
-                    File.Move(tmp, img);
-                    File.WriteAllText(File_(".txt"), "original=" + (original ?? "") + "\ntitle=" + (title ?? "") + "\n", new UTF8Encoding(false));
+                    string meta = "original=" + (original ?? "") + "\ntitle=" + (title ?? "") + "\n";
+                    // popis dřív než obraz: záloha bez popisu by se při dalším startu nenašla
+                    if (meta != lastMeta || !File.Exists(File_(".txt"))) Core.SafeFile.Write(File_(".txt"), new UTF8Encoding(false).GetBytes(meta));
+                    lastMeta = meta;
+                    using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); Core.SafeFile.Write(File_(".png"), ms.ToArray()); }
                     return true;
                 }
                 catch { return false; }
