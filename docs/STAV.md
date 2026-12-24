@@ -185,6 +185,9 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
 2. Volby k 0.9 jsou rozhodnuté (1a 2a 3a, 2026-12-18). Čeká se na poznámky ze zkoušky 0.5–0.9.1 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku.
+   Otevřené otázky na Ondřeje (od 2026-12-18): další krok a) počkat na zkoušku na T460 (doporučeno), b) stejná výška symbolů ⊕ ⊖ ⊙ ∅,
+   c) rychlejší zmenšený náhled 4K; a co znamenala volba „4a“ (předávka měla jen tři otázky).
+   Kontrola 2026-12-24: audit S2 1,00 bez regresí, beze změny kódu, testy se nepouštěly.
    Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
 3. Kde co je z 0.9:
    - otázky a dialogy: `UI/Dialogs.cs` (`Show`, `Ask`, `Common` a jejich náhrady pro zkoušku), zavírání `MainForm.ConfirmClose`
