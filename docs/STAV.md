@@ -294,6 +294,12 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 
 ## Kde začít příště
 
+**Přerušeno 2026-12-25 kolem 10:00 (limit využití).** 1.3.0 je hotová, v `main` (PR 8, `f08e0ea`) a ve vydání „průběžné“, Windows CI 318/318.
+Rozdělané je jediné: zkouška „Otevřít v…“ se skutečnými programy řady (`src/SelfTest22.cs` → `RealFamily`, krok „skutečné programy řady Boy“
+v `build.yml`). Je na větvi `claude/project-thread-7crk0q`, v Linuxu se sestaví, ve Windows CI běží poprvé (běh 51758146589, ruční spuštění s `inputs[rada]=true`;
+takový běh nic nevydává). Další krok: přečíst jeho výsledek (`out/rada.txt`, snímky `out/selftest/rada-*.png`, kontroly „Otevřít v…: PicsViewer / PDF-boy“),
+opravit, co ukáže, pak PR do `main`. Uživatelsky se tím nic nemění, takže nespěchá.
+
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
 2. 1.0 až 1.3 vznikly 24. a 25. 12. 2026 samostatně (desáté zadání: „rozhoduj ve všem za mě“). Čeká se na Ondřejovy poznámky ze zkoušky
    v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Co jsem rozhodla za něj a může chtít jinak: Ctrl+S u otevřeného souboru zakládá
