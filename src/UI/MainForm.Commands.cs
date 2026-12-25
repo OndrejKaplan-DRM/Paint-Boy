@@ -64,6 +64,7 @@ namespace PaintBoy.UI
             Add("Obrázek", "trim", "Oříznout jednobarevné okraje", "trim", Keys.Control | Keys.Shift | Keys.T, TrimCmd);
             Add("Obrázek", "resize", "Velikost obrázku…", "resize", Keys.Control | Keys.W, ResizeCmd);
             Add("Obrázek", "canvas", "Velikost plátna…", "canvas", Keys.Control | Keys.Shift | Keys.W, CanvasCmd);
+            Add("Obrázek", "border", "Rámeček kolem obrázku…", "rect", Keys.None, BorderCmd);
             Add("Obrázek", "rotr", "Otočit doprava (výběr nebo vše)", "rotr", Keys.Control | Keys.R, () => Rotate(true));
             Add("Obrázek", "rotl", "Otočit doleva (výběr nebo vše)", "rotl", Keys.Control | Keys.Shift | Keys.R, () => Rotate(false));
             Add("Obrázek", "rot180", "Otočit o 180°", "rotate", Keys.None, () => WholeOp("Otočení o 180°", "rotate", b => Raster.Rotate(b, 180, true, c2)));
@@ -144,11 +145,11 @@ namespace PaintBoy.UI
             recentMenu = new ToolStripMenuItem("Naposledy otevřené");
             discardedMenu = new ToolStripMenuItem("Vrátit zahozený obrázek") { Image = Glyphs.Get("history", Ui.S(18)) };
             file.DropDownItems.Add(recentMenu);
-            foreach (var id in new[] { "zahozene", "-", "save", "saveas", "saveover", "outdir", "rada", "-", "done", "-", "capture", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "settings", "allsettings", "-", "exit" })
+            foreach (var id in new[] { "zahozene", "-", "save", "saveas", "saveover", "outdir", "rada", "-", "done", "-", "capture", "capturelast", "capturedelay", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "settings", "allsettings", "-", "exit" })
                 file.DropDownItems.Add(id == "-" ? new ToolStripSeparator() : id == "zahozene" ? discardedMenu : id == "rada" ? (ToolStripItem)suiteMenu : MenuItem(id));
             file.DropDownOpening += (s, e) => { FillRecent(); FillDiscarded(); };
             Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "duplicate", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");
-            Top("&Obrázek", "cropsel", "trim", "-", "resize", "canvas", "-", "rotr", "rotl", "rot180", "rotangle", "fliph", "flipv", "-", "invert", "gray");
+            Top("&Obrázek", "cropsel", "trim", "-", "resize", "canvas", "border", "-", "rotr", "rotl", "rot180", "rotangle", "fliph", "flipv", "-", "invert", "gray");
             var tm = ToolsMenu = new ToolStripMenuItem("&Nástroje");
             var listed = toolGroups.SelectMany(g => g).ToList();
             foreach (var g in toolGroups.Select(x => (IEnumerable<Tool>)x).Concat(new[] { tools.Where(t => !listed.Contains(t)) }))
@@ -498,6 +499,16 @@ namespace PaintBoy.UI
             var r = Dialogs.ResizeImage(this, doc.Bmp.Size);
             if (r == null) return;
             WholeOp($"Velikost {r.Value.w} × {r.Value.h}", "resize", b => Raster.Resize(b, r.Value.w, r.Value.h, r.Value.smooth));
+        }
+
+        void BorderCmd()
+        {
+            tool?.Commit();
+            var r = Dialogs.Border(this, doc.Bmp, c1, c2);
+            if (r == null) return;
+            int n = r.Value.px;
+            WholeOp($"Rámeček {n} px", "rect", b => Raster.Canvas(b, b.Width + 2 * n, b.Height + 2 * n, n, n, r.Value.color));
+            Status($"Rámeček {n} px kolem obrázku · Ctrl+Z vrátí");
         }
 
         void CanvasCmd()

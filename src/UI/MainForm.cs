@@ -327,6 +327,7 @@ namespace PaintBoy.UI
         protected override void OnActivated(EventArgs e)
         {
             base.OnActivated(e);
+            if (!hotkeysAll) RegisterHotkeys(0);              // první okno Paint-Boye se zavřelo: klávesy převezme tohle
             BeginInvoke(new Action(() => { clipHasImage = ImageIO.ClipboardHasImage(); RefreshCommands(); }));   // až po vykreslení
         }
 

@@ -28,6 +28,8 @@ namespace PaintBoy
                 DiscardedImages(asked, a => answer = a);
                 AllSettingsWindow(asked, a => answer = a);
                 BoyFamily(asked, a => answer = a);
+                Captures();
+                Borders();
                 PreviewCache();
                 SymbolHeights();
             }
@@ -254,6 +256,85 @@ namespace PaintBoy
                 Suite.StartHook = (exe, args) => started.Add(exe + "|" + args);
                 D.MarkSaved();
             }
+        }
+
+        // ---- výřez: okno pod myší, stejné místo znovu, odpočet ----
+        static void Captures()
+        {
+            void Mouse(CaptureForm f, string what, int x, int y, MouseButtons b = MouseButtons.Left) =>
+                typeof(CaptureForm).GetMethod(what, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(f, new object[] { new MouseEventArgs(b, 1, x, y, 0) });
+            var vs = SystemInformation.VirtualScreen;
+            Rectangle top = new Rectangle(vs.X + 60, vs.Y + 50, 300, 200), under = new Rectangle(vs.X + 20, vs.Y + 20, 700, 420);
+            Rectangle Rel(Rectangle r) { r.Offset(-vs.X, -vs.Y); return r; }
+            using (var shot = Raster.New(vs.Width, vs.Height, Color.White))
+            {
+                Rectangle Pick(int x, int y, Action<CaptureForm> before = null)
+                { using (var f = new CaptureForm(shot, new[] { top, under })) { before?.Invoke(f); Mouse(f, "OnMouseMove", x, y); Mouse(f, "OnMouseDown", x, y); Mouse(f, "OnMouseUp", x + 1, y); return f.Result; } }
+                Need("výřez: klik vezme okno pod myší, to horní", Pick(100, 100) == Rel(top) && Pick(500, 300) == Rel(under), Pick(100, 100) + " " + Pick(500, 300));
+                var free = Pick(vs.Width - 5, vs.Height - 5);
+                Need("výřez: klik mimo okna vezme celý monitor", free.Width >= 640 && free.Contains(vs.Width - 5, vs.Height - 5), free.ToString());
+                using (var f = new CaptureForm(shot, new[] { top, under }))
+                {
+                    Mouse(f, "OnMouseMove", 100, 100); bool lit = f.Hover == Rel(top);
+                    Mouse(f, "OnMouseDown", 100, 100); Mouse(f, "OnMouseMove", 180, 170); bool off = f.Hover.IsEmpty; Mouse(f, "OnMouseUp", 180, 170);
+                    Need("výřez: okno pod myší je zvýrazněné, tažení uvnitř okna dá přesně taženou oblast", lit && off && f.Result == new Rectangle(100, 100, 80, 70), f.Result.ToString());
+                }
+                using (var f = new CaptureForm(shot, new[] { new Rectangle(vs.X - 200, vs.Y - 50, 260, 120) }))
+                { Mouse(f, "OnMouseDown", 5, 5); Mouse(f, "OnMouseUp", 5, 5); Need("výřez: okno přes okraj obrazovky se vezme jen po okraj", f.Result == new Rectangle(0, 0, 60, 70), f.Result.ToString()); }
+            }
+            if (IsWin)
+            {
+                var list = ScreenCapture.Windows(); var b = F.Bounds;
+                Need("seznam oken na obrazovce obsahuje okno Paint-Boye se skutečným okrajem", list.Any(r => b.Contains(r) && b.Width - r.Width <= Ui.S(24) && b.Height - r.Height <= Ui.S(24)), b + " · " + string.Join(" ", list.Take(6)));
+            }
+
+            // skutečný příkaz: okno se schová, ukáže se překryv, oblast se zapamatuje; podruhé už bez výběru
+            string timer = Settings.Str("capture.timer"); int shown = 0;
+            F.NewBlank(300, 200, Color.White); D.MarkSaved(); Settings.Set("capture.last", "");
+            ScreenCapture.WindowsHook = () => new List<Rectangle> { top, under };
+            Dialogs.ShowHook = d =>
+            {
+                shown++; var f = (CaptureForm)d; f.Show(); Pump();
+                Mouse(f, "OnMouseMove", 200, 150); ShotForm(f, "vyrez-okno.png");
+                Mouse(f, "OnMouseDown", 200, 150); Mouse(f, "OnMouseMove", 440, 330); ShotForm(f, "vyrez-tazeni.png"); Mouse(f, "OnMouseUp", 440, 330);
+                f.Hide(); return f.DialogResult;
+            };
+            try
+            {
+                F.Commands["capture"].Run(); Pump();
+                Need("Výřez obrazovky: tažená oblast je v okně a místo se zapamatuje", shown == 1 && D.Width == 240 && D.Height == 180 && ScreenCapture.Last == new Rectangle(vs.X + 200, vs.Y + 150, 240, 180) && F.Visible, D.Bmp.Size + " " + Settings.Str("capture.last"));
+                D.MarkSaved(); F.Commands["capturelast"].Run(); Pump();
+                Need("Zopakovat poslední výřez: stejně velký obrázek bez výběru, neuložený", shown == 1 && D.Width == 240 && D.Height == 180 && D.Fresh && F.StatusText.Contains("ze stejného místa"), D.Bmp.Size + " " + F.StatusText);
+                Settings.Set("capture.last", "99999,99999,50,50"); D.MarkSaved(); var doc = F.Doc; F.Commands["capturelast"].Run(); Pump();
+                Need("poslední výřez na odpojeném monitoru: obrázek zůstane a stav to řekne", F.Doc == doc && F.StatusText.Contains("na žádném monitoru"), F.StatusText);
+                Settings.Set("capture.last", "nesmysl"); Need("poškozené místo výřezu = žádné", ScreenCapture.Last.IsEmpty);
+
+                Settings.Set("capture.timer", 1); F.HotkeyRegion = false;
+                var sw = System.Diagnostics.Stopwatch.StartNew(); F.Commands["capturedelay"].Run(); Pump();
+                Need("Výřez se zpožděním: odpočítá a vyfotí", sw.ElapsedMilliseconds >= 1000 && D.Width == vs.Width && F.Visible, sw.ElapsedMilliseconds + " ms " + D.Bmp.Size);
+                D.MarkSaved(); doc = F.Doc; Countdown.CancelNow = true; F.Commands["capturedelay"].Run(); Pump();
+                Need("klik na odpočet výřez zruší a okno se vrátí", F.Doc == doc && F.Visible && F.StatusText.Contains("zrušen"), F.StatusText);
+            }
+            finally { ScreenCapture.WindowsHook = null; Dialogs.ShowHook = null; F.HotkeyRegion = true; Settings.Set("capture.timer", timer); Settings.Set("capture.last", ""); }
+        }
+
+        // ---- rámeček kolem obrázku ----
+        static void Borders()
+        {
+            F.NewBlank(300, 200, Color.White); using (var g = Graphics.FromImage(D.Bmp)) g.FillRectangle(Brushes.SteelBlue, 0, 0, 40, 30);
+            D.MarkSaved(); ulong h = Raster.Hash(D.Bmp);
+            Dialogs.ShowHook = d =>
+            {
+                d.StartPosition = FormStartPosition.Manual; d.Location = new Point(F.Left + 120, F.Top + 90); d.Show(F); Pump();
+                All<NumericUpDown>(d).First().Value = 6; All<ComboBox>(d).First().SelectedIndex = 1; Pump(); ShotForm(d, "dialog-ramecek.png"); d.Hide(); return DialogResult.OK;
+            };
+            F.Commands["border"].Run(); Pump(); Dialogs.ShowHook = null;
+            using (var inner = Raster.Copy(D.Bmp, new Rectangle(6, 6, 300, 200)))
+                Need("Rámeček kolem obrázku: obrázek povyroste, uvnitř se nezmění ani pixel, volba se pamatuje", D.Width == 312 && D.Height == 212 && Raster.Hash(inner) == h && Raster.Pixel(D.Bmp, 0, 0).ToArgb() == Color.Black.ToArgb() &&
+                    Raster.Pixel(D.Bmp, 311, 211).ToArgb() == Color.Black.ToArgb() && Settings.Int("border.width") == 6 && Settings.Int("border.color") == 1, D.Bmp.Size.ToString());
+            F.Commands["undo"].Run(); Pump();
+            Need("rámeček: Zpět vrátí původní rozměr", D.Width == 300 && Raster.Hash(D.Bmp) == h, D.Bmp.Size.ToString());
+            Settings.Set("border.width", 2); Settings.Set("border.color", 0); D.MarkSaved();
         }
 
         // ---- zmenšený náhled (zoom pod 100 %) ----

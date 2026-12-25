@@ -1,7 +1,14 @@
-// Snímek obrazovky: skryje okno, vyfotí všechny monitory, u výřezu nechá táhnout oblast nad zmraženým snímkem.
+// Snímek obrazovky: skryje okno, vyfotí všechny monitory, u výřezu nechá nad zmraženým snímkem táhnout oblast nebo kliknout na okno.
+// 1.0: výběr okna kliknutím, zopakování posledního výřezu na stejném místě a výřez se zpožděním (stihneš otevřít nabídku).
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using PaintBoy.App;
@@ -11,28 +18,55 @@ namespace PaintBoy.UI
 {
     static class ScreenCapture
     {
-        public static Bitmap Take(Form owner, bool region, bool hideOwner = true)
+        /// <summary>Výřez (region) nebo celá obrazovka. delay = odpočet v sekundách, -1 = podle nastavení capture.delay.</summary>
+        public static Bitmap Take(Form owner, bool region, bool hideOwner = true, int delay = -1) =>
+            WithScreen(owner, hideOwner, delay < 0 ? Settings.Int("capture.delay") : delay, region ? WindowList() : null, (shot, windows) =>
+            {
+                if (!region) return Raster.Copy(shot, Raster.Bounds(shot));
+                using (var f = new CaptureForm(shot, windows))
+                {
+                    if (Dialogs.Show(f, null) != DialogResult.OK || f.Result.Width <= 0 || f.Result.Height <= 0) return null;
+                    var r = f.Result; r.Offset(SystemInformation.VirtualScreen.Location); Last = r;
+                    return Raster.Copy(shot, f.Result);
+                }
+            });
+
+        /// <summary>Stejné místo obrazovky jako minule, bez výběru. Null = místo už na žádném monitoru není.</summary>
+        public static Bitmap Repeat(Form owner, bool hideOwner)
         {
-            bool hide = hideOwner && Settings.Bool("capture.hide");      // klávesa odkudkoli: okno vzadu nebo na liště se neschovává
-            int delay = Settings.Int("capture.delay");
+            var vs = SystemInformation.VirtualScreen; var r = Rectangle.Intersect(Last, vs);
+            if (r.Width < 1 || r.Height < 1) return null;
+            r.Offset(-vs.X, -vs.Y);
+            return WithScreen(owner, hideOwner, 0, null, (shot, w) => Raster.Copy(shot, r));
+        }
+
+        /// <summary>Poslední výřez v souřadnicích obrazovky (prázdný = žádný nebyl).</summary>
+        public static Rectangle Last
+        {
+            get
+            {
+                var p = Settings.Str("capture.last").Split(','); var v = new int[4];
+                for (int i = 0; i < 4; i++) if (p.Length != 4 || !int.TryParse(p[i], out v[i])) return Rectangle.Empty;
+                return v[2] > 0 && v[3] > 0 ? new Rectangle(v[0], v[1], v[2], v[3]) : Rectangle.Empty;
+            }
+            set => Settings.Set("capture.last", $"{value.X},{value.Y},{value.Width},{value.Height}");
+        }
+
+        static Func<List<Rectangle>> WindowList() => WindowsHook ?? Windows;
+
+        /// <summary>Schová okno Paint-Boye (klávesa odkudkoli: okno vzadu nebo na liště neschovává), případně odpočítá, vyfotí obrazovku a vrátí výsledek.</summary>
+        static Bitmap WithScreen(Form owner, bool hideOwner, int delay, Func<List<Rectangle>> windows, Func<Bitmap, List<Rectangle>, Bitmap> pick)
+        {
+            bool hide = hideOwner && Settings.Bool("capture.hide");
             var state = owner.WindowState;
-            if (hide) { owner.Hide(); Application.DoEvents(); Thread.Sleep(260); }
-            if (delay > 0) Thread.Sleep(delay * 1000);
-            Bitmap shot = null, result = null;
             try
             {
-                shot = Grab();
-                if (!region) { result = shot; shot = null; }
-                else
-                    using (var f = new CaptureForm(shot))
-                        if (Dialogs.Show(f, null) == DialogResult.OK && f.Result.Width > 0 && f.Result.Height > 0) result = Raster.Copy(shot, f.Result);
+                if (hide) { owner.Hide(); Application.DoEvents(); if (delay == 0) Thread.Sleep(260); }
+                if (delay > 0 && !Countdown.Wait(delay)) return null;
+                var list = windows?.Invoke();                       // dřív než překryvné okno, ať není samo v seznamu
+                using (var shot = Grab()) return pick(shot, list);
             }
-            finally
-            {
-                shot?.Dispose();
-                if (hide) { owner.Show(); owner.WindowState = state; owner.Activate(); }
-            }
-            return result;
+            finally { if (hide) { owner.Show(); owner.WindowState = state; owner.Activate(); } }
         }
 
         /// <summary>Celá virtuální obrazovka (všechny monitory) v 32 bpp s neprůhledností.</summary>
@@ -45,80 +79,229 @@ namespace PaintBoy.UI
                 return ImageIO.ToArgb(rgb);
             }
         }
+
+        // ---- okna na obrazovce ----
+        /// <summary>Zkoušky: vlastní seznam oken místo skutečných.</summary>
+        internal static Func<List<Rectangle>> WindowsHook;
+
+        /// <summary>Viditelná okna shora dolů v souřadnicích obrazovky, bez neviditelného stínu kolem nich a bez plochy.</summary>
+        internal static List<Rectangle> Windows()
+        {
+            var res = new List<Rectangle>();
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) return res;
+            try
+            {
+                Native.EnumWindows((h, _) =>
+                {
+                    if (!Native.IsWindowVisible(h) || Native.IsIconic(h)) return true;
+                    if (Native.DwmInt(h, 14, out int cloaked, 4) == 0 && cloaked != 0) return true;              // okno na jiné ploše nebo uspaná aplikace
+                    int ex = Native.GetWindowLong(h, -20);
+                    if ((ex & 0x80020) == 0x80020) return true;                                                  // průhledná vrstva, kterou myš propadne
+                    var name = new StringBuilder(64); Native.GetClassName(h, name, 64);
+                    string cls = name.ToString(); if (cls == "Progman" || cls == "WorkerW") return true;         // plocha: klik na ni = celý monitor
+                    if (!Native.GetWindowRect(h, out var w)) return true;
+                    var r = w.Rect;
+                    if (Native.DwmRect(h, 9, out var d, 16) == 0)
+                    {
+                        // skutečný okraj okna; na monitoru s jiným měřítkem je v jiných souřadnicích, pak platí okno i s okrajem
+                        var f = d.Rect; int m = Ui.S(14);
+                        if (Math.Abs(f.X - r.X) <= m && Math.Abs(f.Y - r.Y) <= m && Math.Abs(f.Right - r.Right) <= m && Math.Abs(f.Bottom - r.Bottom) <= m) r = f;
+                    }
+                    if (r.Width >= 16 && r.Height >= 16) res.Add(r);
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch { res.Clear(); }          // bez seznamu oken výřez funguje dál, klik vezme monitor
+            return res;
+        }
+
+        static class Native
+        {
+            public delegate bool Each(IntPtr h, IntPtr l);
+            public struct R { public int L, T, Ri, B; public Rectangle Rect => Rectangle.FromLTRB(L, T, Ri, B); }
+            [DllImport("user32.dll")] public static extern bool EnumWindows(Each f, IntPtr l);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+            [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] public static extern int DwmInt(IntPtr h, int a, out int v, int n);
+            [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] public static extern int DwmRect(IntPtr h, int a, out R v, int n);
+        }
     }
 
-    /// <summary>Výběr výřezu přes celou obrazovku: táhni oblast · klik = celý monitor · Enter = vše · Esc = zrušit.</summary>
-    sealed class CaptureForm : Form
+    /// <summary>Odpočet před výřezem: malé okénko dole v rohu, které nebere zaměření, takže otevřená nabídka zůstane otevřená. Klik na něj výřez zruší.</summary>
+    sealed class Countdown : Form
     {
-        readonly Bitmap shot, dim;
-        Point start; bool dragging;
-        Rectangle sel;
-        public Rectangle Result { get; private set; }
+        int left; bool cancelled;
 
-        public CaptureForm(Bitmap shot)
+        Countdown(int seconds)
         {
-            this.shot = shot;
-            FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Bounds = SystemInformation.VirtualScreen;
-            TopMost = true; ShowInTaskbar = false; KeyPreview = true; Cursor = Cursors.Cross;
+            left = seconds;
+            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; Size = Ui.Sz(230, 64);
+            var wa = Screen.FromPoint(Cursor.Position).WorkingArea; Location = new Point(wa.Right - Width - Ui.S(16), wa.Bottom - Height - Ui.S(16));
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
-            dim = new Bitmap(shot);
-            using (var g = Graphics.FromImage(dim)) using (var b = new SolidBrush(Color.FromArgb(110, 0, 0, 0))) g.FillRectangle(b, 0, 0, dim.Width, dim.Height);
         }
+
+        protected override bool ShowWithoutActivation => true;
+        protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80 | 0x8; return p; } }      // bez zaměření, mimo lištu, nahoře
+
+        /// <summary>Zkoušky: zruší běžící odpočet jako klik.</summary>
+        internal static bool CancelNow;
+
+        public static bool Wait(int seconds)
+        {
+            using (var f = new Countdown(seconds))
+            {
+                f.Show();
+                var sw = Stopwatch.StartNew(); long total = seconds * 1000L;
+                while (!f.cancelled && !CancelNow && sw.ElapsedMilliseconds < total)
+                {
+                    int now = (int)((total - sw.ElapsedMilliseconds + 999) / 1000);
+                    if (now != f.left) { f.left = now; f.Invalidate(); }
+                    Application.DoEvents(); Thread.Sleep(15);
+                }
+                bool ok = !f.cancelled && !CancelNow; CancelNow = false;
+                f.Hide(); Application.DoEvents(); if (ok) Thread.Sleep(120);                 // okénko nesmí zůstat na snímku
+                return ok;
+            }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e) => cancelled = true;
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics;
-            g.DrawImageUnscaled(dim, 0, 0);
-            if (sel.Width > 0 && sel.Height > 0)
+            var g = e.Graphics; g.Clear(Color.FromArgb(30, 35, 41));
+            using (var p = new Pen(Theme.Accent, Ui.S(2))) g.DrawRectangle(p, Ui.S(1), Ui.S(1), Width - Ui.S(2), Height - Ui.S(2));
+            using (var big = new Font(Ui.Font.FontFamily, Ui.Font.Size * 2.2f, FontStyle.Bold))
+                TextRenderer.DrawText(g, left.ToString(), big, new Rectangle(Ui.S(6), 0, Ui.S(52), Height), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(g, "Výřez obrazovky\nklik sem = zrušit", Ui.Font, new Rectangle(Ui.S(62), 0, Width - Ui.S(68), Height), Color.White, TextFormatFlags.VerticalCenter);
+        }
+    }
+
+    /// <summary>Výběr výřezu přes celou obrazovku: táhni oblast · klik = okno pod myší (na ploše celý monitor) · M = monitor · Enter = vše · Esc = zrušit.</summary>
+    sealed class CaptureForm : Form
+    {
+        readonly Bitmap shot, dim;
+        readonly List<Rectangle> windows;           // shora dolů, v souřadnicích snímku
+        readonly Rectangle all; readonly Point origin;
+        Point start; bool dragging;
+        Rectangle sel, hover, banner;
+        public Rectangle Result { get; private set; }
+        /// <summary>Okno, které by teď vzal klik (prázdné = celý monitor).</summary>
+        public Rectangle Hover => hover;
+
+        public CaptureForm(Bitmap shot, IEnumerable<Rectangle> screenWindows = null)
+        {
+            this.shot = shot; all = Raster.Bounds(shot); origin = SystemInformation.VirtualScreen.Location;
+            windows = (screenWindows ?? new Rectangle[0]).Select(r => { r.Offset(-origin.X, -origin.Y); return Rectangle.Intersect(r, all); }).Where(r => r.Width >= 4 && r.Height >= 4).ToList();
+            FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Bounds = SystemInformation.VirtualScreen;
+            TopMost = true; ShowInTaskbar = false; KeyPreview = true; Cursor = Cursors.Cross;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            dim = new Bitmap(shot.Width, shot.Height, PixelFormat.Format32bppPArgb);
+            using (var g = Graphics.FromImage(dim))
             {
-                g.DrawImage(shot, sel, sel, GraphicsUnit.Pixel);
-                using (var p = new Pen(Theme.Accent, 2)) g.DrawRectangle(p, sel);
-                string t = $"{sel.Width} × {sel.Height}";
-                var sz = g.MeasureString(t, Ui.Font);
-                var r = new RectangleF(sel.X, Math.Max(0, sel.Y - sz.Height - 6), sz.Width + 8, sz.Height + 4);
-                using (var b = new SolidBrush(Color.FromArgb(220, 30, 35, 41))) g.FillRectangle(b, r);
-                g.DrawString(t, Ui.Font, Brushes.White, r.X + 4, r.Y + 2);
+                g.DrawImage(shot, all, all, GraphicsUnit.Pixel);
+                using (var b = new SolidBrush(Color.FromArgb(110, 0, 0, 0))) g.FillRectangle(b, all);
             }
-            var scr = Screen.FromPoint(Cursor.Position).Bounds;
-            scr.Offset(-Bounds.X, -Bounds.Y);
-            string help = "Táhni myší výřez · klik = celý tento monitor · Enter = všechny monitory · Esc = zrušit";
-            var hs = g.MeasureString(help, Ui.Font);
-            var hr = new RectangleF(scr.X + (scr.Width - hs.Width) / 2 - 10, scr.Y + 16, hs.Width + 20, hs.Height + 10);
-            using (var b = new SolidBrush(Color.FromArgb(230, 30, 35, 41))) g.FillRectangle(b, hr);
-            g.DrawString(help, Ui.Font, Brushes.White, hr.X + 10, hr.Y + 5);
+        }
+
+        Rectangle WindowAt(Point p) => windows.FirstOrDefault(r => r.Contains(p));
+
+        Rectangle MonitorAt(Point p)
+        {
+            var r = Screen.FromPoint(new Point(p.X + origin.X, p.Y + origin.Y)).Bounds; r.Offset(-origin.X, -origin.Y);
+            r = Rectangle.Intersect(r, all);
+            return r.Width > 0 && r.Height > 0 ? r : all;
+        }
+
+        /// <summary>Kreslí se jen změněná část: na T460 je celá obrazovka při každém pohybu myši znát.</summary>
+        void Redraw(Rectangle r)
+        {
+            if (r.Width <= 0 || r.Height <= 0) return;
+            r = Rectangle.Inflate(r, Ui.S(5), Ui.S(34)); if (r.Width < Ui.S(320)) r.Width = Ui.S(320);         // i s popiskem nad výřezem
+            Invalidate(r);
+        }
+
+        void SetHover(Point p)
+        {
+            var w = WindowAt(p); var b = BannerAt(p);
+            if (w != hover) { Redraw(hover); hover = w; Redraw(hover); }
+            if (b != banner) { Invalidate(banner); banner = b; Invalidate(banner); }
+        }
+
+        static string Help => Screen.AllScreens.Length > 1
+            ? "Táhni myší výřez · klik = okno pod myší · M = celý monitor · Enter = všechny monitory · Esc = zrušit"
+            : "Táhni myší výřez · klik = okno pod myší · Enter = celá obrazovka · Esc = zrušit";
+
+        Rectangle BannerAt(Point p)
+        {
+            var m = MonitorAt(p); var s = TextRenderer.MeasureText(Help, Ui.Font);
+            return new Rectangle(m.X + (m.Width - s.Width) / 2 - Ui.S(10), m.Y + Ui.S(16), s.Width + Ui.S(20), s.Height + Ui.S(10));
+        }
+
+        protected override void OnShown(EventArgs e) { base.OnShown(e); Activate(); SetHover(PointToClient(Cursor.Position)); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; var clip = Rectangle.Intersect(e.ClipRectangle, all);
+            g.InterpolationMode = InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.Half;
+            if (clip.Width > 0 && clip.Height > 0) g.DrawImage(dim, clip, clip, GraphicsUnit.Pixel);
+            bool region = sel.Width >= 4 && sel.Height >= 4; var show = region ? sel : dragging ? Rectangle.Empty : hover;
+            if (show.Width > 0)
+            {
+                var part = Rectangle.Intersect(show, clip);
+                if (part.Width > 0 && part.Height > 0) g.DrawImage(shot, part, part, GraphicsUnit.Pixel);
+                g.PixelOffsetMode = PixelOffsetMode.Default;
+                int t = region ? 2 : Ui.S(3);
+                using (var p = new Pen(Theme.Accent, t) { Alignment = PenAlignment.Inset }) g.DrawRectangle(p, show);
+                Label(g, region ? $"{show.Width} × {show.Height}" : $"Okno {show.Width} × {show.Height} – klik ho vezme", show);
+            }
+            if (!dragging && banner.Width > 0)
+            {
+                using (var b = new SolidBrush(Color.FromArgb(230, 30, 35, 41))) g.FillRectangle(b, banner);
+                TextRenderer.DrawText(g, Help, Ui.Font, banner, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+        }
+
+        static void Label(Graphics g, string text, Rectangle at)
+        {
+            var s = TextRenderer.MeasureText(text, Ui.Font); int h = s.Height + Ui.S(4), y = at.Y - h - 2;
+            var r = new Rectangle(at.X, y < 0 ? at.Y + Ui.S(3) : y, s.Width + Ui.S(8), h);
+            using (var b = new SolidBrush(Color.FromArgb(30, 35, 41))) g.FillRectangle(b, r);
+            TextRenderer.DrawText(g, text, Ui.Font, r, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Right) { DialogResult = DialogResult.Cancel; return; }
-            start = e.Location; dragging = true; sel = Rectangle.Empty;
+            start = e.Location; dragging = true; sel = Rectangle.Empty; Invalidate(banner);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            if (!dragging) return;
+            if (!dragging) { SetHover(e.Location); return; }
+            var old = sel;
             sel = Rectangle.FromLTRB(Math.Min(start.X, e.X), Math.Min(start.Y, e.Y), Math.Max(start.X, e.X), Math.Max(start.Y, e.Y));
-            Invalidate();
+            if (hover.Width > 0) { Redraw(hover); hover = Rectangle.Empty; }
+            Redraw(old); Redraw(sel);
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
             if (!dragging) return;
             dragging = false;
-            if (sel.Width < 4 || sel.Height < 4)
-            {
-                var scr = Screen.FromPoint(PointToScreen(e.Location)).Bounds;
-                scr.Offset(-Bounds.X, -Bounds.Y);
-                Result = scr;
-            }
-            else Result = sel;
-            DialogResult = DialogResult.OK;
+            if (sel.Width >= 4 && sel.Height >= 4) Finish(sel);
+            else { var w = WindowAt(e.Location); Finish(w.Width > 0 ? w : MonitorAt(e.Location)); }
         }
+
+        void Finish(Rectangle r) { Result = Rectangle.Intersect(r, all); DialogResult = DialogResult.OK; }
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape) DialogResult = DialogResult.Cancel;
-            if (e.KeyCode == Keys.Enter) { Result = new Rectangle(0, 0, shot.Width, shot.Height); DialogResult = DialogResult.OK; }
+            if (e.KeyCode == Keys.Enter) Finish(all);
+            if (e.KeyCode == Keys.M && e.Modifiers == Keys.None) Finish(MonitorAt(PointToClient(Cursor.Position)));
             base.OnKeyDown(e);
         }
 
