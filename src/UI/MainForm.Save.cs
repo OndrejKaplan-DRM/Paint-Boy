@@ -101,7 +101,7 @@ namespace PaintBoy.UI
             {
                 string p = FullName(f);
                 if (p == f.FileName || p == agreed || !File.Exists(p)) return true;
-                if (Dialogs.Ask(this, $"„{Path.GetFileName(p)}“ už existuje. Nahradit ho?\n\nPůvodní obsah půjde do Koše.", "Uložit obrázek", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return false;
+                if (Dialogs.Ask(this, $"„{Path.GetFileName(p)}“ už existuje. Nahradit ho?\n\n{OldGoes(p)}", "Uložit obrázek", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return false;
                 agreed = p;
                 return true;
             }
@@ -123,6 +123,8 @@ namespace PaintBoy.UI
         {
             try { return a != null && b != null && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); } catch { return false; }
         }
+
+        static string OldGoes(string path) => Tidy.HasBin(path) ? "Původní obsah půjde do Koše." : "Původní obsah zůstane vedle pod jiným jménem (Koš tu není nebo je vypnutý).";
 
         /// <summary>Zapíše obrázek na cestu. Cizí obsah, který by se tím přepsal (originál, soubor vybraný v Uložit jako, vlastní soubor
         /// změněný mezitím jiným programem), jde do Koše; kde Koš není, zůstane vedle jako jméno_puvodni-datum.</summary>
@@ -172,7 +174,7 @@ namespace PaintBoy.UI
             string q;
             if (doc.Path == null) q = Settings.Bool("out.quick") ? $"Tenhle obrázek ještě není uložený.\n\nUložit ho do složky {Output.FolderName}?" : "Tenhle obrázek ještě není uložený.\n\nUložit ho?";
             else if (doc.Own) q = $"Uložit změny v souboru „{doc.Title}“?";
-            else if (SavesOver) q = $"Uložit změny přes soubor „{doc.Title}“? Původní obsah půjde do Koše.";
+            else if (SavesOver) q = $"Uložit změny přes soubor „{doc.Title}“? {OldGoes(doc.Path)}";
             else
             {
                 string next = null; try { next = Path.GetFileName(VersionPath()); } catch { }
