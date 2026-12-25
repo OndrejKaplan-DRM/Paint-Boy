@@ -115,6 +115,39 @@ namespace PaintBoy.Tests
             Need(joined == 0, $"{joined} z 60 cizích stránek se slepilo");
         }
 
+        /// <summary>Formulář: na každém řádku stejná slova a jen čísla jiná; opakování, které svádí ke špatnému navázání.</summary>
+        static Bitmap FormPage(int w, int h, int seed)
+        {
+            var b = Raster.New(w, h, Color.White); var r = new Random(seed);
+            void Word(int x0, int x1, int y, Random q) { for (int x = x0; x < x1;) { int n = q.Next(2, 6); Raster.Fill(b, new Rectangle(x, y + q.Next(0, 4), n, q.Next(4, 9)), Color.FromArgb(20, 20, 20)); x += n + 2; } }
+            for (int y = 14, i = 1; y < h - 30; i++)
+            {
+                if (i % 9 == 0) { Raster.Fill(b, new Rectangle(20, y, w - 60, 70), Color.SteelBlue); Raster.Fill(b, new Rectangle(21, y + 1, w - 62, 68), Color.AliceBlue); Word(34, 180, y + 26, new Random(2)); Word(184, 200, y + 26, r); y += 86; continue; }
+                Word(24, 42, y, r); Word(50, w / 2, y, new Random(1)); Word(w / 2 + 8, w / 2 + 70, y, r); y += 24;
+                if (i % 5 == 0) { Raster.Fill(b, new Rectangle(20, y, w - 60, 1), Color.Silver); y += 10; }
+            }
+            return b;
+        }
+
+        public static void TestStitchForms()
+        {
+            var r = new Random(7); int wrong = 0, joined = 0; string first = "";
+            for (int i = 0; i < 200; i++)
+                using (var page = FormPage(400 + 60 * (i % 7), 3000, 100 + i))
+                {
+                    int h = 300 + 60 * (i % 6), d = r.Next(20, h * 6 / 10), pos = r.Next(0, 3000 - 2 * h - 60);
+                    using (var s = new Stitch())
+                    {
+                        s.Add(View(page, pos, h)); var st = s.Add(View(page, pos + d, h));
+                        if (st != Stitch.Step.Added || s.Shift != d) { wrong++; if (first == "") first = $"{i}: výška {h}, posun {d} → {st} {s.Shift}"; }
+                    }
+                    int far = h - 10 + r.Next(60);                      // překryv nejvýš 10 řádků nebo žádný: buď přesně, nebo přiznat, že nenavazuje
+                    using (var s = new Stitch()) { s.Add(View(page, pos, h)); if (s.Add(View(page, pos + far, h)) == Stitch.Step.Added && s.Shift != far) joined++; }
+                }
+            Need(wrong == 0, $"{wrong} z 200 posunů špatně, první {first}");
+            Need(joined == 0, $"{joined} z 200 snímků bez překryvu se slepilo špatně");
+        }
+
         public static void TestStitchStops()
         {
             using (var page = LongPage(500, 2000, 4)) using (var other = LongPage(500, 2000, 77))

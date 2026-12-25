@@ -12,6 +12,9 @@ bublina nebo text → **Hotovo** (Ctrl+Enter): zkopíruje do schránky a uloží
 → Ctrl+V v mailu nebo Teams. Klávesy: `A` šipka, `B` bublina, `Shift+B` popisek, `R` rámeček, `N` číslo, `V` ✓, `X` ✗.
 Všechny klávesy a jejich přemapování: záložka **Zkratky** nahoře (Ctrl+K), nápověda F1.
 
+**Další výřezy** (Soubor → Další výřezy): dlouhá stránka, která se sama posouvá a složí do jednoho obrázku, stejné místo znovu
+(Shift+PrtSc), výřez se zpožděním na otevřené nabídky.
+
 **Nevíš, kde co je?** Ctrl+F a napiš, co chceš udělat („rozmazat“, „zmenšit“, „razítko“). Všechno nastavení: Ctrl+,
 
 **Nic se nepřepíše omylem:** Ctrl+S u otevřeného souboru uloží vedle něj novou verzi (`foto_v02.0.png`), původní zůstane. Obrázek zahozený

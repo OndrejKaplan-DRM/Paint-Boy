@@ -79,42 +79,70 @@ namespace PaintBoy.Core
             return res;
         }
 
-        /// <summary>O kolik řádků se obsah mezi snímky a → b posunul nahoru; 0 = neposunul (still) nebo to nejde poznat.
-        /// moving = pruhy, které se opravdu posunuly (bez posuvníku a pevných panelů).</summary>
+        /// <summary>O kolik řádků se obsah mezi snímky a → b posunul nahoru; 0 = neposunul (still) nebo to nejde s jistotou poznat.
+        /// Rozhodují řádky, které jsou v obou snímcích jen jednou (čísla, různá slova): opakující se linky a stejná slova formuláře svádějí
+        /// ke špatnému navázání. moving = pruhy, které se opravdu posunuly (bez posuvníku a pevných panelů).</summary>
         static int FindShift(ulong[][] a, ulong[][] b, int expected, out bool still, out bool[] moving)
         {
             int bands = a.Length, h = a[0].Length, seen = 0, fresh = 0;
-            var good = new int[bands][]; var bad = new int[bands][]; var agree = new int[h]; var rows = new int[h];
+            var any = new Tally[bands]; var sure = new Tally[bands];
             for (int k = 0; k < bands; k++)
             {
-                var pa = a[k]; var pb = b[k]; var g = good[k] = new int[h]; var m = bad[k] = new int[h];
-                var at = new Dictionary<ulong, List<int>>();
-                for (int y = 0; y < h; y++) { if (!at.TryGetValue(pa[y], out var l)) at[pa[y]] = l = new List<int>(); l.Add(y); }
+                var pa = a[k]; var pb = b[k]; any[k] = new Tally(h); sure[k] = new Tally(h);
+                var at = new Dictionary<ulong, List<int>>(); var times = new Dictionary<ulong, int>();
+                for (int y = 0; y < h; y++)                            // jen první z několika stejných řádků pod sebou (svislé tahy písmen, plochy)
+                {
+                    if (y == 0 || pa[y] != pa[y - 1]) { if (!at.TryGetValue(pa[y], out var l)) at[pa[y]] = l = new List<int>(); l.Add(y); }
+                    if (y == 0 || pb[y] != pb[y - 1]) { times.TryGetValue(pb[y], out int c); times[pb[y]] = c + 1; }
+                }
                 for (int y = 1; y < h; y++)
                 {
                     if (pb[y] == pb[y - 1]) continue;                  // prázdné místo a jednobarevná plocha nic neříkají
                     seen++;
                     if (pb[y] == pa[y]) continue;                      // stojí na místě: hlavička, patička, boční panel
                     fresh++;
-                    if (at.TryGetValue(pb[y], out var l)) foreach (int q in l) if (q > y && pa[q] != pb[q]) g[q - y]++;
-                    for (int d = 1; y + d < h; d++) if (pa[y + d] != pb[y + d]) m[d]++;         // nejdřív všechny porovnané, shody se odečtou níž
+                    at.TryGetValue(pb[y], out var l); bool once = times[pb[y]] == 1 && (l == null || l.Count == 1);
+                    if (l != null) foreach (int q in l) if (q > y && pa[q] != pb[q]) { any[k].Same[q - y]++; if (once) sure[k].Same[q - y]++; }
+                    for (int d = 1; y + d < h; d++) if (pa[y + d] != pb[y + d] && pa[y + d] != pb[y]) { any[k].Other[d]++; if (once) sure[k].Other[d]++; }
                 }
-                // každý pruh má jeden hlas: pro posun, když se shoduje, proti, když ne; posuvník, reklama nebo kraj bočního panelu jsou proti všem stejně
-                for (int d = 1; d < h; d++) { m[d] -= g[d]; if (Votes(k, d)) { agree[d]++; rows[d] += g[d]; } else if (m[d] > 0) agree[d]--; }
             }
-            bool Votes(int k, int d) => good[k][d] >= 3 && good[k][d] > 2 * bad[k][d];
-            moving = new bool[bands];
             still = fresh * 2 <= seen;                                 // většina stojí: konec stránky, jen něco bliká
-            int best = 0;
-            for (int d = 1; d < h; d++) if (rows[d] >= MinRows && agree[d] > 0 && (best == 0 || agree[d] > agree[best] || agree[d] == agree[best] && rows[d] > rows[best])) best = d;
-            // opakující se obsah (prázdná tabulka): z rovnocenných posunů platí ten očekávaný
-            if (best > 0 && expected > 0 && expected < h && rows[expected] >= MinRows && agree[expected] >= agree[best]) best = expected;
-            // překryv je celý prázdný: platí očekávaný posun, když mu nic neodporuje
-            if (best == 0 && !still && expected > 0 && expected < h - 4 && Agrees(a, b, expected)) best = expected;
+
+            // každý pruh má jeden hlas; posuvník, reklama nebo kraj bočního panelu jsou proti všem posunům stejně
+            int best = 0, bestLead = 0, bestRows = 0;
+            for (int d = 1; d < h; d++)
+            {
+                Count(sure, d, out int yes, out int no, out int rows);
+                bool near = expected > 0 && Math.Abs(d - expected) <= 2 + expected / 20;
+                if (rows < MinRows || (near ? yes <= no : yes <= 2 * no)) continue;          // neočekávaný posun musí být jasnější
+                if (yes - no > bestLead || yes - no == bestLead && rows > bestRows) { best = d; bestLead = yes - no; bestRows = rows; }
+            }
+            if (best == 0 && expected > 0 && expected < h - 4)
+            {
+                // samé stejné řádky (prázdná tabulka) nebo prázdný překryv: platí očekávaný posun, když mu nic neodporuje
+                Count(any, expected, out int yes, out int no, out int rows);
+                if (rows >= MinRows ? yes > 0 && no == 0 : !still && Agrees(a, b, expected)) best = expected;
+            }
+            moving = new bool[bands];
             if (best == 0) return 0;
-            for (int k = 0; k < bands; k++) moving[k] = Votes(k, best);
+            for (int k = 0; k < bands; k++) moving[k] = any[k].Yes(best);
             if (Array.IndexOf(moving, true) < 0) for (int k = 0; k < bands; k++) moving[k] = true;
             return best;
+        }
+
+        /// <summary>Jeden pruh: kolik řádků se pro posun d shoduje a kolik ne.</summary>
+        sealed class Tally
+        {
+            public readonly int[] Same, Other;
+            public Tally(int h) { Same = new int[h]; Other = new int[h]; }
+            public bool Yes(int d) => Same[d] >= 2 && Same[d] > 2 * Other[d];
+            public bool No(int d) => Other[d] >= 2 && Same[d] <= 2 * Other[d];
+        }
+
+        static void Count(Tally[] t, int d, out int yes, out int no, out int rows)
+        {
+            yes = no = rows = 0;
+            foreach (var x in t) if (x.Yes(d)) { yes++; rows += x.Same[d]; } else if (x.No(d)) no++;
         }
 
         static bool Agrees(ulong[][] a, ulong[][] b, int d)

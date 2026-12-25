@@ -341,7 +341,7 @@ namespace PaintBoy
             var vs = SystemInformation.VirtualScreen; var area = new Rectangle(40, 60, 640, 480);
             using (var page = TallPage(640, 3300))
             {
-                int pos = 0, calls = 0, notch = 110; bool deaf = false, frozen = false;
+                int pos = 0, calls = 0, notch = 110; bool deaf = false, frozen = false, fast = false;
                 Bitmap Look(Rectangle r)
                 {
                     var v = Raster.Copy(page, new Rectangle(0, pos, r.Width, r.Height));                    // posuvník vpravo a pevná lišta nahoře jako v prohlížeči
@@ -349,7 +349,7 @@ namespace PaintBoy
                     Raster.Fill(v, new Rectangle(r.Width - 12, 40 + pos * 340 / 3300, 10, 60), Color.DimGray); return v;
                 }
                 ScrollCapture.GrabHook = Look; ScrollCapture.StopHook = () => false;
-                ScrollCapture.WheelHook = (n, post) => { calls++; if (!frozen && (!deaf || post)) pos = Math.Min(page.Height - area.Height, pos + n * notch); };
+                ScrollCapture.WheelHook = (n, post) => { calls++; if (!frozen && (!deaf || post)) pos = Math.Max(0, Math.Min(page.Height - area.Height, pos + n * notch * (fast && n > 1 ? 9 : 4) / 4)); };
                 Dialogs.ShowHook = d =>
                 {
                     var f = (CaptureForm)d; f.Show(); Pump(); ShotForm(f, "vyrez-dlouhy.png");
@@ -379,13 +379,15 @@ namespace PaintBoy
                     Need("dlouhá stránka: Esc zastaví a hotové zůstane", D.Height > 480 && D.Height < 3300 && Exact(D.Height) && F.StatusText.Contains("zastaveno"), D.Bmp.Size + " " + F.StatusText); ScrollCapture.StopHook = () => false;
                     int was = Settings.Int("capture.long"); Settings.Set("capture.long", 2000); Go();
                     Need("dlouhá stránka: nejvyšší výška platí přesně", Exact(2000) && F.StatusText.Contains("nevejde"), D.Bmp.Size + " " + F.StatusText); Settings.Set("capture.long", was);
+                    fast = true; Go();
+                    Need("dlouhá stránka: zrychlující se kolečko přejede, vrátí se a složí to přesně", Exact(3300) && F.StatusText.Contains("až na konec"), D.Bmp.Size + $", {calls} posunutí · " + F.StatusText); fast = false;
                     notch = 470; Go();
                     Need("dlouhá stránka: posun skoro o celou výšku nic nepokazí (buď přesně, nebo to řekne)", Exact(3300) || Exact(480) && F.StatusText.Contains("nenavazovaly"), D.Bmp.Size + " " + F.StatusText);
                     Dialogs.ShowHook = d => DialogResult.Cancel; var doc = F.Doc; F.Commands["capturelong"].Run(); Pump();
                     Need("dlouhá stránka: Esc při výběru nechá obrázek být", F.Doc == doc && F.StatusText.Contains("zrušen"), F.StatusText);
                 }
                 finally { ScrollCapture.GrabHook = null; ScrollCapture.WheelHook = null; ScrollCapture.StopHook = null; Dialogs.ShowHook = null; Settings.Set("capture.last", ""); D.MarkSaved(); }
-                if (IsWin) RealScroll(page);
+                if (IsWin) { RealScroll(page); BrowserScroll(); }
             }
         }
 

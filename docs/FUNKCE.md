@@ -229,7 +229,13 @@ Ctrl+Shift+V jako nový obrázek, Ctrl+C bez výběru zkopíruje celý obrázek.
 **Ve výřezu (1.1):** tažení = oblast, klik = okno pod myší (zvýrazní se, bere se bez stínu), klik mimo okna nebo M = celý monitor,
 Enter = všechny monitory, Esc nebo pravé tlačítko = zrušit. **Výřez se zpožděním** odpočítá 3 s (Všechna nastavení, `capture.timer`), aby šla
 vyfotit otevřená nabídka; klik na odpočet ho zruší. **Zopakovat poslední výřez** (Shift+PrtSc) vezme stejné místo bez vybírání;
-když ten monitor už není připojený, řekne to a obrázek nechá být.
+když ten monitor už není připojený, řekne to a obrázek nechá být. Všechny zvláštní výřezy jsou v Soubor → **Další výřezy**.
+
+**Výřez dlouhé stránky (1.1):** posuň stránku na začátek, Soubor → Další výřezy → Výřez dlouhé stránky, táhni přes obsah (bez posuvníku)
+a pusť. Paint-Boy posouvá kolečkem dolů, počká, až se stránka ustálí, a snímky slepí podle shodných řádků; pevná lišta nahoře, patička,
+posuvník a bublina chatu se neopakují. Dost = konec stránky, Esc, pohyb myší nebo výška 20 000 px (`capture.long`); hotová část zůstane vždy
+a stavový řádek řekne, proč skončil. Meze: stránky, které se při posouvání mění (video přes celou šířku, tabulka s úplně stejnými řádky),
+nemusí navázat; obsah, který se načítá až při posunutí, může chybět, když se nenačte do 1,6 s.
 Přetažení souboru do okna ho otevře. Při zavření se Paint-Boy u každého neuloženého obrázku zeptá (viz Rychlá cesta).
 
 ## Výběr a laso

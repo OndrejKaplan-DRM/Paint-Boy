@@ -26,6 +26,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Ukládání, verze, Koš, zahozený obrázek | `UI/MainForm.Save.cs` (`Save`, `SaveAs`, `LossIfOver`, `SavesOver`), `App/Versions.cs` (jména `_v02.0`, pravidlo PicsVieweru), `App/Discarded.cs`, zápis na disk **jen** přes `Core/SafeFile.cs` |
 | Údaje fotky (EXIF) | `Core/PhotoInfo.cs` (seznam povolených značek; náhled a MakerNote nikdy) |
 | Hledání příkazů, Všechna nastavení | `UI/CommandSearch.cs` (`Synonyms` = lidová slova), `UI/AllSettings.cs` (skupiny, jména výběrů, `Hidden`) |
+| Výřezy obrazovky (okno, stejné místo, odpočet, dlouhá stránka) | `UI/ScreenCapture.cs`, `UI/ScrollCapture.cs` (kolečko, čekání na ustálení, `GrabHook`/`WheelHook` pro zkoušky), slepování `Core/Stitch.cs`; vstup `MainForm.HotkeyCapture` |
 | Řada Boy, Odeslat do, víc oken | `App/Suite.cs` (smlouva `nastroj.json`, `StartHook` pro zkoušky), `UI/MainForm.Suite.cs`, `App/SendTo.cs`, `packaging/nastroj.json` |
 | Zmenšený náhled pod 100 %, náhradní symboly | `UI/Preview.cs`, `Model/FontRuns.cs` |
 | Otázky a dialogy | `UI/Dialogs.cs`: každé modální okno jen přes `Dialogs.Show` / `Ask` / `Common` (zkouška je nahrazuje `ShowHook`, `AskHook`, `CommonHook`); rozhodnutí o zavření `MainForm.ConfirmClose` |

@@ -17,7 +17,7 @@ namespace PaintBoy.UI
 
         const long MaxPixels = 40L << 20;                    // 160 MB: víc by na 8GB stroji brzdilo každý krok historie
 
-        /// <summary>Zkoušky bez Windows: snímek oblasti, posun o daný počet dílků kolečka (true = zpráva přímo oknu) a zastavení.</summary>
+        /// <summary>Zkoušky bez Windows: snímek oblasti, posun o daný počet dílků kolečka (záporný = zpátky; true = zpráva přímo oknu) a zastavení.</summary>
         internal static Func<Rectangle, Bitmap> GrabHook;
         internal static Action<int, bool> WheelHook;
         internal static Func<bool> StopHook;
@@ -38,21 +38,28 @@ namespace PaintBoy.UI
                 {
                     ulong seen = 0; s.Add(Settled(r, ref seen, real ? 250 : 0, real ? 900 : 0, () => false));
                     if (real) { Cursor.Position = at; Native.Pressed(); }              // ruka po tažení ještě dojíždí: zastavení platí až odteď
-                    int notches = 1, perNotch = 0; bool posted = false, again = false;
+                    int notches = 1, perNotch = 0, most = 12; bool posted = false, again = false;
+                    void Turn(int n) { if (real) Native.Wheel(at, n, posted); else WheelHook(n, posted); }
                     while (s.Height < limit)
                     {
                         if (Stop()) { end = End.Stopped; break; }
-                        if (real) Native.Wheel(at, notches, posted); else WheelHook(notches, posted);
+                        Turn(notches);
                         var step = s.Add(Settled(r, ref seen, real ? 120 : 0, real ? 1600 : 0, Stop), perNotch * notches);
                         if (step == Stitch.Step.Same && perNotch == 0 && !posted) { posted = true; continue; }        // okno na kolečko nereaguje: zpráva přímo jemu
                         if (step == Stitch.Step.Same && perNotch > 0 && !again) { again = true; continue; }          // konec, nebo jen pomalá stránka? jednou se to zkusí znovu
+                        if (step == Stitch.Step.Lost && notches > 1)             // zrychlující se kolečko přejelo dál než výška oblasti: kousek zpátky a dál po menších krocích
+                        {
+                            Turn(1 - notches); most = notches = Math.Max(1, notches / 2);
+                            step = s.Add(Settled(r, ref seen, real ? 120 : 0, real ? 1600 : 0, Stop), perNotch);
+                        }
                         if (step != Stitch.Step.Added) { end = step == Stitch.Step.Lost ? End.Lost : perNotch == 0 ? End.Still : End.Bottom; break; }
                         again = false; perNotch = Math.Max(perNotch, s.Shift / notches);
                         // zrychluje se postupně (první posun může být vyfocený v půlce plynulého pohybu), nejvýš na 55 % výšky: zbytek je na navázání
-                        notches = Math.Max(1, Math.Min(Math.Min(notches * 2, 12), r.Height * 55 / 100 / Math.Max(1, perNotch)));
+                        notches = Math.Max(1, Math.Min(Math.Min(notches * 2, most), r.Height * 55 / 100 / Math.Max(1, perNotch)));
                         note.Say(s.Height);
                     }
                     note.Hide();
+                    if (end == End.Bottom && stopped) end = End.Stopped;
                     var res = s.Finish();
                     if (res.Height <= limit) return res;
                     using (res) return Raster.Copy(res, new Rectangle(0, 0, res.Width, limit));
@@ -105,12 +112,14 @@ namespace PaintBoy.UI
             /// <summary>Esc nebo tlačítko myši od posledního dotazu.</summary>
             public static bool Pressed() { bool any = false; foreach (int k in new[] { 0x1B, 1, 2 }) any |= GetAsyncKeyState(k) != 0; return any; }
 
+            /// <summary>Otočí kolečkem o daný počet dílků (kladné = dolů).</summary>
             public static void Wheel(Point p, int notches, bool post)
             {
-                for (int i = 0; i < notches; i++)
+                int turn = notches > 0 ? -120 : 120;
+                for (int i = 0; i < Math.Abs(notches); i++)
                 {
-                    if (post) PostMessage(WindowFromPoint(p), 0x020A, (IntPtr)unchecked(-120 << 16), (IntPtr)(p.Y << 16 | p.X & 0xFFFF));
-                    else mouse_event(0x0800, 0, 0, -120, IntPtr.Zero);
+                    if (post) PostMessage(WindowFromPoint(p), 0x020A, (IntPtr)unchecked(turn << 16), (IntPtr)(p.Y << 16 | p.X & 0xFFFF));
+                    else mouse_event(0x0800, 0, 0, turn, IntPtr.Zero);
                     Thread.Sleep(8);
                 }
             }
