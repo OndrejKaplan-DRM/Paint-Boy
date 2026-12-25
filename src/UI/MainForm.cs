@@ -347,11 +347,7 @@ namespace PaintBoy.UI
             if (editing && (mods == Keys.None || mods == Keys.Shift || keyData == (Keys.Control | Keys.Enter) && bound == null))
                 return base.ProcessCmdKey(ref msg, keyData);
             if (editing && (mods & (Keys.Control | Keys.Alt)) == (Keys.Control | Keys.Alt)) return base.ProcessCmdKey(ref msg, keyData);   // AltGr píše @ { } €
-            if (editing && mods == Keys.Control && (key == Keys.V || key == Keys.C || key == Keys.X || key == Keys.A))
-            {
-                if (key == Keys.V && tool is TextTool tt && ImageIO.ClipboardText() is string text) { tt.InsertText(text); return true; }
-                if (key != Keys.V) return true;
-            }
+            if (editing && TextTool.Moves(key)) return base.ProcessCmdKey(ref msg, keyData);                                                // Ctrl+šipky, Ctrl+Backspace…
             if (typing && (mods == Keys.None || mods == Keys.Shift) && key != Keys.Escape && !(key >= Keys.F1 && key <= Keys.F24)) return base.ProcessCmdKey(ref msg, keyData);
             // česká a slovenská klávesnice: „+“ je na klávese 1, takže Ctrl+„+“ přijde jako Ctrl+1
             if (keyData == (Keys.Control | Keys.D1) && bound == null && CzechLayout() && cmds["zoomin"].Bound.Contains(Keys.Control | Keys.Oemplus)) { cmds["zoomin"].Run(); return true; }

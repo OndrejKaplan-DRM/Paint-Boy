@@ -56,7 +56,7 @@ namespace PaintBoy.UI
             ["props"] = "rozliseni velikost cm informace o obrazku", ["settings"] = "volby moznosti predvolby konfigurace slozka jmeno souboru", ["allsettings"] = "volby moznosti pokrocile predvolby konfigurace vse",
             ["print"] = "tisknout tiskarna papir a4", ["outdir"] = "kde je ulozene ulozeno najit soubor",
             ["keys"] = "pomoc help navod", ["shortcuts"] = "zmenit klavesu premapovat klavesnice",
-            ["tutorial"] = "navod jak na to video ukazka zaciname", ["symbol"] = "znak alfa beta stupen mikro omega specialni znaky",
+            ["tutorial"] = "navod jak na to video ukazka zaciname", ["symbol"] = "znak alfa beta stupen mikro omega specialni znaky", ["bold"] = "tucne bold silne pismo", ["italic"] = "kurziva sikme pismo italic",
             ["undo"] = "vratit chyba krok zpatky", ["redo"] = "vpred", ["restore"] = "vratit", ["history"] = "kroky panel",
             ["gallery"] = "tvary panel", ["more"] = "paleta odstin", ["custom"] = "rgb hex odstin michat", ["swap"] = "vymenit popredi pozadi",
             ["fit"] = "cely obrazek zoom", ["actual"] = "zoom sto procent skutecna velikost", ["zoomin"] = "zvetsit lupa", ["zoomout"] = "zmensit lupa",

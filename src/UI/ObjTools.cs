@@ -436,6 +436,9 @@ namespace PaintBoy.UI
         public override string Hint => "Klikni a piš · táhnutím zvolíš šířku řádku · Esc nebo klik vedle = položit · dvojklik = upravit znovu · Ω symbol · x² x₂ index";
         protected TextObj T => live as TextObj;
         public override bool Editing => T != null && T.Editing;
+        bool selecting;                                                    // tažení myší označuje text
+        public override bool Busy => base.Busy || selecting;
+        public bool HasTextSelection => Editing && T.HasSelection;
         protected override bool KeepEmpty => true;
         protected override bool PlaceOnClickOutside => true;
 
@@ -465,8 +468,21 @@ namespace PaintBoy.UI
         protected override bool BodyDown(MouseEventArgs e, PointF p)
         {
             if (!T.Editing || !T.TextRect().Contains(p)) return false;
-            T.Caret = T.CaretFromPoint(p); C.ResetCaret(); C.Invalidate();
+            T.MoveCaret(T.CaretFromPoint(p), (Control.ModifierKeys & Keys.Shift) != 0); selecting = true;
+            C.ResetCaret(); C.Invalidate();
             return true;
+        }
+
+        public override void Move(MouseEventArgs e, PointF p)
+        {
+            if (!selecting) { base.Move(e, p); return; }
+            T.MoveCaret(T.CaretFromPoint(p), true); C.ResetCaret(); C.Invalidate();
+        }
+
+        public override void Up(MouseEventArgs e, PointF p)
+        {
+            if (!selecting) { base.Up(e, p); return; }
+            selecting = false; H.RefreshCommands();
         }
 
         protected override Cursor BodyCursor(PointF p) => T.Editing && T.TextRect().Contains(p) ? Cursors.IBeam : Cursors.SizeAll;
@@ -475,34 +491,60 @@ namespace PaintBoy.UI
         {
             if (!Editing) return false;
             if (c == '\b') T.Backspace();
-            else if (c == '\r' || c == '\n') T.Insert("\n");
-            else if (c >= ' ' && c != '\u007f') T.Insert(Script(c, Settings.Int("text.script")).ToString());
+            else if (c == '\r' || c == '\n') T.Insert("\n", true);
+            else if (c >= ' ' && c != '\u007f') T.Insert(Script(c, Settings.Int("text.script")).ToString(), true);
             else return false;
             Redraw();
             return true;
         }
 
+        /// <summary>Klávesy, které při psaní i s Ctrl patří kurzoru.</summary>
+        public static bool Moves(Keys key) => key >= Keys.End && key <= Keys.Down || key == Keys.Delete || key == Keys.Back;
+
         public override bool KeyDown(KeyEventArgs e)
         {
             if (!Editing) return base.KeyDown(e);
+            bool word = e.Control, sel = e.Shift;
             switch (e.KeyCode)
             {
-                case Keys.Left: T.CaretBy(-1); break;
-                case Keys.Right: T.CaretBy(1); break;
-                case Keys.Up: T.CaretLine(-1); break;
-                case Keys.Down: T.CaretLine(1); break;
-                case Keys.Home: T.CaretHomeEnd(false); break;
-                case Keys.End: T.CaretHomeEnd(true); break;
-                case Keys.Delete: T.DeleteChar(); Redraw(); break;
+                case Keys.Left: T.CaretBy(-1, word, sel); break;
+                case Keys.Right: T.CaretBy(1, word, sel); break;
+                case Keys.Up: T.CaretLine(-1, sel); break;
+                case Keys.Down: T.CaretLine(1, sel); break;
+                case Keys.Home: if (word) T.MoveCaret(0, sel); else T.CaretHomeEnd(false, sel); break;
+                case Keys.End: if (word) T.MoveCaret(T.Text.Length, sel); else T.CaretHomeEnd(true, sel); break;
+                case Keys.Delete: T.DeleteChar(word); Redraw(); break;
+                case Keys.Back when word: T.Backspace(true); Redraw(); break;
                 case Keys.Enter when (e.Modifiers & Keys.Control) != 0: Commit(); break;
                 case Keys.Escape: Commit(); break;
                 default: return false;
             }
-            C.Invalidate();
+            C.Invalidate(); H.RefreshCommands();
             return true;
         }
 
-        public void InsertText(string s) { if (!Editing) return; T.Insert(s); Redraw(); }
+        public void InsertText(string s) { if (!Editing) return; T.Insert(s); Redraw(); C.ResetCaret(); }
+
+        /// <summary>Označený text pro schránku (řádky jako ve Windows).</summary>
+        public string SelectedText => HasTextSelection ? T.Selected.Replace("\n", "\r\n") : "";
+        public void SelectAllText() { if (!Editing) return; T.SelectAll(); C.Invalidate(); H.RefreshCommands(); }
+
+        /// <summary>Zpět a Znovu při psaní vrací po slovech; false = v textu už není co vrátit.</summary>
+        public bool UndoText(bool redo = false)
+        {
+            if (!Editing || !(redo ? T.RedoTyping() : T.UndoTyping())) return false;
+            Redraw(); C.ResetCaret(); H.RefreshCommands();
+            return true;
+        }
+        public bool CanRedoText => Editing && T.CanRedoTyping;
+
+        /// <summary>Smaže jen označený text; bez označení celý objekt.</summary>
+        public override bool Delete()
+        {
+            if (!HasTextSelection) return base.Delete();
+            T.DeleteChar(); Redraw(); H.RefreshCommands();
+            return true;
+        }
 
         const string Plain = "0123456789+-=()", Sup = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾", Sub = "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎";
         const string SupL = "ni", SupLs = "ⁿⁱ", SubL = "aeoxhklmnpst", SubLs = "ₐₑₒₓₕₖₗₘₙₚₛₜ";
@@ -519,6 +561,7 @@ namespace PaintBoy.UI
         public override void DoubleClick(PointF p)
         {
             if (T != null && !T.Editing && T.Hit(p)) { T.Editing = true; T.Caret = T.Text.Length; C.Invalidate(); return; }
+            if (Editing && T.TextRect().Contains(p)) { selecting = false; T.SelectWord(T.CaretFromPoint(p)); C.Invalidate(); H.RefreshCommands(); return; }
             base.DoubleClick(p);
         }
 
@@ -530,7 +573,8 @@ namespace PaintBoy.UI
 
         protected override void BeforeCommit()
         {
-            if (T != null) T.Editing = false;
+            selecting = false;
+            if (T != null) T.EndEditing();
             if (Settings.Int("text.script") != 0) { Settings.Set("text.script", 0); H.RefreshOptions(); }      // index platí jen pro rozepsaný text
         }
         public override bool Escape() { if (live == null) return false; Commit(); return true; }
@@ -538,7 +582,9 @@ namespace PaintBoy.UI
         public override void Overlay(Graphics g)
         {
             base.Overlay(g);
-            if (Editing) C.DrawCaret(g, T.CaretRect());
+            if (!Editing) return;
+            if (T.HasSelection) using (var br = new SolidBrush(Color.FromArgb(90, Theme.Accent))) foreach (var r in T.SelectionRects()) g.FillRectangle(br, C.ToView(r));
+            C.DrawCaret(g, T.CaretRect());
         }
     }
 
@@ -575,18 +621,6 @@ namespace PaintBoy.UI
             if (Math.Abs(p.X - from.X) + Math.Abs(p.Y - from.Y) < 10) return;
             var sz = Bb.TextSize();
             Bb.Pos = new PointF(p.X - sz.Width / 2, p.Y - sz.Height / 2);
-        }
-
-        protected override bool BodyDown(MouseEventArgs e, PointF p)
-        {
-            if (Bb.Editing && Bb.TextRect().Contains(p)) { Bb.Caret = Bb.CaretFromPoint(p); C.ResetCaret(); C.Invalidate(); return true; }
-            return false;
-        }
-
-        public override void DoubleClick(PointF p)
-        {
-            if (Bb != null && !Bb.Editing && Bb.Hit(p)) { Bb.Editing = true; Bb.Caret = Bb.Text.Length; C.Invalidate(); return; }
-            base.DoubleClick(p);
         }
     }
 }

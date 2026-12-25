@@ -179,6 +179,13 @@ namespace PaintBoy.Core
             catch { ClipboardProblem = Held; return null; }
         }
 
+        /// <summary>Dá text do schránky; false = drží ji jiný program a zůstalo v ní, co tam bylo.</summary>
+        public static bool TextToClipboard(string s)
+        {
+            try { Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, s), true, 6, 120); return true; }
+            catch { return false; }      // volající to řekne ve stavovém řádku
+        }
+
         public static bool ClipboardHasImage()
         {
             try

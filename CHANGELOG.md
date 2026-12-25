@@ -1,5 +1,17 @@
 # Změny
 
+## 1.2.0 – 2026-12-25
+
+- **Psaní textu jako jinde ve Windows.** Text (i v bublině, popisku a nadpisu) jde označit tažením myší, dvojklikem slovo, Shift+šipkami
+  nebo Ctrl+A. Ctrl+C, Ctrl+X a Ctrl+V pracují s označeným textem, psaní ho nahradí. Ctrl+šipky skáčou a Ctrl+Backspace a Ctrl+Delete
+  mažou po slovech, Ctrl+B je tučně, Ctrl+I kurzíva. Totéž nabídne pravé tlačítko nad textem. Dřív to při psaní nešlo vůbec.
+- **Ctrl+Z při psaní vrací po slovech.** Dřív jeden stisk smazal celý rozepsaný text. Když už není co vrátit, prázdný text se jen zavře.
+- **Ctrl+C při psaní bez označení** text položí a zkopíruje celý obrázek. Dřív se nestalo nic a do mailu se vložil starý obsah schránky.
+- **Hotovo už neřekne „Zkopírováno“, když se to nepovedlo.** Schránku občas drží jiný program (vzdálená plocha, správce hesel). Paint-Boy
+  teď napíše NEZKOPÍROVÁNO, obrázek přesto uloží a okno neschová. Vyjmout v takové chvíli nic nesmaže a výřez obrazovky se neztratí.
+- **Co se nepovede v pozadí, řekne stavový řádek** (jednou, žádné okno): průběžná záloha nemá kam zapsat (a zkouší to dál), nastavení
+  nejde uložit, složka nejde otevřít, údaje fotky se do BMP a GIF nevejdou, některý z víc otevíraných souborů se neotevřel.
+
 ## 1.1.2 – 2026-12-25
 
 - **Na síťovém disku a flashce se starý obsah neztratí.** Koš tam není a „dát do Koše“ by tam znamenalo smazat natrvalo. Paint-Boy to
