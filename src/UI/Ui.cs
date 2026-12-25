@@ -2,28 +2,88 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace PaintBoy.UI
 {
     static class Ui
     {
+        /// <summary>Měřítko monitoru, na kterém okno Paint-Boye je (1 = 100 %). Mění ho jen <see cref="Use"/>.</summary>
         public static float Scale = 1f;
-        /// <summary>Jen zkouška rozložení (PAINTBOY_ZKOUSKA_MERITKO=1.25 na stroji se 100 %): písma se zvětší ručně, aby okno
-        /// vyšlo jako na T460 při 125 %. Systémové prvky (titulek okna, posuvníky) zůstanou malé. Jinak 1.</summary>
+        /// <summary>Kolikrát je Scale větší než měřítko, ve kterém Windows počítají písma v bodech (to mají pro celý program jedno,
+        /// podle hlavního monitoru). Notebook 125 % a okno na monitoru 100 %: 0,8.</summary>
         public static float FontScale = 1f;
         public static Font Font, Small, Bold;
+        /// <summary>Jen zkouška rozložení (PAINTBOY_ZKOUSKA_MERITKO=1.25 na stroji se 100 %): okno vyjde jako na T460 při 125 %,
+        /// jen titulek okna zůstane malý. Měřítko monitoru se pak nehlídá.</summary>
+        public static bool Faked { get; private set; }
 
         public static void Init()
         {
-            try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) Scale = Math.Max(1f, g.DpiX / 96f); } catch { Scale = 1f; }
+            Use(System_);
             string env = Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_MERITKO");
             if (!string.IsNullOrEmpty(env) && float.TryParse(env, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float fake) && fake > Scale && fake <= 3)
-            { FontScale = fake / Scale; Scale = fake; }
+            { Faked = true; Use(fake); }
+        }
+
+        static float System_ { get { try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) return Math.Max(1f, g.DpiX / 96f); } catch { return 1f; } } }      // bez obrazovky: 100 %
+
+        /// <summary>Od teď se kreslí v tomhle měřítku: míry i písma. Co už je postavené, musí se postavit znovu (MainForm.Rescale).</summary>
+        public static void Use(float scale)
+        {
+            Scale = Math.Max(1f, scale); FontScale = Scale / System_;
             Font = Make("Segoe UI", 9f * FontScale, FontStyle.Regular);
             Small = Make("Segoe UI", 8f * FontScale, FontStyle.Regular);
             Bold = Make("Segoe UI", 9f * FontScale, FontStyle.Bold);
         }
+
+        // ---- měřítko monitoru (Windows 8.1 a novější; jinde 0 = neví se) ----
+        [StructLayout(LayoutKind.Sequential)] struct R { public int L, T, Rt, B; }
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromRect(ref R r, uint flags);
+        [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr monitor, int kind, out uint x, out uint y);
+        [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
+
+        public static float ScaleAt(Rectangle r)
+        {
+            if (Faked || Environment.OSVersion.Platform != PlatformID.Win32NT) return 0;
+            var w = new R { L = r.Left, T = r.Top, Rt = r.Right, B = r.Bottom };
+            try { return GetDpiForMonitor(MonitorFromRect(ref w, 2), 0, out uint x, out _) == 0 ? x / 96f : 0; } catch { return 0; }      // starší Windows: jedno měřítko pro všechny monitory
+        }
+
+        public static float ScaleOf(IntPtr window)
+        {
+            if (Faked || Environment.OSVersion.Platform != PlatformID.Win32NT) return 0;
+            try { return GetDpiForWindow(window) / 96f; } catch { return 0; }      // starší Windows: jedno měřítko pro všechny monitory
+        }
+
+        /// <summary>Nabídka na pravé tlačítko: písmo z Windows, a na monitoru s jiným měřítkem v jeho velikosti.</summary>
+        public static ContextMenuStrip Menu(int icon)
+        {
+            var m = new ContextMenuStrip { Renderer = MainForm.Renderer, ImageScalingSize = new Size(S(icon), S(icon)) };
+            if (FontScale != 1) m.Font = Font;
+            return m;
+        }
+
+        /// <summary>Rozbalovací seznam na liště: písmo jako popisky vedle něj a šířka aspoň podle nejdelší položky, ať se nic neuřízne
+        /// (seznam na liště si písmo sám nevezme, ani na monitoru s jiným měřítkem).</summary>
+        public static ToolStripComboBox List(int width, bool editable, object[] items, string tip)
+        {
+            int text = 0;
+            foreach (var i in items) text = Math.Max(text, TextRenderer.MeasureText(i.ToString(), Font, Size.Empty, TextFormatFlags.NoPadding).Width);
+            var c = new ToolStripComboBox
+            {
+                Font = Font, AutoSize = false, Width = Math.Max(S(width), text + BarWidth + S(10)), DropDownStyle = editable ? ComboBoxStyle.DropDown : ComboBoxStyle.DropDownList,
+                FlatStyle = FlatStyle.System, ToolTipText = tip
+            };
+            c.Items.AddRange(items);
+            c.Height = c.ComboBox.PreferredHeight;          // jinak ho Windows zvětší až po rozložení lišty a sedí o bod jinde podle toho, kdy
+            return c;
+        }
+
+        /// <summary>Šířka posuvníku v měřítku okna (Windows ji programu říkají jen pro hlavní monitor).</summary>
+        public static int BarWidth => (int)Math.Round(SystemInformation.VerticalScrollBarWidth * FontScale);
+        public static int BarHeight => (int)Math.Round(SystemInformation.HorizontalScrollBarHeight * FontScale);
 
         static Font Make(string name, float pt, FontStyle st)
         {

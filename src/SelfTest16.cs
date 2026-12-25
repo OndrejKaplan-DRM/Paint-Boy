@@ -38,7 +38,8 @@ namespace PaintBoy
                 File.Delete(place);
                 bool wrote = WaitFor(() => { F.Autosave(); return Directory.Exists(sub) && Directory.GetFiles(sub, "*.png").Length == 1; });
                 WaitFor(() => !Recovery.Failed); bool rest = !F.Autosave();
-                Need("záloha bez místa na disku: řekne se jednou a zkouší se dál i bez nové změny, dokud se nepovede", began && said && again && quiet && wrote && rest, $"{text} · {began} {said} {again} {quiet} ({later}) {wrote} {rest}");
+                Need("záloha bez místa na disku: řekne se jednou a zkouší se dál i bez nové změny, dokud se nepovede", began && said && again && quiet &&
+                    wrote && rest, $"{text} · {began} {said} {again} {quiet} ({later}) {wrote} {rest}");
             }
             finally { D.MarkSaved(); Recovery.Shutdown(); Recovery.Init(home); if (File.Exists(place)) File.Delete(place); }
         }
@@ -88,20 +89,27 @@ namespace PaintBoy
                     Key(Keys.Control | Keys.V); typed = F.StatusText; writing = F.CurrentTool.Editing;
                 });
                 F.CurrentTool.Commit(); D.MarkSaved(); Pump();
-                Need("schránka v držení jiného programu: Hotovo neřekne „Zkopírováno“, obrázek uloží a řekne obojí", held && done.StartsWith("NEZKOPÍROVÁNO") && done.Contains("uloženo") && toast.StartsWith("⚠") && saved != null && File.Exists(saved) && ClipHash() == older, $"{held} · {done} · {toast}");
-                Need("schránka v držení jiného programu: Vyjmout nic nesmaže a Vložit řekne proč", kept && whole && cut.StartsWith("NEZKOPÍROVÁNO") && paste.Contains("drží jiný program"), $"{kept} {whole} · {cut} · {paste}");
-                Need("schránka v držení jiného programu: Ctrl+V při psaní textu nespadne a psaní pokračuje", writing && typed.Contains("drží jiný program"), $"{writing} · {typed}");
+                Need("schránka v držení jiného programu: Hotovo neřekne „Zkopírováno“, obrázek uloží a řekne obojí", held && done.StartsWith("NEZKOPÍROVÁNO") &&
+                    done.Contains("uloženo") && toast.StartsWith("⚠") && saved != null && File.Exists(saved) && ClipHash() == older,
+                    $"{held} · {done} · {toast}");
+                Need("schránka v držení jiného programu: Vyjmout nic nesmaže a Vložit řekne proč", kept && whole && cut.StartsWith("NEZKOPÍROVÁNO") &&
+                    paste.Contains("drží jiný program"), $"{kept} {whole} · {cut} · {paste}");
+                Need("schránka v držení jiného programu: Ctrl+V při psaní textu nespadne a psaní pokračuje", writing && typed.Contains("drží jiný program"),
+                    $"{writing} · {typed}");
 
                 foreach (var e in Discarded.List()) e.Remove();
                 F.NewBlank(150, 100, Color.White); Scribble(); answers.Clear(); F.HotkeyRegion = false;
                 WhileHeld(() => { F.HotkeyCapture(); Pump(); });
                 F.HotkeyRegion = true; Discarded.Wait(); var vs = SystemInformation.VirtualScreen; var left = Discarded.List();
-                Need("výřez odmítnutý kvůli rozdělané práci a schránka v držení jiného programu: výřez jde vrátit", D.Width == 150 && answers.Count == 2 && left.Count == 1 && left[0].Width == vs.Width && left[0].Height == vs.Height, $"{D.Width} · {string.Join(" | ", answers)} · {left.Count} {left.FirstOrDefault()?.Label}");
+                Need("výřez odmítnutý kvůli rozdělané práci a schránka v držení jiného programu: výřez jde vrátit", D.Width == 150 && answers.Count == 2 &&
+                    left.Count == 1 && left[0].Width == vs.Width && left[0].Height == vs.Height,
+                    $"{D.Width} · {string.Join(" | ", answers)} · {left.Count} {left.FirstOrDefault()?.Label}");
                 foreach (var e in left) e.Remove();
                 D.MarkSaved();
 
                 F.NewBlank(220, 160, Color.White); Scribble(); F.DoneCmd();
-                Need("po uvolnění schránky Hotovo zase kopíruje", F.StatusText.StartsWith("Hotovo: Zkopírováno a uloženo") && ClipHash() == Raster.Hash(D.Bmp), F.StatusText);
+                Need("po uvolnění schránky Hotovo zase kopíruje", F.StatusText.StartsWith("Hotovo: Zkopírováno a uloženo") && ClipHash() == Raster.Hash(D.Bmp),
+                    F.StatusText);
             }
             finally { Dialogs.AskHook = hook; F.HotkeyRegion = true; }
         }
@@ -126,7 +134,8 @@ namespace PaintBoy
             F.Open(photo, false); Scribble();
             bool a = F.SaveTo(png); string sa = F.StatusText; bool kept = PhotoInfo.Read(File.ReadAllBytes(png)).Taken == "2024:07:01 12:00:00";
             bool c = F.SaveTo(bmp); string sc = F.StatusText;
-            Need("údaje fotky: PNG je udrží mlčky, BMP ne a uložení to řekne", a && c && kept && !sa.Contains("údajů") && sc.Contains("bez údajů fotky") && sc.Contains("BMP"), $"{sa} · {sc}");
+            Need("údaje fotky: PNG je udrží mlčky, BMP ne a uložení to řekne", a && c && kept && !sa.Contains("údajů") && sc.Contains("bez údajů fotky") &&
+                sc.Contains("BMP"), $"{sa} · {sc}");
             D.MarkSaved();
         }
 
@@ -137,10 +146,12 @@ namespace PaintBoy
             using (var b = Raster.New(90, 60, Color.Orange)) Discarded.Keep(Raster.Copy(b, new Rectangle(0, 0, 90, 60)), file, "rozbity.png");
             Discarded.Wait(); D.MarkSaved(); F.NewBlank(50, 50, Color.White); D.Scratch = true;
             F.Commands["undiscard"].Run(); Pump();
-            var hook = Dialogs.AskHook; string asked = ""; Dialogs.AskHook = (text, buttons) => { asked += text; return buttons == MessageBoxButtons.OK ? DialogResult.OK : DialogResult.Yes; };
+            var hook = Dialogs.AskHook; string asked = "";
+            Dialogs.AskHook = (text, buttons) => { asked += text; return buttons == MessageBoxButtons.OK ? DialogResult.OK : DialogResult.Yes; };
             try { F.Commands["saveover"].Run(); Pump(); }
             finally { Dialogs.AskHook = hook; }
-            Need("původní soubor, který nejde přečíst, se nepřepíše ani na výslovný příkaz", D.Width == 90 && File.ReadAllText(file) == "tohle není obrázek", asked.Replace("\n", " ") + " · " + F.StatusText);
+            Need("původní soubor, který nejde přečíst, se nepřepíše ani na výslovný příkaz", D.Width == 90 && File.ReadAllText(file) == "tohle není obrázek",
+                asked.Replace("\n", " ") + " · " + F.StatusText);
             D.MarkSaved();
         }
     }

@@ -1,5 +1,6 @@
-// Obrázek ven z okna: tisk (přizpůsobení na stránku), náhled tisku, přetažení do Outlooku či Teams; průběžná záloha a obnova po pádu.
+// Obrázek ven z okna: tisk (na stránku, dlouhý na víc stránek), náhled tisku, přetažení do Outlooku či Teams; průběžná záloha a obnova po pádu.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -18,42 +19,66 @@ namespace PaintBoy.UI
         void PrintCmd(bool preview)
         {
             tool?.Commit();
-            var img = Sel?.CopyContent() ?? Raster.Copy(doc.Bmp, doc.Bounds);
+            Bitmap img;
+            using (var part = Sel?.CopyContent() ?? Raster.Copy(doc.Bmp, doc.Bounds)) img = Raster.To24(part, Color.White);      // průhledné = papír, ovladače tiskáren průhlednost neumějí
             try
             {
-                using (var pd = new PrintDocument { DocumentName = doc.Title })
+                int sent = 0;
+                using (var pd = PrintJob(img, doc.Title, doc.Dpi, () => sent++))
                 {
-                    pd.DefaultPageSettings.Landscape = img.Width > img.Height * 1.15;
-                    pd.PrintPage += (s, e) => DrawPage(e, img, doc.Dpi);
+                    int pages = PrintLayout.Pages(img, doc.Dpi, PageRoom(pd.DefaultPageSettings)).Count;
                     if (preview)
                         using (var d = new PrintPreviewDialog { Document = pd, UseAntiAlias = true, Width = Ui.S(900), Height = Ui.S(700), ShowIcon = false })
+                        {
+                            d.PrintPreviewControl.Columns = Math.Min(3, pages); d.PrintPreviewControl.Rows = pages > 3 ? 2 : 1;
                             Dialogs.Show(d, this);
+                        }
                     else
-                        using (var d = new PrintDialog { Document = pd, UseEXDialog = true, AllowSomePages = false })
-                            if (Dialogs.Common(d, this) == DialogResult.OK) { pd.Print(); Status("Odesláno na tiskárnu: " + pd.PrinterSettings.PrinterName); }
+                        using (var d = new PrintDialog { Document = pd, UseEXDialog = true, AllowSomePages = pages > 1 })
+                        {
+                            if (pages > 1) { var p = pd.PrinterSettings; p.MinimumPage = p.FromPage = 1; p.MaximumPage = p.ToPage = pages; }
+                            if (Dialogs.Common(d, this) != DialogResult.OK) return;
+                            pd.Print();
+                            Status($"Odesláno na tiskárnu: {pd.PrinterSettings.PrinterName}" + (sent > 1 ? $" ({sent} {(sent < 5 ? "strany" : "stran")})" : ""));
+                        }
                 }
             }
             catch (Exception ex) { Dialogs.Ask(this, "Tisk se nepovedl:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             finally { img.Dispose(); }
         }
 
-        /// <summary>Obrázek ve skutečné velikosti podle DPI; když se nevejde, zmenší se na stránku. Nahoře uprostřed.</summary>
-        internal static RectangleF PageRect(Size img, float dpi, RectangleF margins)
+        /// <summary>Tisková úloha. Na stránky se obrázek rozloží až podle tiskárny a papíru, které člověk vybral.</summary>
+        internal static PrintDocument PrintJob(Bitmap img, string title, float dpi, Action printed)
         {
-            if (dpi < 1) dpi = 96;
-            float w = img.Width * 100f / dpi, h = img.Height * 100f / dpi;
-            float k = Math.Min(1f, Math.Min(margins.Width / w, margins.Height / h));
-            w *= k; h *= k;
-            return new RectangleF(margins.X + (margins.Width - w) / 2, margins.Y, w, h);
+            var pd = new PrintDocument { DocumentName = title };
+            pd.DefaultPageSettings.Landscape = PrintLayout.Landscape(img.Size);
+            List<PrintLayout.Page> pages = null; int next = 0, last = 0;
+            pd.BeginPrint += (s, e) => pages = null;                    // tisk z náhledu jde znovu od začátku
+            pd.PrintPage += (s, e) =>
+            {
+                if (pages == null)
+                {
+                    pages = PrintLayout.Pages(img, dpi, PageRoom(e.PageSettings));
+                    var p = e.PageSettings.PrinterSettings; bool some = p.PrintRange == PrintRange.SomePages;
+                    next = some ? Math.Max(0, Math.Min(p.FromPage, pages.Count) - 1) : 0; last = some ? Math.Max(next, Math.Min(p.ToPage, pages.Count) - 1) : pages.Count - 1;
+                }
+                var g = e.Graphics;
+                if (!pd.PrintController.IsPreview) g.TranslateTransform(-e.PageSettings.HardMarginX, -e.PageSettings.HardMarginY);      // tiskárna začíná až za okrajem, na který nedosáhne
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;      // jen náhled: tiskárna dostane obrázek v jeho bodech a zvětší si ho sama
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.DrawImage(img, pages[next].Place, pages[next].Part, GraphicsUnit.Pixel);
+                printed?.Invoke();
+                e.HasMorePages = next++ < last;
+            };
+            return pd;
         }
 
-        static void DrawPage(PrintPageEventArgs e, Bitmap img, float dpi)
+        /// <summary>Místo pro obrázek na stránce: okraj aspoň takový, kam tiskárna dosáhne ze všech stran.</summary>
+        static RectangleF PageRoom(PageSettings p)
         {
-            var r = PageRect(img.Size, dpi, e.MarginBounds);
-            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            e.Graphics.DrawImage(img, r);
-            e.HasMorePages = false;
+            RectangleF page = p.Bounds, can = p.PrintableArea; float w = Math.Min(page.Width, page.Height), h = Math.Max(page.Width, page.Height);      // PrintableArea je vždy na výšku
+            float edge = Math.Max(PrintLayout.Margin, Math.Max(Math.Max(can.X, can.Y), Math.Max(w - can.Right, h - can.Bottom)));
+            return RectangleF.Inflate(page, -Math.Min(edge, w / 4), -Math.Min(edge, w / 4));
         }
 
         // ---- přetažení ven ----

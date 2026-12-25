@@ -17,7 +17,11 @@ namespace PaintBoy.App
         }
 
         static Def D(string key, object def, string note, double min = double.MinValue, double max = double.MaxValue) =>
-            new Def { Key = key, Default = Convert.ToString(def, CultureInfo.InvariantCulture), Min = min, Max = max, Note = note };
+            new Def { Key = key, Default = Written(def), Min = min, Max = max, Note = note };
+
+        /// <summary>Hodnota tak, jak se píše do souboru nastavení. Ano a ne vždy malými písmeny: podle výchozí hodnoty se pozná i druh nastavení.</summary>
+        static string Written(object value) =>
+            value is Color c ? ToHex(c) : value is bool b ? (b ? "true" : "false") : Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
 
         /// <summary>Jediné místo, kde vzniká nastavitelná hodnota.</summary>
         public static readonly Def[] Schema =
@@ -216,8 +220,7 @@ namespace PaintBoy.App
         public static void Set(string key, object value)
         {
             if (!defs.ContainsKey(key)) throw new ArgumentException("Neznámé nastavení: " + key);
-            string s = value is Color c ? ToHex(c) : value is bool b ? (b ? "true" : "false") : Convert.ToString(value, CultureInfo.InvariantCulture);
-            s = s ?? "";
+            string s = Written(value);
             if (Str(key) != s) touched.Add(key);
             vals[key] = s;
         }

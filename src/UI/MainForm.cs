@@ -17,16 +17,17 @@ namespace PaintBoy.UI
         Tool tool, prevTool;
         readonly List<Tool> tools = new List<Tool>();
         Color c1, c2;
-        readonly MenuStrip menu = new MenuStrip();
-        readonly ToolStrip bar = new ToolStrip();
+        // lišty a panely se při změně měřítka monitoru staví znovu (MainForm.Scale.cs), proto nejsou readonly
+        MenuStrip menu;
+        ToolStrip bar;
         ToolBox toolBox;
         Gallery gallery;
-        readonly Panel side = new Panel { Dock = DockStyle.Right };
+        Panel side;
         OptionsBar opts;
         Palette palette;
         public Palette PaletteBar => palette;
         HistoryPanel hist;
-        readonly StatusStrip status = new StatusStrip();
+        StatusStrip status;
         ToolStripStatusLabel stHint, stPos, stSel, stZoom, stSave;
         readonly Options opt;
         bool spaceDown, clipHasImage;
@@ -47,46 +48,22 @@ namespace PaintBoy.UI
             opt = o;
             stayHidden = o.Hidden;       // start s Windows: bez okna, dokud nepřijde Ctrl+PrtSc nebo další spuštění
             Text = "Paint-Boy";
-            Font = Ui.Font;
+            var place = SavedPlace();
+            Ui.Use(Ui.ScaleAt(place) is float at && at > 0 ? at : Ui.Scale);        // okno se otevře tam, kde bylo; ten monitor může mít jiné měřítko než hlavní
             KeyPreview = true;
             AllowDrop = true;
             BackColor = Theme.Chrome;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }      // okno zůstane s obecnou ikonou
             Program.Mark("ikona okna");
             c1 = Settings.Col("color.1"); c2 = Settings.Col("color.2");
+            showHist = Settings.Bool("ui.history"); showGallery = Settings.Bool("ui.gallery");
             SuspendLayout();
             BuildTools();
             Program.Mark("nástroje");
             BuildCommands();
             Program.Mark("příkazy");
-            BuildMenu();
-            Program.Mark("nabídky");
-            BuildBar();
-            Program.Mark("lišta");
-            opts = new OptionsBar(this);
-            Program.Mark("lišta voleb");
-            palette = new Palette(this);
-            Program.Mark("paleta");
-            showHist = Settings.Bool("ui.history"); showGallery = Settings.Bool("ui.gallery");
-            hist = new HistoryPanel(this) { Dock = DockStyle.Fill, Visible = showHist };
-            gallery = new Gallery(this) { Visible = showGallery };
-            side.Width = hist.Width;
-            side.BackColor = Theme.Chrome;
-            side.Controls.Add(hist);
-            side.Controls.Add(gallery);
-            SyncSide();
-            BuildStatus();
-            Program.Mark("galerie, historie a stav");
             Controls.Add(canvas);
-            Controls.Add(side);
-            Controls.Add(toolBox);
-            Controls.Add(palette);
-            Controls.Add(status);
-            Controls.Add(opts.Strip);
-            Controls.Add(bar);
-            Controls.Add(menu);
-            MainMenuStrip = menu;
-            if (Ui.FontScale != 1) foreach (var ts in Controls.OfType<ToolStrip>()) ts.Font = Ui.Font;      // zkouška rozložení při 125 %
+            BuildUi();
             ResumeLayout(false);
             Program.Mark("rozvržení");
             canvas.SpaceHeld = () => spaceDown;
@@ -97,11 +74,40 @@ namespace PaintBoy.UI
             canvas.CanvasResizeRequested += sz => ResizeCanvas(sz.Width, sz.Height, ContentAlignment.TopLeft, "Velikost plátna");
             Trouble.Show = text => { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(() => Status(text))); } catch (InvalidOperationException) { } };   // okno se zrovna zavírá
             Recovery.Init(Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? Path.GetTempPath(), "obnova"));
-            RestoreWindow();
+            RestoreWindow(place);
             StartDoc();
             Program.Mark("obrázek");
+            string first = transient;               // co se otevřelo (i „ze souboru jen první strana“); výběr nástroje by to přepsal
             SelectTool(tools.FirstOrDefault(t => t.Id == Settings.Str("tool")) ?? tools.First(t => t.Id == "arrow"));
+            if (first != null) Status(first);
             Application.Idle += OnIdle;
+        }
+
+        /// <summary>Všechno kolem plátna v měřítku Ui.Scale: při startu a znovu, když okno přejde na monitor s jiným měřítkem.</summary>
+        void BuildUi()
+        {
+            Font = Ui.Font;
+            menu = new MenuStrip(); bar = new ToolStrip(); status = new StatusStrip();
+            toolBox = new ToolBox(this, panelGroups);
+            BuildMenu();
+            Program.Mark("nabídky");
+            BuildBar();
+            Program.Mark("lišta");
+            opts = new OptionsBar(this);
+            Program.Mark("lišta voleb");
+            palette = new Palette(this);
+            Program.Mark("paleta");
+            hist = new HistoryPanel(this) { Dock = DockStyle.Fill, Visible = showHist };
+            gallery = new Gallery(this) { Visible = showGallery };
+            side = new Panel { Dock = DockStyle.Right, Width = hist.Width, BackColor = Theme.Chrome };
+            side.Controls.Add(hist);
+            side.Controls.Add(gallery);
+            SyncSide();
+            BuildStatus();
+            Program.Mark("galerie, historie a stav");
+            foreach (var c in new Control[] { side, toolBox, palette, status, opts.Strip, bar, menu }) Controls.Add(c);      // pořadí = rozmístění od krajů, plátno je první a vyplní zbytek
+            MainMenuStrip = menu;
+            if (Ui.FontScale != 1) foreach (var ts in Controls.OfType<ToolStrip>()) ts.Font = Ui.Font;      // jinak si berou písmo nabídek ve velikosti pro hlavní monitor
         }
 
         void BuildTools()
@@ -133,7 +139,6 @@ namespace PaintBoy.UI
                 P("select", "crop"), P(EverydayTools), P("pencil", "eraser", "fill", "picker"),
                 P("title", "bubble", "line", "ellipse"), P("stamp", "redact"),
             };
-            toolBox = new ToolBox(this, panelGroups);
         }
 
         List<Tool[]> panelGroups;
@@ -262,7 +267,7 @@ namespace PaintBoy.UI
 
         public void ShowSelectionMenu(Point viewPoint)
         {
-            var m = new ContextMenuStrip { Renderer = Renderer, ImageScalingSize = new Size(Ui.S(16), Ui.S(16)) };
+            var m = Ui.Menu(16);
             foreach (var id in new[] { "cut", "copy", "paste", "-", "cropsel", "-", "rotr", "rotl", "fliph", "flipv", "-", "delete" })
                 m.Items.Add(id == "-" ? (ToolStripItem)new ToolStripSeparator() : MenuItem(id));
             // položky se při vzniku zapisují k příkazům (kvůli zapínání a vypínání): po zavření je zase odepsat, jinak by s každou
@@ -281,6 +286,7 @@ namespace PaintBoy.UI
         {
             if (opt.File != null && File.Exists(opt.File)) { if (Open(opt.File, false)) { OpenOthers(opt.More); return; } }
             if (opt.Clip) { var b = ImageIO.FromClipboard(out _); if (b != null) { SetDoc(new Doc(b)); Status("Obrázek ze schránky"); return; } }
+            if (opt.Shot != null && TakeHanded(opt.Shot)) return;
             NewBlank(Settings.Int("new.width"), Settings.Int("new.height"), Color.White);
             doc.Scratch = true;
         }
@@ -319,6 +325,7 @@ namespace PaintBoy.UI
         void OnIdle(object s, EventArgs e)
         {
             if (doc == null) return;
+            PlainLists();
             if (tool is SelectTool st && st.HasSelection) { var r = st.Region; stSel.Text = $"▭ {r.Width} × {r.Height}"; }
             else if (tool is CropTool ct && ct.HasRect) { var r = ct.Rect; stSel.Text = $"✂ {r.Width} × {r.Height}"; }
             else stSel.Text = "";
@@ -329,7 +336,7 @@ namespace PaintBoy.UI
         {
             base.OnActivated(e);
             if (!hotkeysAll) RegisterHotkeys(0);              // první okno Paint-Boye se zavřelo: klávesy převezme tohle
-            BeginInvoke(new Action(() => { clipHasImage = ImageIO.ClipboardHasImage(); RefreshCommands(); }));   // až po vykreslení
+            BeginInvoke(new Action(() => { FitMonitor(); clipHasImage = ImageIO.ClipboardHasImage(); RefreshCommands(); }));   // až po vykreslení
         }
 
         // ---- klávesy ----
@@ -386,7 +393,7 @@ namespace PaintBoy.UI
         // ---- přetažení souboru ----
         protected override void OnDragEnter(DragEventArgs e)
         {
-            if (draggingOut) { e.Effect = DragDropEffects.None; base.OnDragEnter(e); return; }
+            if (draggingOut || Dialogs.Open > 0) { e.Effect = DragDropEffects.None; base.OnDragEnter(e); return; }      // obrázek pod otevřeným dialogem se nemění
             if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] f && f.Any(ImageIO.IsImagePath))
                 e.Effect = DragDropEffects.Copy;
             base.OnDragEnter(e);
@@ -403,14 +410,20 @@ namespace PaintBoy.UI
         }
 
         // ---- okno ----
-        void RestoreWindow()
+        /// <summary>Kde okno bylo naposledy; když ten monitor není, uprostřed hlavního.</summary>
+        static Rectangle SavedPlace()
         {
-            StartPosition = FormStartPosition.Manual;
             var parts = Settings.Str("window.bounds").Split(',').Select(x => int.TryParse(x, out int v) ? v : int.MinValue).ToArray();
             var area = Screen.PrimaryScreen.WorkingArea;
             var r = parts.Length == 4 && parts.All(v => v != int.MinValue) ? new Rectangle(parts[0], parts[1], parts[2], parts[3]) : Rectangle.Empty;
             if (r.Width < 400 || r.Height < 300 || !Screen.AllScreens.Any(sc => sc.WorkingArea.IntersectsWith(r)))
                 r = new Rectangle(area.X + area.Width / 10, area.Y + area.Height / 10, area.Width * 4 / 5, area.Height * 4 / 5);
+            return r;
+        }
+
+        void RestoreWindow(Rectangle r)
+        {
+            StartPosition = FormStartPosition.Manual;
             Bounds = r;
             MinimumSize = Ui.Sz(640, 420);
             if (Settings.Bool("window.max") && opt.SelfTestDir == null) WindowState = FormWindowState.Maximized;

@@ -8,7 +8,8 @@ namespace PaintBoy.Tests
 {
     static partial class T
     {
-        static TextObj Writing(string s) => new TextObj { Pos = new PointF(10, 10), Text = s, Caret = s.Length, Editing = true, FontName = "Arial", SizePt = 14, C1 = Color.Black };
+        static TextObj Writing(string s) => new TextObj { Pos = new PointF(10, 10), Text = s, Caret = s.Length, Editing = true, FontName = "Arial", SizePt = 14,
+            C1 = Color.Black };
         static void TypeIn(TextObj t, string s) { foreach (char c in s) t.Insert(c.ToString(), true); }
 
         public static void TestTextSelection()
@@ -42,7 +43,11 @@ namespace PaintBoy.Tests
         public static void TestTextWords()
         {
             var t = Writing("cena 1 250,50 Kč (bez DPH)");
-            int[] Stops(int d) { var res = new System.Collections.Generic.List<int>(); t.MoveCaret(d > 0 ? 0 : t.Text.Length, false); for (int i = 0; i < 40; i++) { int was = t.Caret; t.CaretBy(d, true); if (t.Caret == was) break; res.Add(t.Caret); } return res.ToArray(); }
+            int[] Stops(int d)
+            {
+                var res = new System.Collections.Generic.List<int>(); t.MoveCaret(d > 0 ? 0 : t.Text.Length, false);
+                for (int i = 0; i < 40; i++) { int was = t.Caret; t.CaretBy(d, true); if (t.Caret == was) break; res.Add(t.Caret); } return res.ToArray();
+            }
             Need(Stops(1).SequenceEqual(new[] { 5, 7, 10, 11, 14, 17, 18, 22, 25, 26 }), "Ctrl+vpravo: " + string.Join(" ", Stops(1)));
             Need(Stops(-1).SequenceEqual(new[] { 25, 22, 18, 17, 14, 11, 10, 7, 5, 0 }), "Ctrl+vlevo: " + string.Join(" ", Stops(-1)));
             t = Writing("první druhé  třetí"); t.Backspace(true); Need(t.Text == "první druhé  ", "Ctrl+Backspace smaže slovo: „" + t.Text + "“");
@@ -78,7 +83,8 @@ namespace PaintBoy.Tests
         public static void TestTextCopyHasOwnHistory()
         {
             var t = Writing(""); t.Caret = 0; TypeIn(t, "jedna dvě"); t.SelectAll();
-            var c = (TextObj)t.Clone(); Need(c.Text == "jedna dvě" && !c.Editing && !c.HasSelection && !c.UndoTyping(), "kopie začíná bez označení a bez vlastní minulosti");
+            var c = (TextObj)t.Clone();
+            Need(c.Text == "jedna dvě" && !c.Editing && !c.HasSelection && !c.UndoTyping(), "kopie začíná bez označení a bez vlastní minulosti");
             c.Insert("X"); Need(t.UndoTyping() && t.Text == "jedna " && c.Text.Contains("X"), "Zpět v originálu se kopie netýká: " + t.Text + " / " + c.Text);
         }
 
@@ -86,10 +92,15 @@ namespace PaintBoy.Tests
         {
             var t = Writing("jedna dva tři čtyři pět šest sedm osm devět deset"); t.Wrap = 90; t.SizePt = 12;
             var ls = t.Layout(); Need(ls.Count >= 3, "text se láme: " + ls.Count);
-            t.SelectAll(); var all = t.SelectionRects(); Need(all.Count == ls.Count && all.All(r => r.Width > 4 && r.Right <= t.Pos.X + 90 + t.Px), "označení na každém řádku: " + all.Count);
+            t.SelectAll(); var all = t.SelectionRects();
+            Need(all.Count == ls.Count && all.All(r => r.Width > 4 && r.Right <= t.Pos.X + 90 + t.Px), "označení na každém řádku: " + all.Count);
             t.MoveCaret(ls[1].Start, false); t.CaretHomeEnd(true, true);
             Need(t.SelectionRects().Count == 1 && !t.Selected.EndsWith(" "), "Shift+End jen po konec zalomeného řádku: „" + t.Selected + "“");
-            for (int i = 0; i <= t.Text.Length; i++) { t.MoveCaret(i, false); t.MoveCaret(Math.Min(t.Text.Length, i + 7), true); var r = t.SelectionRects(); Need(i == t.Text.Length ? r.Count == 0 : r.Count >= 1, "místo " + i); }
+            for (int i = 0; i <= t.Text.Length; i++)
+            {
+                t.MoveCaret(i, false); t.MoveCaret(Math.Min(t.Text.Length, i + 7), true); var r = t.SelectionRects();
+                Need(i == t.Text.Length ? r.Count == 0 : r.Count >= 1, "místo " + i);
+            }
         }
     }
 }

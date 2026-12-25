@@ -35,7 +35,8 @@ namespace PaintBoy.Tests
                         SafeFile.Swap = (tmp, path, backup) => { File.Delete(tmp); throw new IOException("plný disk"); };
                         Need(!Recovery.Write(b, null, "b") && Recovery.Failed, "a zase ne");
                     });
-                    Need(said.Count == 2 && said[0].StartsWith("Průběžná záloha se nedaří zapsat") && said[0].Contains("Ctrl+S"), "ohlásí se jednou a po obnovení znovu: " + string.Join(" | ", said));
+                    Need(said.Count == 2 && said[0].StartsWith("Průběžná záloha se nedaří zapsat") && said[0].Contains("Ctrl+S"),
+                        "ohlásí se jednou a po obnovení znovu: " + string.Join(" | ", said));
                 }
             }
             finally { SafeFile.Swap = SafeFile.WindowsSwap; Recovery.Shutdown(); if (old != null) Recovery.Init(old); }
@@ -68,7 +69,8 @@ namespace PaintBoy.Tests
                 foreach (var ext in new[] { ".jpg", ".png", ".tif", ".bmp", ".gif" })
                 {
                     bool can = ext != ".bmp" && ext != ".gif";
-                    Need(ImageIO.Save(b, Path.Combine(Tmp, "hlaseni" + ext), 90, null, info) == can, ext + (can ? ": údaje v souboru jsou" : ": formát údaje neudrží a Save to řekne"));
+                    Need(ImageIO.Save(b, Path.Combine(Tmp, "hlaseni" + ext), 90, null, info) == can,
+                        ext + (can ? ": údaje v souboru jsou" : ": formát údaje neudrží a Save to řekne"));
                     Need(ImageIO.Save(b, Path.Combine(Tmp, "hlaseni" + ext), 90), ext + ": bez údajů není co hlásit");
                 }
         }

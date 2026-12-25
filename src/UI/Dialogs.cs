@@ -22,10 +22,15 @@ namespace PaintBoy.UI
         /// <summary>Systémové dialogy: soubor, složka, barva, tisk.</summary>
         public static Func<CommonDialog, DialogResult> CommonHook;
 
-        public static DialogResult Show(Form d, IWin32Window owner) => ShowHook != null ? ShowHook(d) : d.ShowDialog(owner);
+        /// <summary>Kolik modálních oken je právě otevřených. Dokud nějaké je, obrázek pod ním se nesmí vyměnit: dialog počítá s tím, pro který
+        /// se otevřel. (Form.Enabled to nepozná, Windows při dialogu vypínají okno mimo WinForms.)</summary>
+        public static int Open { get; private set; }
+        static DialogResult Modal(Func<DialogResult> show) { Open++; try { return show(); } finally { Open--; } }
+
+        public static DialogResult Show(Form d, IWin32Window owner) => Modal(() => ShowHook != null ? ShowHook(d) : d.ShowDialog(owner));
         public static DialogResult Ask(IWin32Window owner, string text, string title, MessageBoxButtons buttons, MessageBoxIcon icon) =>
-            AskHook != null ? AskHook(text, buttons) : MessageBox.Show(owner, text, title, buttons, icon);
-        public static DialogResult Common(CommonDialog d, IWin32Window owner) => CommonHook != null ? CommonHook(d) : d.ShowDialog(owner);
+            Modal(() => AskHook != null ? AskHook(text, buttons) : MessageBox.Show(owner, text, title, buttons, icon));
+        public static DialogResult Common(CommonDialog d, IWin32Window owner) => Modal(() => CommonHook != null ? CommonHook(d) : d.ShowDialog(owner));
 
         sealed class Dlg : Form
         {
@@ -253,7 +258,7 @@ namespace PaintBoy.UI
         public static void About(IWin32Window owner)
         {
             Ask(owner,
-                $"Paint-Boy {Program.Version}\n\nRychlé a jednoduché kreslení ve stylu starého Malování, upravené pro snímky obrazovky: šipky, bubliny, rámečky, čísla kroků, zakrytí.\n\n" +
+                $"Paint-Boy {Program.Version}{(Program.BuildInfo == "" ? "" : $" (sestavení {Program.BuildInfo})")}\n\nRychlé a jednoduché kreslení ve stylu starého Malování, upravené pro snímky obrazovky: šipky, bubliny, rámečky, čísla kroků, zakrytí.\n\n" +
                 "Licence MIT · bez sítě, bez reklam, bez účtu · jedno exe pro .NET Framework 4.8 (Windows 10/11)\n" +
                 "Zadání a zkoušení: Ondřej Kaplan · kód: Kristína (Claude)\nhttps://github.com/OndrejKaplan-DRM/Paint-Boy\n\nNastavení: " + Settings.FilePath,
                 "O aplikaci Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Information);

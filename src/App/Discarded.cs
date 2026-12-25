@@ -34,26 +34,40 @@ namespace PaintBoy.App
         public static void Keep(Bitmap copy, string original, string title)
         {
             if (!On || Dir == null) { copy.Dispose(); return; }
-            int w = copy.Width, h = copy.Height; var now = DateTime.Now;
+            var now = DateTime.Now;
             Wait();
             writing = Task.Run(() =>
             {
                 try
                 {
-                    lock (gate)
-                    {
-                        Directory.CreateDirectory(Dir);
-                        string img = Output.NextPath(Dir, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + System.Diagnostics.Process.GetCurrentProcess().Id, ".png"), tmp = img + ".tmp";
-                        copy.Save(tmp, ImageFormat.Png);
-                        File.WriteAllText(Path.ChangeExtension(img, ".txt"), $"original={original}\ntitle={title}\nsize={w}x{h}\n", new UTF8Encoding(false));
-                        File.Move(tmp, img);
-                        Clean(now);
-                    }
+                    lock (gate) { Write(copy, original, title, now); Clean(now); }
                 }
                 catch { }       // odložení je služba navíc: plný disk nesmí zdržet zavření
                 finally { copy.Dispose(); }
             });
         }
+
+        static string Write(Bitmap b, string original, string title, DateTime now)
+        {
+            Directory.CreateDirectory(Dir);
+            string img = Output.NextPath(Dir, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + System.Diagnostics.Process.GetCurrentProcess().Id, ".png"), tmp = img + ".tmp";
+            b.Save(tmp, ImageFormat.Png);
+            File.WriteAllText(Path.ChangeExtension(img, ".txt"), $"original={original}\ntitle={title}\nsize={b.Width}x{b.Height}\n", new UTF8Encoding(false));
+            File.Move(tmp, img);
+            return img;
+        }
+
+        /// <summary>Odloží obrázek pro další okno Paint-Boye (spouští se s --shot jméno) a vrátí jméno souboru. Když ho nikdo nepřevezme,
+        /// zůstane mezi zahozenými: jde vrátit a za den zmizí.</summary>
+        public static string Hand(Bitmap b, string title)
+        {
+            if (Dir == null) throw new IOException("složka pro odložený obrázek není");
+            Wait();
+            lock (gate) return Path.GetFileName(Write(b, null, title, DateTime.Now));
+        }
+
+        /// <summary>Odložený obrázek podle jména (jen přímo ve složce zahozených, nikdy cizí soubor); null = není.</summary>
+        public static Entry Handed(string name) => List().FirstOrDefault(e => string.Equals(Path.GetFileName(e.Image), name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Počká na rozepsané odložení (konec programu).</summary>
         public static void Wait(int ms = 8000) { try { writing?.Wait(ms); } catch { } writing = null; }      // výsledek zápisu řeší sám zápis, tady se jen čeká

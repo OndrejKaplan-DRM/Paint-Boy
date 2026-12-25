@@ -15,9 +15,9 @@
   },
   "F6": {
     "value": {
-      "start_ms": 329.0
+      "start_ms": 491.0
     },
     "date": "2026-12-25",
-    "note": "Windows CI 51714935535: pět startů hotového exe 305–329 ms do prvního vykreslení (jiné běhy téže noci do 482 ms); mez 1000 ms"
+    "note": ""
   }
 }

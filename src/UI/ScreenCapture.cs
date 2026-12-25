@@ -158,9 +158,9 @@ namespace PaintBoy.UI
         }
     }
 
-    /// <summary>Po dobu výřezu počítá vlákno ve skutečných bodech každého monitoru. Program jinak běží v měřítku, které platilo při
-    /// přihlášení, a monitor s jiným měřítkem (notebook 125 % + monitor 100 %, dokování) by mu Windows přepočítaly: snímek by byl
-    /// rozmazaný a jinak velký a okno pod myší by nesedělo. Starší Windows než 10 (1607) to neumějí, tam se nic nemění.</summary>
+    /// <summary>Po dobu výřezu počítá vlákno ve skutečných bodech každého monitoru. Od 1.3 tak běží celý program (app.manifest); pojistka
+    /// platí pro Windows, které manifest neznají (10 před verzí 1703), a pro program spuštěný s vynuceným měřítkem (Vlastnosti exe →
+    /// Kompatibilita): tam by monitor s jiným měřítkem Windows přepočítaly a snímek by byl rozmazaný, jinak velký a okno pod myší vedle.</summary>
     sealed class TruePixels : IDisposable
     {
         [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);

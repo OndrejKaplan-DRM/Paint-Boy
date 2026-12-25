@@ -69,7 +69,7 @@ namespace PaintBoy.UI
             readonly List<(string s, Rectangle r)> cells = new List<(string, Rectangle)>();
             string tab; int hover = -1;
             readonly int unit = Ui.S(28), per = 13, tabH = Ui.S(22), info = Ui.S(20);
-            static Font font;
+            readonly Font font;
 
             public SymbolGrid(Action<string> pick)
             {
@@ -77,7 +77,7 @@ namespace PaintBoy.UI
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
                 BackColor = Color.White;
                 Cursor = Cursors.Hand;
-                font = font ?? new Font(Model.Fonts.Family("Segoe UI Symbol"), Ui.S(15), FontStyle.Regular, GraphicsUnit.Pixel);
+                font = new Font(Model.Fonts.Family("Segoe UI Symbol"), Ui.S(15), FontStyle.Regular, GraphicsUnit.Pixel);
                 int rows = Math.Max(4, Symbols.Groups.Max(gr => Place(gr.Items, 0).Item2));
                 Size = new Size(per * unit + 1, tabH * 2 + Ui.S(6) + unit * rows + info);
                 Reset();

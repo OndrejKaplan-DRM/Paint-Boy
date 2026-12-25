@@ -118,8 +118,7 @@ namespace PaintBoy.UI
 
         ToolStripComboBox Combo(string group, int w, IEnumerable<object> items, bool editable, Action<string> apply, string tip)
         {
-            var c = new ToolStripComboBox { AutoSize = false, Width = Ui.S(w), DropDownStyle = editable ? ComboBoxStyle.DropDown : ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.System, ToolTipText = tip };
-            c.Items.AddRange(items.ToArray());
+            var c = Ui.List(w, editable, items.ToArray(), tip);
             c.SelectedIndexChanged += (s, e) => { if (!syncing) { apply(c.Text); Changed(); } };
             c.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { apply(c.Text); Changed(); F.Canvas.Focus(); e.SuppressKeyPress = true; } };
             c.Leave += (s, e) => { if (!syncing && editable) { apply(c.Text); Changed(); } };
@@ -406,7 +405,7 @@ namespace PaintBoy.UI
             e.DrawBackground();
             if (e.Index < 0) return;
             string name = ((ComboBox)sender).Items[e.Index].ToString();
-            var f = Fonts.Get(name, Ui.S(13), false, false);
+            var f = Fonts.Get(name, Ui.S(12), false, false);          // stejně velké jako ostatní písmo lišty
             using (var br = new SolidBrush(e.ForeColor))
             {
                 e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;

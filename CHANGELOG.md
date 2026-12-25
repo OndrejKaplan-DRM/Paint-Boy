@@ -1,5 +1,19 @@
 # Změny
 
+## 1.3.0 – 2026-12-25
+
+- **Ostré okno i na druhém monitoru.** Když měl monitor jiné měřítko než hlavní (notebook 125 % a vedle monitor 100 %, dok, změna
+  v Nastavení Windows), Windows okno Paint-Boye jen roztáhly jako obrázek: rozmazané písmo i to, co se kreslí. Teď se okno po přesunu
+  samo přestaví ve správné velikosti. Obrázek, historie, nástroj i rozepsaný text zůstanou a při 100 % je bod obrázku vždy jeden bod monitoru.
+- **Ctrl+PrtSc jde i nad otevřeným dialogem.** Výřez dostane vlastní okno Paint-Boye, dialog i rozdělaný obrázek zůstanou, jak byly.
+  Dřív se přes dialog otevřela otázka, jestli rozdělaný obrázek nahradit.
+- **Dlouhý obrázek se tiskne na víc stran.** Výřez dlouhé stránky se dřív zmenšil na jediný list do nečitelného proužku. Teď se rozdělí
+  a řízne v mezeře mezi řádky, v dialogu tisku jde vybrat jen některé strany a náhled je ukáže vedle sebe. Okraje jsou užší (1,27 cm)
+  a obrázek je na papíře přesně tam, kde ho ukázal náhled.
+- **Všechna nastavení: ano a ne se zaškrtává.** Dřív tam bylo textové pole s anglickým „True“ a zapnuté výchozí se tvářilo jako změněné.
+- Hlášení při otevření souboru (třeba že ze skenu s víc stranami je otevřená jen první) už nepřepíše nápověda nástroje.
+- Seznamy na lištách (tloušťka, písmo, zoom) mají stejné písmo jako popisky vedle nich a i nejdelší položka se vejde celá.
+
 ## 1.2.0 – 2026-12-25
 
 - **Psaní textu jako jinde ve Windows.** Text (i v bublině, popisku a nadpisu) jde označit tažením myší, dvojklikem slovo, Shift+šipkami

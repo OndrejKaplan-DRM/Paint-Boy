@@ -28,7 +28,11 @@ namespace PaintBoy.Tests
             {
                 if (args.Length > 0 && args[0] != "-v" && !m.Name.Contains(args[0])) continue;
                 try { m.Invoke(null, null); ok++; Console.WriteLine("ok   " + m.Name); }
-                catch (TargetInvocationException e) { bad++; Console.WriteLine("CHYBA " + m.Name + ": " + e.InnerException?.Message + (args.Contains("-v") ? "\n" + e.InnerException?.StackTrace : "")); }
+                catch (TargetInvocationException e)
+                {
+                    bad++;
+                    Console.WriteLine("CHYBA " + m.Name + ": " + e.InnerException?.Message + (args.Contains("-v") ? "\n" + e.InnerException?.StackTrace : ""));
+                }
             }
             try { Directory.Delete(tmp, true); } catch { }      // úklid zkoušky
             Console.WriteLine($"\n{ok} prošlo, {bad} selhalo");
@@ -63,7 +67,8 @@ namespace PaintBoy.Tests
                     using (var c = Raster.New(64, 48, Color.White))
                     {
                         Raster.Put(c, part, r.X, r.Y);
-                        Need(c.GetPixel(r.X, r.Y) == b.GetPixel(r.X, r.Y) && c.GetPixel(r.X - 1, r.Y) == Color.FromArgb(255, 255, 255, 255), "vložení na špatné místo");
+                        Need(c.GetPixel(r.X, r.Y) == b.GetPixel(r.X, r.Y) && c.GetPixel(r.X - 1, r.Y) == Color.FromArgb(255, 255, 255, 255),
+                            "vložení na špatné místo");
                         Raster.Put(c, part, -5, -3);
                         Need(c.GetPixel(0, 0) == part.GetPixel(5, 3), "vložení se záporným posunem");
                     }
@@ -130,7 +135,8 @@ namespace PaintBoy.Tests
             {
                 ulong h0 = Raster.Hash(d.Bmp);
                 var rnd = new Random(4);
-                for (int i = 0; i < 40; i++) Stroke(d, new Rectangle(rnd.Next(100), rnd.Next(70), rnd.Next(1, 40), rnd.Next(1, 40)), Color.FromArgb(rnd.Next()));
+                for (int i = 0; i < 40; i++) Stroke(d, new Rectangle(rnd.Next(100), rnd.Next(70), rnd.Next(1, 40), rnd.Next(1, 40)),
+                    Color.FromArgb(rnd.Next()));
                 d.Replace(Raster.Rotate(d.Bmp, 90, true, Color.White), "Otočení", "rotr");
                 Stroke(d, new Rectangle(5, 5, 20, 20), Color.Red);
                 ulong h1 = Raster.Hash(d.Bmp);
@@ -188,7 +194,8 @@ namespace PaintBoy.Tests
                 using (var d = new Doc(Raster.New(2000, 2000, Color.White)))
                 {
                     for (int i = 0; i < 8; i++) Stroke(d, new Rectangle(0, 0, 2000, 2000), Color.FromArgb(255, i * 30, 0, 0));
-                    Need(d.History.Bytes <= 64L << 20 && d.History.Dropped > 0 && d.History.CanUndo, $"rozpočet paměti: {d.History.Bytes >> 20} MB, uvolněno {d.History.Dropped}");
+                    Need(d.History.Bytes <= 64L << 20 && d.History.Dropped > 0 && d.History.CanUndo,
+                        $"rozpočet paměti: {d.History.Bytes >> 20} MB, uvolněno {d.History.Dropped}");
                 }
             }
             finally { Settings.Set("history.mb", 768); }
@@ -230,35 +237,44 @@ namespace PaintBoy.Tests
                 new PolyObj { Pts = { new PointF(30, 30), new PointF(160, 50), new PointF(100, 170) }, Closed = true, Width = 7, Fill = 2 },
             };
             // 0.9: myšlenková bublina se špičkou do všech stran (kroužky trčí vedle spojnice i za špičku – zbytky po Zpět)
-            foreach (var tail in new[] { new PointF(12, 78), new PointF(188, 80), new PointF(104, 8), new PointF(96, 190), new PointF(8, 8), new PointF(192, 188), new PointF(20, 150), new PointF(150, 14) })
+            foreach (var tail in new[] { new PointF(12, 78), new PointF(188, 80), new PointF(104, 8), new PointF(96, 190), new PointF(8, 8),
+                new PointF(192, 188), new PointF(20, 150), new PointF(150, 14) })
                 objs.Add(new BubbleObj { Pos = new PointF(70, 70), Tail = tail, Text = "Hm?", Style = 3, Width = 2, SizePt = 16 });
             foreach (var near in new[] { 7f, 12f, 20f })       // špička těsně u těla: tak vypadá bublina na začátku tažení myší
             {
                 var probe = new BubbleObj { Pos = new PointF(70, 70), Text = "Hm?", Style = 3, Width = 2, SizePt = 28 };
                 var body = probe.Body();
-                foreach (var tail in new[] { new PointF(body.Left - near, body.Top + body.Height / 2), new PointF(body.Right + near, body.Top + body.Height / 2 + 3),
-                                             new PointF(body.Left + body.Width / 2, body.Top - near), new PointF(body.Left + body.Width / 2 - 4, body.Bottom + near) })
+                foreach (var tail in new[] { new PointF(body.Left - near, body.Top + body.Height / 2),
+                    new PointF(body.Right + near, body.Top + body.Height / 2 + 3),
+                                             new PointF(body.Left + body.Width / 2, body.Top - near), new PointF(body.Left + body.Width / 2 - 4,
+                                                 body.Bottom + near) })
                     objs.Add(new BubbleObj { Pos = new PointF(70, 70), Tail = tail, Text = "Hm?", Style = 3, Width = 2, SizePt = 28 });
             }
             // 0.2: čáry s tvarem, tvary z galerie, nadpisy, nové značky
             for (int form = 1; form <= 6; form++)
                 for (int head = 0; head <= 3; head++)
                 {
-                    objs.Add(new LineObj { A = new PointF(25, 150), B = new PointF(175, 60), Arrow = true, Head = head, Width = 5, Form = form, Bend = form == 2 ? 0.25f : 0.35f, Amp = 9, Wave = 22, Shadow = head == 0 });
-                    objs.Add(new LineObj { A = new PointF(30, 40), B = new PointF(170, 160), Arrow = head < 2, Head = head, Width = 3, Form = form, Bend = -0.4f, Amp = -12, Wave = 30, Dash = head % 3 });
+                    objs.Add(new LineObj { A = new PointF(25, 150), B = new PointF(175, 60), Arrow = true, Head = head, Width = 5, Form = form,
+                        Bend = form == 2 ? 0.25f : 0.35f, Amp = 9, Wave = 22, Shadow = head == 0 });
+                    objs.Add(new LineObj { A = new PointF(30, 40), B = new PointF(170, 160), Arrow = head < 2, Head = head, Width = 3, Form = form,
+                        Bend = -0.4f, Amp = -12, Wave = 30, Dash = head % 3 });
                 }
             for (int type = 0; type < ShapeObj.Names.Length; type++)
             {
-                objs.Add(new ShapeObj { R = new RectangleF(35, 30, 130, 120), Type = type, Sides = 7, Adjust = ShapeObj.DefaultAdjust(type), Width = 8, Fill = type % 3, Shadow = type % 2 == 0 });
+                objs.Add(new ShapeObj { R = new RectangleF(35, 30, 130, 120), Type = type, Sides = 7, Adjust = ShapeObj.DefaultAdjust(type), Width = 8,
+                    Fill = type % 3, Shadow = type % 2 == 0 });
                 objs.Add(new ShapeObj { R = new RectangleF(60, 70, 90, 50), Type = type, Sides = 3, Adjust = type == 1 ? -0.6f : 0.9f, Width = 4, Dash = 1 });
             }
             for (int st = 0; st < TitleObj.Styles.Length; st++)
-                objs.Add(new TitleObj { Pos = new PointF(55, 75), Text = "Nadpis\nŽluť", Style = st, SizePt = 18, FontName = TitleObj.StyleFonts[st], Bold = true });
+                objs.Add(new TitleObj { Pos = new PointF(55, 75), Text = "Nadpis\nŽluť", Style = st, SizePt = 18, FontName = TitleObj.StyleFonts[st],
+                    Bold = true });
             for (int type = 6; type < StampObj.Names.Length; type++)
                 objs.Add(new StampObj { R = new RectangleF(50, 50, 70, 70), Type = type, Shadow = type % 2 == 1 });
             // 0.3: popisek (rámeček + bublina)
-            objs.Add(new CalloutObj { Target = new RectangleF(20, 110, 70, 50), Pos = new PointF(110, 30), Text = "Tady", Width = 2, FrameWidth = 6, Shadow = true });
-            objs.Add(new CalloutObj { Target = new RectangleF(100, 100, 80, 80), Pos = new PointF(20, 20), Text = "Popisek\nna dva řádky", Width = 3, FrameWidth = 3, Round = true, Style = 1 });
+            objs.Add(new CalloutObj { Target = new RectangleF(20, 110, 70, 50), Pos = new PointF(110, 30), Text = "Tady", Width = 2, FrameWidth = 6,
+                Shadow = true });
+            objs.Add(new CalloutObj { Target = new RectangleF(100, 100, 80, 80), Pos = new PointF(20, 20), Text = "Popisek\nna dva řádky", Width = 3,
+                FrameWidth = 3, Round = true, Style = 1 });
             objs.Add(new CalloutObj { Target = new RectangleF(40, 40, 120, 120), Pos = new PointF(60, 80), Text = "Uvnitř", Width = 2, FrameWidth = 4 });
             objs.Add(new CalloutObj { Target = new RectangleF(30, 30, 140, 140), FrameWidth = 5 });
             foreach (var o in objs)
@@ -277,7 +293,8 @@ namespace PaintBoy.Tests
         {
             for (int form = 0; form <= 5; form++)
             {
-                var l = new LineObj { A = new PointF(10, 100), B = new PointF(190, 100), Width = 4, Form = form, Bend = form <= 2 ? 0.3f : 0, Amp = 10, Wave = 20 };
+                var l = new LineObj { A = new PointF(10, 100), B = new PointF(190, 100), Width = 4, Form = form, Bend = form <= 2 ? 0.3f : 0, Amp = 10,
+                    Wave = 20 };
                 var hs = l.Handles();
                 Need(hs.Any(h => h.Id == 0 && h.P == l.A) && hs.Any(h => h.Id == 1 && h.P == l.B), "táhla konců čáry " + form);
                 var e = l.Extent();
@@ -300,7 +317,8 @@ namespace PaintBoy.Tests
             using (var b = Raster.New(220, 200, Color.White))
             {
                 a.C1 = Color.Black; a.Paint(b);
-                Need(Raster.Pixel(b, 196, 100).R < 80 && Raster.Pixel(b, 186, 105).R < 80 && Raster.Pixel(b, 186, 95).R < 80, "hlava zvlněné šipky leží souměrně na ose");
+                Need(Raster.Pixel(b, 196, 100).R < 80 && Raster.Pixel(b, 186, 105).R < 80 && Raster.Pixel(b, 186, 95).R < 80,
+                    "hlava zvlněné šipky leží souměrně na ose");
             }
         }
 
@@ -316,7 +334,8 @@ namespace PaintBoy.Tests
             c.Move(10, 0); c.B = new PointF(410, 100);
             var h5 = c.Handles().First(h => h.Id == 5).P;
             Need(Math.Abs(h5.X - (10 + 0.67f * 400)) < 0.1f, "řídicí body se natahují s křivkou: " + h5);
-            Need(c.Guides() != null && c.Guides().Count == 2 && new LineObj { Form = 1, B = new PointF(50, 0) }.Guides() == null, "vodicí čáry jen u volné křivky");
+            Need(c.Guides() != null && c.Guides().Count == 2 && new LineObj { Form = 1, B = new PointF(50, 0) }.Guides() == null,
+                "vodicí čáry jen u volné křivky");
         }
 
         public static void TestShapeAdjustHandles()
@@ -337,13 +356,15 @@ namespace PaintBoy.Tests
             using (var path = new ShapeObj { R = new RectangleF(10, 10, 80, 60), Type = 8 }.Path())
             {
                 var b = path.GetBounds();
-                Need(Math.Abs(b.X - 10) < 0.6f && Math.Abs(b.Right - 90) < 0.6f && Math.Abs(b.Y - 10) < 0.6f && Math.Abs(b.Bottom - 70) < 0.6f, "mrak vyplní rámeček: " + b);
+                Need(Math.Abs(b.X - 10) < 0.6f && Math.Abs(b.Right - 90) < 0.6f && Math.Abs(b.Y - 10) < 0.6f && Math.Abs(b.Bottom - 70) < 0.6f,
+                    "mrak vyplní rámeček: " + b);
             }
         }
 
         public static void TestStampBadgeToggle()
         {
-            Need(StampObj.Badge(0, true) == 8 && StampObj.Badge(8, false) == 0 && StampObj.Badge(7, true) == 3 && StampObj.Badge(3, false) == 7, "fajfka a otazník ↔ v kroužku");
+            Need(StampObj.Badge(0, true) == 8 && StampObj.Badge(8, false) == 0 && StampObj.Badge(7, true) == 3 && StampObj.Badge(3, false) == 7,
+                "fajfka a otazník ↔ v kroužku");
             Need(StampObj.Badge(5, true) == 5 && StampObj.Badge(2, false) == 2, "značky bez dvojice zůstanou");
         }
 
@@ -384,32 +405,9 @@ namespace PaintBoy.Tests
                 Need(dup.Count == 0 && items.All(x => x.Trim().Length > 0), name + ": duplicity " + string.Join(" ", dup));
             }
             foreach (var x in new[] { "α", "SpO₂", "℞", "α" }) PaintBoy.UI.Symbols.Remember(x);
-            Need(PaintBoy.UI.Symbols.Recent().SequenceEqual(new[] { "α", "℞", "SpO₂" }), "naposledy použité: " + string.Join(" ", PaintBoy.UI.Symbols.Recent()));
+            Need(PaintBoy.UI.Symbols.Recent().SequenceEqual(new[] { "α", "℞", "SpO₂" }),
+                "naposledy použité: " + string.Join(" ", PaintBoy.UI.Symbols.Recent()));
             Settings.Reset();
-        }
-
-        public static void TestPrintFitsPage()
-        {
-            var margins = new RectangleF(50, 50, 650, 900);
-            var big = PaintBoy.UI.MainForm.PageRect(new Size(1920, 1080), 96, margins);
-            Need(Math.Abs(big.Width - 650) < 0.5f && Math.Abs(big.Height - 365.6f) < 0.5f && big.Y == 50, "velký snímek se zmenší na šířku stránky: " + big);
-            var small = PaintBoy.UI.MainForm.PageRect(new Size(300, 200), 96, margins);
-            Need(Math.Abs(small.Width - 312.5f) < 0.5f && Math.Abs(small.X - (50 + (650 - 312.5f) / 2)) < 0.5f, "malý obrázek ve skutečné velikosti, uprostřed: " + small);
-        }
-
-        public static void TestRecoveryFindsOrphans()
-        {
-            string dir = Path.Combine(Path.GetTempPath(), "pb-obnova-" + Guid.NewGuid().ToString("N"));
-            Recovery.Init(dir);
-            using (var b = Raster.New(20, 10, Color.Red)) Need(Recovery.Write(b, @"C:\x\a.png", "a.png"), "zápis zálohy");
-            Need(Recovery.Orphans().Count == 0, "vlastní záloha není sirotek");
-            File.Copy(Path.Combine(dir, Recovery.Id + ".png"), Path.Combine(dir, "20000101-000000-7.png"));
-            File.WriteAllText(Path.Combine(dir, "20000101-000000-7.txt"), "original=C:\\data\\b.png\ntitle=b.png\n");
-            var o = Recovery.Orphans();
-            Need(o.Count == 1 && o[0].Original == @"C:\data\b.png" && o[0].Title == "b.png", "sirotek nalezen s cestou: " + string.Join(";", o.Select(x => x.Original)));
-            Recovery.Remove(o[0]);
-            Recovery.Shutdown();
-            Need(!Directory.Exists(dir), "čistý konec smaže zálohu i prázdnou složku");
         }
 
         public static void TestColorReplaceAndLassoMask()
@@ -422,7 +420,8 @@ namespace PaintBoy.Tests
                 var m = Raster.ColorMask(b, Color.Red, 5, out var bbox);
                 Need(m != null && bbox == Rectangle.FromLTRB(5, 5, 50, 30) && m.Count(x => x != 0) == 200, "maska barvy najde obě červené plochy: " + bbox);
                 Raster.ReplaceInStroke(b, new PointF(0, 10), new PointF(59, 10), 4, Color.Red, Color.White, 5, out _);
-                Need(Raster.Pixel(b, 10, 10).ToArgb() == Color.White.ToArgb() && Raster.Pixel(b, 25, 10).ToArgb() == Color.Blue.ToArgb() && Raster.Pixel(b, 10, 6).ToArgb() == Color.Red.ToArgb(),
+                Need(Raster.Pixel(b, 10, 10).ToArgb() == Color.White.ToArgb() && Raster.Pixel(b, 25, 10).ToArgb() == Color.Blue.ToArgb() &&
+                    Raster.Pixel(b, 10, 6).ToArgb() == Color.Red.ToArgb(),
                     "guma na jednu barvu maže jen červenou v tahu");
             }
             var mask = Raster.PolygonMask(new Size(20, 20), new[] { new PointF(10, 0), new PointF(20, 20), new PointF(0, 20) });
@@ -430,7 +429,8 @@ namespace PaintBoy.Tests
             using (var b = Raster.New(40, 40, Color.Gray))
             {
                 Raster.FillMask(b, new Rectangle(10, 10, 20, 20), mask, Color.Yellow);
-                Need(Raster.Pixel(b, 20, 28).ToArgb() == Color.Yellow.ToArgb() && Raster.Pixel(b, 11, 11).ToArgb() == Color.Gray.ToArgb(), "výplň jen uvnitř lasa");
+                Need(Raster.Pixel(b, 20, 28).ToArgb() == Color.Yellow.ToArgb() && Raster.Pixel(b, 11, 11).ToArgb() == Color.Gray.ToArgb(),
+                    "výplň jen uvnitř lasa");
                 Need(Raster.MaskBorderColor(b, new Rectangle(10, 10, 20, 20), mask).ToArgb() == Color.Gray.ToArgb(), "barva okolí lasa");
             }
         }
@@ -472,7 +472,8 @@ namespace PaintBoy.Tests
                     {
                         Need(c.Size == b.Size, ext + " rozměr");
                         if (ext == ".png" || ext == ".bmp" || ext == ".tif") Need(Raster.CountDiff(b, c) == 0, ext + " není bezeztrátový");
-                        if (ext == ".png" && Environment.OSVersion.Platform == PlatformID.Win32NT) Need(Math.Abs(c.HorizontalResolution - 150) < 1, "PNG ztratil DPI: " + c.HorizontalResolution);
+                        if (ext == ".png" && Environment.OSVersion.Platform == PlatformID.Win32NT) Need(Math.Abs(c.HorizontalResolution - 150) < 1,
+                            "PNG ztratil DPI: " + c.HorizontalResolution);
                     }
                 }
                 ImageIO.Save(b, Path.Combine(Tmp, "a.png"), 90);
@@ -513,7 +514,8 @@ namespace PaintBoy.Tests
         {
             using (var b = Raster.New(260, 80, Color.White))
             {
-                var t = new TextObj { Pos = new PointF(8, 10), Text = "Klikni zde", FontName = "Arial", SizePt = 20, Back = 2, C1 = Color.Black, C2 = Color.Red };
+                var t = new TextObj { Pos = new PointF(8, 10), Text = "Klikni zde", FontName = "Arial", SizePt = 20, Back = 2, C1 = Color.Black,
+                    C2 = Color.Red };
                 t.Paint(b);
                 int dark = 0, red = 0;
                 for (int y = 0; y < b.Height; y++)
@@ -542,71 +544,14 @@ namespace PaintBoy.Tests
             if (!string.IsNullOrEmpty(sheet)) using (var s = Glyphs.Sheet(Color.FromArgb(70, 70, 70))) s.Save(sheet, System.Drawing.Imaging.ImageFormat.Png);
         }
 
-        public static void TestOutputNames()
-        {
-            var t = new DateTime(2026, 12, 9, 19, 6, 12);
-            Need(Output.Name(Output.DefaultName, t) == "PaintBoyPic-20261209-190612", "výchozí jméno: " + Output.Name(Output.DefaultName, t));
-            Need(Output.Name("Snímek obrazovky {yyyy-MM-dd}", t) == "Snimek-obrazovky-2026-12-09", "bez diakritiky a mezer: " + Output.Name("Snímek obrazovky {yyyy-MM-dd}", t));
-            Need(Output.Name("  ", t).StartsWith("PaintBoyPic-2026"), "prázdná šablona = výchozí");
-            Need(Output.Clean("Žluťoučký kůň: \"úpěl\" / ďábelské ódy?") == "Zlutoucky-kun-upel-dabelske-ody", "čištění: " + Output.Clean("Žluťoučký kůň: \"úpěl\" / ďábelské ódy?"));
-            Need(Output.Clean("///") == "PaintBoyPic", "nic nezbude = výchozí");
-            string dir = Path.Combine(Tmp, "vystup");
-            Directory.CreateDirectory(dir);
-            var p1 = Output.NextPath(dir, "a", ".png"); File.WriteAllText(p1, "x");
-            var p2 = Output.NextPath(dir, "a", ".png"); File.WriteAllText(p2, "x");
-            Need(Path.GetFileName(p1) == "a.png" && Path.GetFileName(p2) == "a-2.png" && Path.GetFileName(Output.NextPath(dir, "a", ".png")) == "a-3.png", "volné jméno a, a-2, a-3");
-            Need(Output.Downloads().Length > 3 && Output.Dir.EndsWith(Output.FolderName), "složka výstupů ve Stažených souborech: " + Output.Dir);
-            Settings.Set("out.dir", dir);
-            Need(Output.Dir == dir, "vlastní složka výstupů");
-            Settings.Set("out.dir", "");
-        }
-
-        public static void TestKeyMap()
-        {
-            foreach (var k in new[] { Keys.Control | Keys.Shift | Keys.A, Keys.Alt | Keys.D3, Keys.OemOpenBrackets, Keys.Control | Keys.Return, Keys.F2, Keys.Shift | Keys.B, Keys.Tab })
-                Need(KeyMap.Parse(KeyMap.Format(k)) == k, "zápis a čtení klávesy " + KeyMap.Format(k));
-            Need(KeyMap.Parse("Ctrl+Nesmysl") == Keys.None && KeyMap.Parse("") == Keys.None && KeyMap.Parse("Ctrl+") == Keys.None, "neplatný zápis = žádná klávesa");
-            Need(KeyMap.Reserved(Keys.Control | Keys.Alt | Keys.E) != null, "Ctrl+Alt je AltGr");
-            Need(KeyMap.Reserved(Keys.Escape) != null && KeyMap.Reserved(Keys.Space) != null && KeyMap.Reserved(Keys.Alt | Keys.S) != null && KeyMap.Reserved(Keys.ControlKey) != null, "vyhrazené klávesy");
-            Need(KeyMap.Reserved(Keys.Control | Keys.Enter) == null && KeyMap.Reserved(Keys.Alt | Keys.D1) == null && KeyMap.Reserved(Keys.D) == null, "běžné klávesy jdou");
-            Cmd C(string id, params Keys[] d) { var c = new Cmd { Id = id, Text = id, Default = d }; c.Bound.AddRange(d); return c; }
-            var cmds = new Dictionary<string, Cmd> { ["a"] = C("a", Keys.Control | Keys.A), ["b"] = C("b", Keys.B, Keys.Shift | Keys.B), ["c"] = C("c") };
-            var had = KeyMap.Assign(cmds.Values, cmds["c"], Keys.B, -1);
-            Need(had == cmds["b"] && cmds["c"].Bound.SequenceEqual(new[] { Keys.B }) && cmds["b"].Bound.SequenceEqual(new[] { Keys.Shift | Keys.B }), "přiřazení vezme klávesu jinému příkazu");
-            string saved = KeyMap.Save(cmds.Values);
-            Need(saved.Contains("c=B") && saved.Contains("b=Shift+B") && !saved.Contains("a="), "uloží jen změněné: " + saved);
-            KeyMap.ResetAll(cmds.Values);
-            Need(cmds["b"].Bound.Count == 2 && cmds["c"].Bound.Count == 0, "výchozí vše");
-            KeyMap.Load(cmds, saved);
-            Need(cmds["c"].Bound.SequenceEqual(new[] { Keys.B }) && !cmds["b"].Bound.Contains(Keys.B) && KeyMap.Find(cmds.Values, Keys.B) == cmds["c"], "načtení vlastních kláves a vyřešení střetu");
-            KeyMap.Load(cmds, "a=Ctrl+Alt+Q|F5;neznamy=F6;b=");
-            Need(cmds["a"].Bound.SequenceEqual(new[] { Keys.F5 }) && cmds["b"].Bound.Count == 0, "vyhrazené a neznámé se přeskočí, prázdné = bez klávesy");
-            KeyMap.Reset(cmds.Values, cmds["b"]);
-            Need(cmds["b"].Bound.Count == 2 && cmds["c"].Bound.Count == 0, "výchozí jednoho příkazu si vezme klávesu zpět");
-            Need(Cmd.KeyName(Keys.Control | Keys.Shift | Keys.D0) == "Ctrl+Shift+0" && Cmd.KeyName(Keys.Alt | Keys.D1) == "Alt+1" && Cmd.KeyName(Keys.Control | Keys.Return) == "Ctrl+Enter", "jména kláves");
-        }
-
-        public static void TestSettingsSchema()
-        {
-            Need(Settings.Schema.Select(d => d.Key).Distinct().Count() == Settings.Schema.Length, "duplicitní klíč v schématu");
-            Settings.Set("width.pen", 9999);
-            Need(Settings.Int("width.pen") == 64, "mez tloušťky");
-            Settings.Set("width.pen", 3);
-            Need(Settings.Palette().Count == Settings.PaletteSize, "paleta 32 barev");
-            foreach (var d in Settings.Schema)
-                if (d.Min != double.MinValue && double.TryParse(d.Default, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v))
-                    Need(v >= d.Min && v <= d.Max, $"výchozí {d.Key} = {d.Default} leží mimo meze {d.Min}–{d.Max}");
-            Settings.AddRecent(@"C:\a.png"); Settings.AddRecent(@"C:\b.png"); Settings.AddRecent(@"C:\A.PNG");
-            Need(Settings.Recent().Count == 2 && Settings.Recent()[0] == @"C:\A.PNG", "seznam posledních bez duplicit");
-            Settings.Save(); Settings.Load(Settings.FilePath);
-            Need(Settings.Recent().Count == 2, "uložení a načtení nastavení");
-        }
-
         public static void TestVersionMatchesProjectJson()
         {
             string dir = AppDomain.CurrentDomain.BaseDirectory;
             string pj = null;
-            for (var d = new DirectoryInfo(dir); d != null; d = d.Parent) if (File.Exists(Path.Combine(d.FullName, "project.json"))) { pj = Path.Combine(d.FullName, "project.json"); break; }
+            for (var d = new DirectoryInfo(dir); d != null; d = d.Parent) if (File.Exists(Path.Combine(d.FullName, "project.json")))
+            {
+                pj = Path.Combine(d.FullName, "project.json"); break;
+            }
             if (pj == null) return;
             var v = typeof(Settings).Assembly.GetName().Version;
             string ver = $"{v.Major}.{v.Minor}.{v.Build}";

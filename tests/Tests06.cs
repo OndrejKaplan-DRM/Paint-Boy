@@ -89,7 +89,8 @@ namespace PaintBoy.Tests
                 (P("PaintBoyPic-20200101.png"), old), (P("x" + stamp + ".png"), old),
             };
             var m = Tidy.Candidates(mixed, Output.DefaultName, now, 256, 0).Select(System.IO.Path.GetFileName).OrderBy(x => x).ToList();
-            Need(m.Count == 3 && m.All(x => x.StartsWith(stamp)) && !m.Any(x => x.Contains("faktura") || x.Contains("upraveno")), "jen přesný tvar šablony: " + string.Join(", ", m));
+            Need(m.Count == 3 && m.All(x => x.StartsWith(stamp)) && !m.Any(x => x.Contains("faktura") || x.Contains("upraveno")),
+                "jen přesný tvar šablony: " + string.Join(", ", m));
             var photos = new List<(string, DateTime)> { (P("IMG_1234.jpg"), old), (P("IMG-2020.jpg"), old), (P("IMG-20200101.jpg"), old), (P("IMG.jpg"), old) };
             var ph = Tidy.Candidates(photos, "IMG-{yyyyMMdd}", now, 256, 0).Select(System.IO.Path.GetFileName).ToList();
             Need(ph.Count == 1 && ph[0] == "IMG-20200101.jpg", "šablona „IMG-{yyyyMMdd}“ nesebere fotky IMG_1234: " + string.Join(", ", ph));

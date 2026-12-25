@@ -259,10 +259,15 @@ namespace PaintBoy.UI
             F.CurrentTool.Commit();
             await MoveTo(OnButton("done"));
             await Tap();
-            Button("done")?.Select();
-            F.Canvas.Toast("✓ Zkopírováno a uloženo");
-            Results.Add(Raster.Copy(F.Doc.Bmp, F.Doc.Bounds));
-            await Wait(1400);
+            var done = Button("done") as ToolStripButton;
+            if (done != null) done.Checked = true;              // stisknuté jen na chvíli (Select by ho nechal zvýrazněné až do konce)
+            try
+            {
+                F.Canvas.Toast("✓ Zkopírováno a uloženo");
+                Results.Add(Raster.Copy(F.Doc.Bmp, F.Doc.Bounds));
+                await Wait(1400);
+            }
+            finally { if (done != null) done.Checked = false; }
         }
 
         /// <summary>Vymyšlená obrazovka, táhnutí výřezu a obrázek v Paint-Boyi.</summary>

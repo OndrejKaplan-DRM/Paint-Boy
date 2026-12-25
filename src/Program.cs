@@ -15,6 +15,7 @@ namespace PaintBoy
         public readonly System.Collections.Generic.List<string> More = new System.Collections.Generic.List<string>();   // další soubory („Odeslat do“ jich pošle víc): každý do vlastního okna
         public bool New;               // --new: nové okno, i když Paint-Boy běží na pozadí
         public bool Clip;              // --clip: otevřít obrázek ze schránky
+        public string Shot;            // --shot JMÉNO: převzít výřez, který jiné okno odložilo mezi zahozené (měl nad sebou dialog)
         public string SelfTestDir;     // --selftest SLOŽKA: zkouška ve skutečném okně, výsledek selftest.json
         public string ProbeFile;       // --startup-probe SOUBOR: zapíše čas do prvního vykreslení a skončí
         public string SettingsPath;    // --settings SOUBOR: jiné nastavení (testy startují čistě)
@@ -32,6 +33,7 @@ namespace PaintBoy
                 switch (a.ToLowerInvariant())
                 {
                     case "--clip": case "/clip": o.Clip = true; break;
+                    case "--shot": o.Shot = Next(); o.New = true; break;
                     case "--selftest": o.SelfTestDir = Next(); break;
                     case "--startup-probe": o.ProbeFile = Next(); break;
                     case "--settings": o.SettingsPath = Next(); break;
@@ -53,6 +55,16 @@ namespace PaintBoy
         public static string Version
         {
             get { var v = typeof(Program).Assembly.GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; }
+        }
+        /// <summary>Z čeho je tohle exe: zkratka commitu a jeho datum, doplní build.py při sestavení („2129285 z 25. 12. 2026“). Mimo build.py prázdné.</summary>
+        public static string BuildInfo
+        {
+            get
+            {
+                var info = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Program).Assembly)?.InformationalVersion ?? "";
+                var m = System.Text.RegularExpressions.Regex.Match(info, @"\+([0-9a-f]{7,})\.(\d{4})-(\d\d)-(\d\d)$");
+                return m.Success ? $"{m.Groups[1].Value} z {int.Parse(m.Groups[4].Value)}. {int.Parse(m.Groups[3].Value)}. {m.Groups[2].Value}" : "";
+            }
         }
         public static Options Opt;
         static UI.MainForm form;

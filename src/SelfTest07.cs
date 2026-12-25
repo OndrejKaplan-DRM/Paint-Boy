@@ -28,13 +28,16 @@ namespace PaintBoy
             Use("select"); F.SetColor(Color.Green, 1); Use("rect");
             Need("barva zvolená ve výběru přejde na další nástroj (obdélník)", SameColor(F.C1, Color.Green), Settings.ToHex(F.C1));
             Use("text"); Use("picker"); F.SetColor(Color.Blue, 1); F.RestorePreviousTool(); Pump();
-            Need("kapátko: nabraná barva patří nástroji, ke kterému se vrátí", F.CurrentTool.Id == "text" && SameColor(F.C1, Color.Blue), F.CurrentTool.Id + " " + Settings.ToHex(F.C1));
-            Need("barvy nástrojů se ukládají do nastavení", Settings.Str("tool.colors").Contains("arrow=#000000") && Settings.Str("tool.colors").Contains("text=#0000FF"), Settings.Str("tool.colors"));
+            Need("kapátko: nabraná barva patří nástroji, ke kterému se vrátí", F.CurrentTool.Id == "text" && SameColor(F.C1, Color.Blue),
+                F.CurrentTool.Id + " " + Settings.ToHex(F.C1));
+            Need("barvy nástrojů se ukládají do nastavení", Settings.Str("tool.colors").Contains("arrow=#000000") &&
+                Settings.Str("tool.colors").Contains("text=#0000FF"), Settings.Str("tool.colors"));
 
             // lišta: Výřez a Vložit s textem
             var items = F.Bar.Items.Cast<ToolStripItem>().ToList();
             var cap = items.FirstOrDefault(i => (i.Tag as Cmd)?.Id == "capture"); var paste = items.FirstOrDefault(i => (i.Tag as Cmd)?.Id == "paste");
-            Need("na liště je Výřez a Vložit i s textem", cap?.Text == "Výřez" && paste?.Text == "Vložit" && cap.DisplayStyle == ToolStripItemDisplayStyle.ImageAndText,
+            Need("na liště je Výřez a Vložit i s textem", cap?.Text == "Výřez" && paste?.Text == "Vložit" &&
+                cap.DisplayStyle == ToolStripItemDisplayStyle.ImageAndText,
                 (cap?.Text ?? "–") + " / " + (paste?.Text ?? "–"));
 
             // pravé tlačítko na objektu
@@ -44,7 +47,8 @@ namespace PaintBoy
             var onArrow = new PointF(300, 220); var onRect = new PointF(200, 180); var cross = new Point(200, 220);
             var a = F.ObjectActions(onArrow);
             Need("pravé tlačítko na šipce: Upravit, Kopie, Do popředí (už je navrchu), Smazat",
-                a.Select(x => x.Id).SequenceEqual(new[] { "edit", "dup", "front", "delete" }) && a.First(x => x.Id == "delete").Enabled && !a.First(x => x.Id == "front").Enabled,
+                a.Select(x => x.Id).SequenceEqual(new[] { "edit", "dup", "front", "delete" }) && a.First(x => x.Id == "delete").Enabled &&
+                    !a.First(x => x.Id == "front").Enabled,
                 string.Join(" ", a.Select(x => x.Id + (x.Enabled ? "+" : "-"))));
             var r = F.ObjectActions(onRect);
             Need("na obdélníku pod šipkou: Do popředí jde, smazat ne (přes něj se kreslilo)",
@@ -53,7 +57,8 @@ namespace PaintBoy
             bool arrowOnTop = Raster.Pixel(D.Bmp, cross.X, cross.Y).R > 150;
             r.First(x => x.Id == "front").Run(); Pump();
             var px = Raster.Pixel(D.Bmp, cross.X, cross.Y);
-            Need("Do popředí: obdélník je přes šipku", arrowOnTop && px.R < 80 && px.G < 80 && D.History.Steps[D.History.Pos - 1].Label == "Obdélník", Settings.ToHex(px));
+            Need("Do popředí: obdélník je přes šipku", arrowOnTop && px.R < 80 && px.G < 80 && D.History.Steps[D.History.Pos - 1].Label == "Obdélník",
+                Settings.ToHex(px));
             if (F.Canvas.ObjectMenu != null && F.Canvas.ObjectMenu(onRect, Point.Round(F.Canvas.ToView(onRect))))
             {
                 Pump(); ShotWindow("nabidka-objekt.png", false); F.LastObjectMenu?.Close(); Pump();
@@ -68,7 +73,8 @@ namespace PaintBoy
             var l = F.ObjectActions(new PointF(600, 400));
             l.First(x => x.Id == "dup").Run(); Pump();
             var copy = (F.CurrentTool as ObjTool).Live as Model.LineObj;
-            Need("Kopie vedle u rozdělané šipky: nová živá šipka o 12 px vedle", copy != null && copy != live && Math.Abs(copy.A.X - 512) < 0.5f, copy?.A.ToString());
+            Need("Kopie vedle u rozdělané šipky: nová živá šipka o 12 px vedle", copy != null && copy != live && Math.Abs(copy.A.X - 512) < 0.5f,
+                copy?.A.ToString());
             F.CurrentTool.Commit();
             Use("pencil");
             Need("u tužky pravé tlačítko zůstává barvou 2 (žádná nabídka)", F.ObjectActions(new PointF(600, 400)).Count == 0);

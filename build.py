@@ -41,8 +41,18 @@ def manifest():
     return text.replace("{verze}", json.load(open(os.path.join(ROOT, "project.json"), encoding="utf-8"))["version"])
 
 
+def revision():
+    """Z čeho se staví: zkratka commitu a jeho datum pro okno O aplikaci (git rev-parse); bez gitu prázdné."""
+    try:
+        sha = subprocess.run(["git", "rev-parse", "--short=7", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        day = subprocess.run(["git", "log", "-1", "--format=%cs"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        return f"{sha}.{day}"
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
 def build():
-    if run(["dotnet", "build", "src/PaintBoy.csproj", "-c", "Release", "-nologo", "-v", "q"]) != 0:
+    if run(["dotnet", "build", "src/PaintBoy.csproj", "-c", "Release", "-nologo", "-v", "q", f"-p:SourceRevisionId={revision()}"]) != 0:
         sys.exit("sestavení selhalo")
     out = os.path.join(ROOT, "src", "bin", "Release", "net48")
     shutil.rmtree(DIST, ignore_errors=True)

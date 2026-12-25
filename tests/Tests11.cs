@@ -23,7 +23,8 @@ namespace PaintBoy.Tests
         }
 
         /// <summary>Okno s otevřeným souborem, jedna nakreslená čára a uložení (Ctrl+S, nebo jiný způsob). Vrátí otázky a cestu, kam se uložilo.</summary>
-        static (List<string> asked, string saved, string status) OpenDrawSave(string path, DialogResult answer, Action beforeSave = null, Func<MainForm, bool> save = null)
+        static (List<string> asked, string saved, string status) OpenDrawSave(string path, DialogResult answer, Action beforeSave = null, Func<MainForm,
+            bool> save = null)
         {
             var asked = new List<string>();
             Dialogs.AskHook = (text, buttons) => { asked.Add(text); return buttons == MessageBoxButtons.OK ? DialogResult.OK : answer; };
@@ -58,7 +59,10 @@ namespace PaintBoy.Tests
             yield return ("Ctrl+S s vypnutými verzemi", (f, c) => Go(f, DialogResult.Cancel, null, false, c));
             yield return ("Ano při zavírání", (f, c) => Go(f, DialogResult.Yes, w => w.AskSave(), true, c));
             yield return ("Ano při zavírání s vypnutými verzemi", (f, c) => Go(f, DialogResult.Yes, w => w.AskSave(), false, c));
-            yield return ("Uložit přes původní soubor", (f, c) => Go(f, DialogResult.Cancel, w => { w.Commands["saveover"].Run(); return !w.Doc.Dirty; }, true, c));
+            yield return ("Uložit přes původní soubor", (f, c) => Go(f, DialogResult.Cancel, w =>
+            {
+                w.Commands["saveover"].Run(); return !w.Doc.Dirty;
+            }, true, c));
         }
 
         static void OriginalSurvives(string file, byte[] content, string what)
@@ -66,7 +70,8 @@ namespace PaintBoy.Tests
             foreach (var way in SaveWays())
             {
                 File.WriteAllBytes(file, content);
-                way.run(file, (saved, asked) => Need(File.ReadAllBytes(file).SequenceEqual(content), $"{what}: {way.name} změnil původní soubor (uloženo {saved}, dotazů {asked.Count})"));
+                way.run(file, (saved, asked) => Need(File.ReadAllBytes(file).SequenceEqual(content),
+                    $"{what}: {way.name} změnil původní soubor (uloženo {saved}, dotazů {asked.Count})"));
             }
         }
 
@@ -103,14 +108,16 @@ namespace PaintBoy.Tests
                         SaveNoise("spolecny.png", 42);
                         File.SetLastWriteTimeUtc(png, DateTime.UtcNow.AddSeconds(5));
                         foreign = File.ReadAllBytes(png);
-                    }, way.name.StartsWith("Ano") ? f => f.AskSave() : way.name.StartsWith("Uložit přes") ? f => { f.Commands["saveover"].Run(); return true; } : (Func<MainForm, bool>)null);
+                    }, way.name.StartsWith("Ano") ? f => f.AskSave() : way.name.StartsWith("Uložit přes") ? f => { f.Commands["saveover"].Run(); return true;
+                    } : (Func<MainForm, bool>)null);
                 }
                 finally { Settings.Set("save.version", true); }
                 bool untouched = File.ReadAllBytes(png).SequenceEqual(foreign);
                 bool beside = Directory.GetFiles(Tmp, "spolecny_puvodni-*.png").Any(p => File.ReadAllBytes(p).SequenceEqual(foreign));
                 bool win = Environment.OSVersion.Platform == PlatformID.Win32NT;
                 Need(untouched || beside || win, $"{way.name}: práce jiného programu zmizela");        // ve Windows je v Koši (hlídá zkouška v okně)
-                Need(untouched == !(way.name.Contains("vypnutými") || way.name.StartsWith("Uložit přes")), $"{way.name}: původní soubor {(untouched ? "zůstal" : "se přepsal")}");
+                Need(untouched == !(way.name.Contains("vypnutými") || way.name.StartsWith("Uložit přes")),
+                    $"{way.name}: původní soubor {(untouched ? "zůstal" : "se přepsal")}");
             }
         }
 
@@ -127,11 +134,14 @@ namespace PaintBoy.Tests
                 try
                 {
                     f.CreateControl(); f.NewBlank(60, 40, Color.White);
-                    Need(!f.SaveAs() && File.ReadAllBytes(taken).SequenceEqual(before) && asked.Count == 1 && asked[0].Contains("foto 24.12.2026.png"), $"Uložit jako „foto 24.12.2026“ bez dotazu přepsalo „foto 24.12.2026.png“ (dotazů {asked.Count})");
+                    Need(!f.SaveAs() && File.ReadAllBytes(taken).SequenceEqual(before) && asked.Count == 1 && asked[0].Contains("foto 24.12.2026.png"),
+                        $"Uložit jako „foto 24.12.2026“ bez dotazu přepsalo „foto 24.12.2026.png“ (dotazů {asked.Count})");
                     answer = DialogResult.Yes; asked.Clear();
-                    Need(f.SaveAs() && asked.Count == 1 && f.Doc.Path == taken && !File.ReadAllBytes(taken).SequenceEqual(before), "Ano = nahradit, s jednou otázkou");
+                    Need(f.SaveAs() && asked.Count == 1 && f.Doc.Path == taken && !File.ReadAllBytes(taken).SequenceEqual(before),
+                        "Ano = nahradit, s jednou otázkou");
                     bool win = Environment.OSVersion.Platform == PlatformID.Win32NT;
-                    Need(win || Directory.GetFiles(Tmp, "foto 24.12.2026_puvodni-*.png").Any(p => File.ReadAllBytes(p).SequenceEqual(before)), "nahrazený obsah zůstal vedle (ve Windows je v Koši)");
+                    Need(win || Directory.GetFiles(Tmp, "foto 24.12.2026_puvodni-*.png").Any(p => File.ReadAllBytes(p).SequenceEqual(before)),
+                        "nahrazený obsah zůstal vedle (ve Windows je v Koši)");
                 }
                 finally { Dialogs.AskHook = null; Dialogs.CommonHook = null; f.SkipSavePrompt = true; }
         }
@@ -148,12 +158,14 @@ namespace PaintBoy.Tests
                 Need(File.ReadAllBytes(f).SequenceEqual(two), "nový obsah i bez výměny souborů");
                 SafeFile.Write(f, three, bak);
                 Need(File.ReadAllBytes(f).SequenceEqual(three) && File.ReadAllBytes(bak).SequenceEqual(two), "starý obsah v záloze");
-                Need(Directory.GetFiles(Tmp, "*svazek*").Length == 2, "nic navíc nezbylo: " + string.Join(", ", Directory.GetFiles(Tmp, "*svazek*").Select(Path.GetFileName)));
+                Need(Directory.GetFiles(Tmp, "*svazek*").Length == 2, "nic navíc nezbylo: " + string.Join(", ",
+                    Directory.GetFiles(Tmp, "*svazek*").Select(Path.GetFileName)));
 
                 // výměna skončila v půlce: cíl už je odsunutý (chyby 1176 a 1177 funkce ReplaceFile)
                 SafeFile.Swap = (tmp, path, backup) => { File.Move(path, path + ".odsunuty"); throw new IOException("půlka"); };
                 SafeFile.Write(f, one);
-                Need(File.ReadAllBytes(f).SequenceEqual(one) && File.ReadAllBytes(f + ".odsunuty").SequenceEqual(three), "po půlce výměny je na místě nový obsah a starý nezmizel");
+                Need(File.ReadAllBytes(f).SequenceEqual(one) && File.ReadAllBytes(f + ".odsunuty").SequenceEqual(three),
+                    "po půlce výměny je na místě nový obsah a starý nezmizel");
 
                 // nový soubor zmizel (odpojený disk): původní se vrátí
                 SafeFile.Swap = (tmp, path, backup) => { File.Delete(tmp); throw new IOException("disk pryč"); };
@@ -178,9 +190,14 @@ namespace PaintBoy.Tests
                     File.Delete(f);
                     using (var b = Noise(320, 260, 71)) ImageIO.Save(b, f, 90);                 // asi 250 kB: podruhé se už vedle nevejde
                     var before = File.ReadAllBytes(f); bool threw = false;
-                    using (var b = Noise(320, 260, 72)) try { ImageIO.Save(b, f, 90); } catch (IOException e) { threw = true; Console.WriteLine("     " + e.Message); }
+                    using (var b = Noise(320, 260, 72)) try
+                    {
+                        ImageIO.Save(b, f, 90);
+                    }
+                    catch (IOException e) { threw = true; Console.WriteLine("     " + e.Message); }
                     Need(threw, "plný disk musí ohlásit chybu");
-                    Need(File.ReadAllBytes(f).SequenceEqual(before) && Directory.GetFiles(dir).Length == 1, "původní soubor je celý a nic po uložení nezbylo: " + string.Join(", ", Directory.GetFiles(dir)));
+                    Need(File.ReadAllBytes(f).SequenceEqual(before) && Directory.GetFiles(dir).Length == 1,
+                        "původní soubor je celý a nic po uložení nezbylo: " + string.Join(", ", Directory.GetFiles(dir)));
                     using (var b = ImageIO.Load(f, out _)) Need(b.Width == 320, "původní obrázek jde otevřít");
                     using (var b = Noise(40, 30, 73)) ImageIO.Save(b, f, 90);
                     Need(File.ReadAllBytes(f).Length < before.Length, "menší obrázek se na stejný disk vejde a uloží");
@@ -196,13 +213,15 @@ namespace PaintBoy.Tests
             {
                 using (var a = Noise(40, 30, 7)) Need(Recovery.Write(a, @"C:\x\a.png", "a.png"), "první záloha");
                 string img = Directory.GetFiles(dir, "*.png").Single(); var first = File.ReadAllBytes(img);
-                Need(Directory.GetFiles(dir, "*.txt").Length == 1 && !Directory.GetFiles(dir).Any(p => p.EndsWith("tmp")), "obraz i popis, bez dočasných souborů");
+                Need(Directory.GetFiles(dir, "*.txt").Length == 1 && !Directory.GetFiles(dir).Any(p => p.EndsWith("tmp")),
+                    "obraz i popis, bez dočasných souborů");
                 SafeFile.Swap = (tmp, path, backup) => { File.Delete(tmp); throw new IOException("plný disk"); };
                 using (var b = Noise(40, 30, 8)) Need(!Recovery.Write(b, @"C:\x\a.png", "a.png"), "druhá záloha se nepovede");
                 Need(File.ReadAllBytes(img).SequenceEqual(first), "minulá záloha po pádu pořád platí");
                 SafeFile.Swap = SafeFile.WindowsSwap;
                 using (var b = Noise(40, 30, 8)) Need(Recovery.Write(b, null, "b"), "další záloha se povede");
-                Need(!File.ReadAllBytes(img).SequenceEqual(first) && File.ReadAllText(Directory.GetFiles(dir, "*.txt").Single()).Contains("title=b"), "nový obraz i popis");
+                Need(!File.ReadAllBytes(img).SequenceEqual(first) && File.ReadAllText(Directory.GetFiles(dir, "*.txt").Single()).Contains("title=b"),
+                    "nový obraz i popis");
             }
             finally { SafeFile.Swap = SafeFile.WindowsSwap; Recovery.Shutdown(); if (old != null) Recovery.Init(old); }
         }
@@ -230,7 +249,8 @@ namespace PaintBoy.Tests
             {
                 var photo = FullPhoto(big);
                 var info = PhotoInfo.Read(photo);
-                Need(info.Any && info.HasPlace && info.Taken == "2024:11:24 06:05:04", (big ? "Motorola" : "Intel") + ": údaje ze zkušební fotky, datum „" + info.Taken + "“");
+                Need(info.Any && info.HasPlace && info.Taken == "2024:11:24 06:05:04",
+                    (big ? "Motorola" : "Intel") + ": údaje ze zkušební fotky, datum „" + info.Taken + "“");
                 using (var b = Noise(120, 80, 5))
                     foreach (var ext in new[] { ".jpg", ".png", ".tif" })
                     {
@@ -238,14 +258,18 @@ namespace PaintBoy.Tests
                         ImageIO.Save(b, f, 90, null, info);
                         var data = File.ReadAllBytes(f); var back = PhotoInfo.Read(data);
                         Need(back.HasPlace && back.Taken == info.Taken, ext + ": datum a místo po uložení");
-                        Need(!Contains(data, "NAHLED-PRED-UPRAVOU") && !Contains(data, "TAJNA-POZNAMKA-VYROBCE"), ext + ": náhled a poznámky výrobce se nesmí přenést (ukazují obraz před úpravou)");
+                        Need(!Contains(data, "NAHLED-PRED-UPRAVOU") && !Contains(data, "TAJNA-POZNAMKA-VYROBCE"),
+                            ext + ": náhled a poznámky výrobce se nesmí přenést (ukazují obraz před úpravou)");
                         Need(Contains(data, "Canon"), ext + ": výrobce fotoaparátu");
-                        using (var c = ImageIO.Load(f, out _)) Need(c.Size == b.Size && (ext == ".jpg" || Raster.CountDiff(b, c) == 0), ext + ": obraz je po vložení údajů v pořádku a neotočený");
+                        using (var c = ImageIO.Load(f, out _)) Need(c.Size == b.Size && (ext == ".jpg" || Raster.CountDiff(b, c) == 0),
+                            ext + ": obraz je po vložení údajů v pořádku a neotočený");
                         ImageIO.Save(b, f, 90, null, back);
                         Need(PhotoInfo.Read(File.ReadAllBytes(f)).Taken == info.Taken, ext + ": i po druhém uložení");
                     }
             }
-            using (var b = Noise(20, 20, 6)) Need(ImageIO.Encode(b, ".gif", 90).SequenceEqual(PhotoInfo.Read(FullPhoto(false)).Embed(ImageIO.Encode(b, ".gif", 90), 20, 20)), "GIF a BMP údaje nenesou a zůstanou beze změny");
+            using (var b = Noise(20, 20, 6)) Need(ImageIO.Encode(b, ".gif",
+                90).SequenceEqual(PhotoInfo.Read(FullPhoto(false)).Embed(ImageIO.Encode(b, ".gif", 90), 20, 20)),
+                "GIF a BMP údaje nenesou a zůstanou beze změny");
         }
 
         /// <summary>Fotka z mobilu má barevný profil (Display P3). Windows při otevření přepočítají barvy do sRGB, takže profil do uloženého
@@ -255,12 +279,15 @@ namespace PaintBoy.Tests
             string f = Path.Combine(Tmp, "profil.jpg");
             byte[] jpg; using (var b = Raster.New(64, 48, Color.FromArgb(200, 60, 60))) jpg = ImageIO.Encode(b, ".jpg", 100);
             var icc = DisplayP3(); int len = icc.Length + 16;
-            File.WriteAllBytes(f, jpg.Take(2).Concat(new byte[] { 0xFF, 0xE2, (byte)(len >> 8), (byte)len }).Concat(System.Text.Encoding.ASCII.GetBytes("ICC_PROFILE\0")).Concat(new byte[] { 1, 1 }).Concat(icc).Concat(jpg.Skip(2)).ToArray());
+            File.WriteAllBytes(f, jpg.Take(2).Concat(new byte[] { 0xFF, 0xE2, (byte)(len >> 8),
+                (byte)len }).Concat(System.Text.Encoding.ASCII.GetBytes("ICC_PROFILE\0")).Concat(new byte[] { 1,
+                1 }).Concat(icc).Concat(jpg.Skip(2)).ToArray());
             using (var b = ImageIO.Load(f, out _))
             {
                 var c = b.GetPixel(30, 20);
                 Console.WriteLine($"     profil Display P3: 200,60,60 → {c.R},{c.G},{c.B} (přepočet do sRGB má dát asi 218,42,52)");
-                Need(Math.Abs(c.R - 200) + Math.Abs(c.G - 60) + Math.Abs(c.B - 60) < 12 || Math.Abs(c.R - 218) + Math.Abs(c.G - 42) + Math.Abs(c.B - 52) < 24, "barvy po otevření: " + c);
+                Need(Math.Abs(c.R - 200) + Math.Abs(c.G - 60) + Math.Abs(c.B - 60) < 12 || Math.Abs(c.R - 218) + Math.Abs(c.G - 42) + Math.Abs(c.B - 52) < 24,
+                    "barvy po otevření: " + c);
                 bool converted = Math.Abs(c.R - 218) < 9 && Math.Abs(c.G - 42) < 9;
                 ImageIO.Save(b, f, 95, null, PhotoInfo.Read(File.ReadAllBytes(f)));
                 Need(!converted || !Contains(File.ReadAllBytes(f), "ICC_PROFILE"), "přepočítané barvy nesmí dostat starý profil");
@@ -284,9 +311,15 @@ namespace PaintBoy.Tests
                 ("rTRC", curve), ("gTRC", curve), ("bTRC", curve),
             };
             int data = 128 + 4 + 12 * tags.Count, at = data; var table = new List<byte>(Be((uint)tags.Count)); var body = new List<byte>();
-            foreach (var (id, v) in tags) { table.AddRange(A(id)); table.AddRange(Be((uint)at)); table.AddRange(Be((uint)v.Length)); body.AddRange(v); while (body.Count % 4 != 0) body.Add(0); at = data + body.Count; }
-            o.AddRange(Be((uint)at)); o.AddRange(new byte[4]); o.AddRange(Be(0x02100000)); o.AddRange(A("mntrRGB XYZ ")); o.AddRange(new byte[] { 7, 0xE6, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0 });
-            o.AddRange(A("acspMSFT")); o.AddRange(new byte[4 + 4 + 4 + 8 + 4]); o.AddRange(Fix(0.9642)); o.AddRange(Fix(1)); o.AddRange(Fix(0.8249)); o.AddRange(new byte[128 - o.Count]);
+            foreach (var (id, v) in tags)
+            {
+                table.AddRange(A(id)); table.AddRange(Be((uint)at)); table.AddRange(Be((uint)v.Length));
+                body.AddRange(v); while (body.Count % 4 != 0) body.Add(0); at = data + body.Count;
+            }
+            o.AddRange(Be((uint)at)); o.AddRange(new byte[4]); o.AddRange(Be(0x02100000)); o.AddRange(A("mntrRGB XYZ "));
+            o.AddRange(new byte[] { 7, 0xE6, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0 });
+            o.AddRange(A("acspMSFT")); o.AddRange(new byte[4 + 4 + 4 + 8 + 4]); o.AddRange(Fix(0.9642)); o.AddRange(Fix(1)); o.AddRange(Fix(0.8249));
+            o.AddRange(new byte[128 - o.Count]);
             return o.Concat(table).Concat(body).ToArray();
         }
 
@@ -301,7 +334,8 @@ namespace PaintBoy.Tests
                     if (n % 5 == 0) Array.Resize(ref d, r.Next(4, d.Length));
                     var info = PhotoInfo.Read(d);                                       // poškozené údaje nesmí nic shodit ani zkazit uložený obraz
                     foreach (var ext in new[] { ".png", ".jpg" })
-                        using (var ms = new MemoryStream(info.Embed(ImageIO.Encode(b, ext, 90), 30, 20))) using (var img = Image.FromStream(ms)) Need(img.Width == 30, "obraz s poškozenými údaji");
+                        using (var ms = new MemoryStream(info.Embed(ImageIO.Encode(b, ext, 90), 30,
+                            20))) using (var img = Image.FromStream(ms)) Need(img.Width == 30, "obraz s poškozenými údaji");
                 }
         }
 
@@ -359,7 +393,14 @@ namespace PaintBoy.Tests
         static byte[] DeepPng(int w, int h)
         {
             var raw = new MemoryStream();
-            for (int y = 0; y < h; y++) { raw.WriteByte(0); for (int x = 0; x < w; x++) for (int c = 0; c < 3; c++) { int v = (x * 65535 / w + y * 37) & 0xFFFF; raw.WriteByte((byte)(v >> 8)); raw.WriteByte((byte)v); } }
+            for (int y = 0; y < h; y++)
+            {
+                raw.WriteByte(0);
+                for (int x = 0; x < w; x++) for (int c = 0; c < 3; c++)
+                {
+                    int v = (x * 65535 / w + y * 37) & 0xFFFF; raw.WriteByte((byte)(v >> 8)); raw.WriteByte((byte)v);
+                }
+            }
             var z = new MemoryStream(); z.WriteByte(0x78); z.WriteByte(0x01);
             using (var df = new System.IO.Compression.DeflateStream(z, System.IO.Compression.CompressionMode.Compress, true)) raw.WriteTo(df);
             uint a = 1, b = 0; foreach (byte v in raw.ToArray()) { a = (a + v) % 65521; b = (b + a) % 65521; }
@@ -383,11 +424,15 @@ namespace PaintBoy.Tests
             var t = new List<byte>();
             void U16(int v) { if (big) { t.Add((byte)(v >> 8)); t.Add((byte)v); } else { t.Add((byte)v); t.Add((byte)(v >> 8)); } }
             void U32(int v) { if (big) { U16(v >> 16 & 0xFFFF); U16(v & 0xFFFF); } else { U16(v & 0xFFFF); U16(v >> 16 & 0xFFFF); } }
-            void Entry(int id, int type, int count, int value) { U16(id); U16(type); U32(count); if (type == 3 && count == 1) { U16(value); U16(0); } else U32(value); }
+            void Entry(int id, int type, int count, int value)
+            {
+                U16(id); U16(type); U32(count); if (type == 3 && count == 1) { U16(value); U16(0); } else U32(value);
+            }
             byte[] A(string s) => System.Text.Encoding.ASCII.GetBytes(s + "\0");
             byte[] make = A("Canon 5D"), date = A("2024:11:24 06:05:04"), note = A("TAJNA-POZNAMKA-VYROBCE"), thumb = A("NAHLED-PRED-UPRAVOU");
             int zero = 8, exif = zero + 2 + 12 * 4 + 4, gps = exif + 2 + 12 * 3 + 4, one = gps + 2 + 12 * 2 + 4, data = one + 2 + 12 * 2 + 4;
-            int pMake = data, pDate = pMake + make.Length + (make.Length & 1), pNote = pDate + date.Length, pLat = pNote + note.Length + (note.Length & 1), pThumb = pLat + 24;
+            int pMake = data, pDate = pMake + make.Length + (make.Length & 1), pNote = pDate + date.Length, pLat = pNote + note.Length + (note.Length & 1),
+                pThumb = pLat + 24;
             t.AddRange(big ? new byte[] { 0x4D, 0x4D, 0, 42 } : new byte[] { 0x49, 0x49, 42, 0 }); U32(zero);
             U16(4); Entry(0x010F, 2, make.Length, pMake); Entry(0x0112, 3, 1, 1); Entry(0x8769, 4, 1, exif); Entry(0x8825, 4, 1, gps); U32(one);
             U16(3); Entry(0x9003, 2, date.Length, pDate); Entry(0x927C, 7, note.Length, pNote); Entry(0xA002, 3, 1, 4000); U32(0);
@@ -397,7 +442,8 @@ namespace PaintBoy.Tests
             Put(make); Put(date); Put(note); foreach (int v in new[] { 50, 1, 4, 1, 30, 1 }) U32(v); Put(thumb);
             byte[] jpg; using (var b = Noise(120, 80, 5)) jpg = ImageIO.Encode(b, ".jpg", 90);
             int len = t.Count + 8;
-            return jpg.Take(2).Concat(new byte[] { 0xFF, 0xE1, (byte)(len >> 8), (byte)len }).Concat(System.Text.Encoding.ASCII.GetBytes("Exif\0\0")).Concat(t).Concat(jpg.Skip(2)).ToArray();
+            return jpg.Take(2).Concat(new byte[] { 0xFF, 0xE1, (byte)(len >> 8),
+                (byte)len }).Concat(System.Text.Encoding.ASCII.GetBytes("Exif\0\0")).Concat(t).Concat(jpg.Skip(2)).ToArray();
         }
 
         static string ExifDate(string path)

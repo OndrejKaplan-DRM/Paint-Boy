@@ -245,6 +245,11 @@ Enter = všechny monitory, Esc nebo pravé tlačítko = zrušit. **Výřez se zp
 vyfotit otevřená nabídka; klik na odpočet ho zruší. **Zopakovat poslední výřez** (Shift+PrtSc) vezme stejné místo bez vybírání;
 když ten monitor už není připojený, řekne to a obrázek nechá být. Na každém monitoru se fotí v jeho skutečných
 bodech, i když má jiné měřítko než ten, na kterém Paint-Boy běží (1.1.1). Všechny zvláštní výřezy jsou v Soubor → **Další výřezy**.
+**Ctrl+PrtSc nad otevřeným dialogem (1.3)** – třeba uprostřed Uložit jako: výřez se otevře ve vlastním okně Paint-Boye, dialog i rozdělaný
+obrázek zůstanou, jak byly. Kdyby okno spustit nešlo, výřez je ve schránce a stavový řádek to řekne.
+
+**Víc monitorů (1.3):** po přesunu na monitor s jiným měřítkem (nebo po jeho změně ve Windows) se okno samo přestaví v jeho velikosti, takže
+písmo i kresba jsou ostré. Obrázek, historie, nástroj, zoom i rozepsaný text zůstanou. S otevřeným dialogem a během průvodce počká, až skončí.
 
 **Výřez dlouhé stránky (1.1):** posuň stránku na začátek, Soubor → Další výřezy → Výřez dlouhé stránky, táhni přes obsah (bez posuvníku)
 a pusť. Paint-Boy posouvá kolečkem dolů, počká, až se stránka ustálí, a snímky slepí podle shodných řádků; pevná lišta nahoře, patička,
@@ -261,8 +266,10 @@ zruší jen kopii.
 
 ## Ven z okna
 
-**Tisk** (Ctrl+P) a **náhled tisku**: obrázek ve skutečné velikosti podle DPI, větší se zmenší na stránku, na šířku
-se otočí sám. **Přetažení:** tlačítko se šipkou z rámečku na liště chyť a táhni do Outlooku, Teams nebo složky – přenese
+**Tisk** (Ctrl+P) a **náhled tisku**: obrázek ve skutečné velikosti podle DPI, větší se zmenší na šířku stránky (okraj 1,27 cm), na šířku
+se otočí sám. **Dlouhý obrázek (1.3)** – hlavně výřez dlouhé stránky – se rozdělí na víc stran, když by se kvůli výšce musel zmenšit pod 60 %;
+řízne se v nejklidnějším místě poslední pětiny stránky (mezera mezi řádky, linka tabulky), nic nechybí a nic není dvakrát. V dialogu tisku
+jde vybrat rozsah stran, náhled ukáže až šest stran najednou. S výběrem se tiskne jen výběr. **Přetažení:** tlačítko se šipkou z rámečku na liště chyť a táhni do Outlooku, Teams nebo složky – přenese
 obrázek (nebo výběr) jako soubor PNG; dočasné soubory starší než den se uklidí.
 
 ## Obnova po pádu
