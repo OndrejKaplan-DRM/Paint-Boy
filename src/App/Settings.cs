@@ -116,6 +116,7 @@ namespace PaintBoy.App
 
         static readonly Dictionary<string, Def> defs = Schema.ToDictionary(d => d.Key, StringComparer.OrdinalIgnoreCase);
         static readonly Dictionary<string, string> vals = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> touched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);      // změněné tady, ještě neuložené
         public static string FilePath { get; private set; }
         public static bool Portable { get; private set; }
 
@@ -129,21 +130,28 @@ namespace PaintBoy.App
                 else path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PaintBoy", "PaintBoy.ini");
             }
             FilePath = path;
-            vals.Clear();
+            vals.Clear(); touched.Clear();
             try
             {
                 foreach (var half in new[] { path + ".tmp", path + ".puvodni" })                          // minulé ukládání skončilo v půlce
                     if (!File.Exists(path) && File.Exists(half)) File.Move(half, path);
-                if (File.Exists(path))
-                    foreach (var line in File.ReadAllLines(path, Encoding.UTF8))
-                    {
-                        int i = line.IndexOf('=');
-                        if (i <= 0 || line.StartsWith("#")) continue;
-                        string k = line.Substring(0, i).Trim();
-                        if (defs.ContainsKey(k)) vals[k] = line.Substring(i + 1).Trim();
-                    }
+                foreach (var kv in ReadFile(path)) vals[kv.Key] = kv.Value;
             }
             catch { vals.Clear(); }
+        }
+
+        static Dictionary<string, string> ReadFile(string path)
+        {
+            var res = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (File.Exists(path))
+                foreach (var line in File.ReadAllLines(path, Encoding.UTF8))
+                {
+                    int i = line.IndexOf('=');
+                    if (i <= 0 || line.StartsWith("#")) continue;
+                    string k = line.Substring(0, i).Trim();
+                    if (defs.ContainsKey(k)) res[k] = line.Substring(i + 1).Trim();
+                }
+            return res;
         }
 
         static bool CanWrite(string dir)
@@ -158,15 +166,24 @@ namespace PaintBoy.App
             catch { return false; }
         }
 
+        /// <summary>Zapíše jen to, co se změnilo v tomhle okně; ostatní hodnoty zůstanou, jak jsou v souboru. Víc otevřených oken si tak
+        /// nastavení a vlastní klávesy navzájem nepřepíše a soubor, který zrovna nejde přečíst, se nenahradí výchozími hodnotami.</summary>
         public static void Save()
         {
+            if (touched.Count == 0) return;
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                var now = ReadFile(FilePath);
+                now.TryGetValue("recent", out var others);
+                foreach (var k in touched) now[k] = Str(k);
+                if (touched.Contains("recent") && Str("recent") != "" && !string.IsNullOrEmpty(others))         // co mezitím otevřela jiná okna
+                    now["recent"] = string.Join("|", Recent().Concat(others.Split('|')).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(10));
                 var sb = new StringBuilder("# Paint-Boy – nastavení (smazáním souboru se vrátí výchozí)\r\n");
                 foreach (var d in Schema)
-                    if (vals.TryGetValue(d.Key, out var v) && v != d.Default) sb.Append(d.Key).Append('=').Append(v).Append("\r\n");
+                    if (now.TryGetValue(d.Key, out var v) && v != d.Default) sb.Append(d.Key).Append('=').Append(v).Append("\r\n");
                 Core.SafeFile.Write(FilePath, new UTF8Encoding(false).GetBytes(sb.ToString()), flush: false);
+                touched.Clear();
             }
             catch { /* nastavení nesmí shodit program */ }
         }
@@ -195,10 +212,12 @@ namespace PaintBoy.App
         {
             if (!defs.ContainsKey(key)) throw new ArgumentException("Neznámé nastavení: " + key);
             string s = value is Color c ? ToHex(c) : value is bool b ? (b ? "true" : "false") : Convert.ToString(value, CultureInfo.InvariantCulture);
-            vals[key] = s ?? "";
+            s = s ?? "";
+            if (Str(key) != s) touched.Add(key);
+            vals[key] = s;
         }
 
-        public static void Reset() => vals.Clear();
+        public static void Reset() { foreach (var k in vals.Keys) touched.Add(k); vals.Clear(); }
 
         public static Color ParseColor(string s, Color fallback)
         {

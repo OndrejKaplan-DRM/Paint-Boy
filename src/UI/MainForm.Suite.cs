@@ -46,6 +46,7 @@ namespace PaintBoy.UI
             var m = new ContextMenuStrip { Font = Ui.Font };
             m.Items.AddRange(SuiteItems().ToArray());
             m.Closed += (s, e) => BeginInvoke(new Action(m.Dispose));
+            LastObjectMenu = m;
             m.Show(canvas, new Point(Ui.S(24), Ui.S(24)));
         }
 

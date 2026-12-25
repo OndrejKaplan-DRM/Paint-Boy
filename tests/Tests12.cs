@@ -74,6 +74,32 @@ namespace PaintBoy.Tests
             Need(Options.Parse(new[] { Suite.Arguments(t.Verbs[0], "a.png") }).File == "a.png", "sloveso = otevřít soubor");
         }
 
+        /// <summary>Víc otevřených oken: každé zapíše jen svou změnu, nastavení a klávesy uložené jiným oknem zůstanou.</summary>
+        public static void TestDataSettingsTwoWindows()
+        {
+            string ini = Path.Combine(Tmp, "dve-okna.ini");
+            void Other(string text) => File.WriteAllText(ini, text, new UTF8Encoding(false));
+            try
+            {
+                Other("width.arrow=7\r\nkeys.map=undo=Ctrl+Y\r\n");
+                Settings.Load(ini);
+                Other("width.arrow=7\r\nkeys.map=redo=Ctrl+U\r\nout.dir=C:\\Obr\r\nrecent=b.png|a.png\r\n");      // druhé okno mezitím uložilo své
+                Settings.Set("width.line", 12); Settings.AddRecent("c.png");
+                Settings.Save(); Settings.Load(ini);
+                Need(Settings.Str("keys.map") == "redo=Ctrl+U" && Settings.Str("out.dir") == "C:\\Obr" && Settings.Int("width.arrow") == 7, "nastavení z druhého okna zůstane: " + File.ReadAllText(ini));
+                Need(Settings.Int("width.line") == 12 && string.Join(",", Settings.Recent()) == "c.png,b.png,a.png", "vlastní změna se zapíše, naposledy otevřené se spojí: " + Settings.Str("recent"));
+                Settings.Set("width.line", 12); File.AppendAllText(ini, "# beze změny se nezapisuje\r\n");
+                Settings.Save();
+                Need(File.ReadAllText(ini).Contains("beze změny"), "bez změny se soubor nepřepisuje");
+                Settings.Set("width.arrow", 4); Settings.ClearRecent(); Settings.Save(); Settings.Load(ini);
+                Need(Settings.Int("width.arrow") == 4 && !File.ReadAllText(ini).Contains("width.arrow") && Settings.Recent().Count == 0, "návrat na výchozí a vymazaný seznam se uloží taky");
+                using (new FileStream(ini, FileMode.Open, FileAccess.Read, FileShare.None))
+                { Settings.Load(ini); Settings.Set("width.pen", 9); Settings.Save(); }                             // soubor zrovna drží jiný program
+                Need(File.ReadAllText(ini).Contains("width.line=12"), "soubor, který nejde přečíst, se nenahradí výchozími hodnotami");
+            }
+            finally { Settings.Load(Path.Combine(Tmp, "test.ini")); }
+        }
+
         public static void TestCommandLineFiles()
         {
             var o = Options.Parse(new[] { "a.png", "--settings", "s.ini", "b.png", "c.jpg" });

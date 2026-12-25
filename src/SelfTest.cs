@@ -21,6 +21,7 @@ namespace PaintBoy
         sealed class Check { public string Name, Detail; public bool Ok; }
         static readonly List<Check> checks = new List<Check>();
         static readonly Dictionary<string, double> times = new Dictionary<string, double>();
+        static readonly List<string> started = new List<string>();
         static MainForm F;
         static string dir;
 
@@ -31,6 +32,7 @@ namespace PaintBoy
             F = f; dir = outDir;
             Directory.CreateDirectory(dir);
             times["okno_ms"] = Program.Clock.ElapsedMilliseconds;
+            Suite.StartHook = (exe, args) => started.Add(exe + "|" + args);        // „Nové okno“ a „Otevřít v…“ jen zapsat, nic nespouštět
             if (Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_JEN") == "rozlozeni") { LayoutChild(); return; }
             try { Steps(); }
             catch (Exception ex) { Need("výjimka", false, ex.ToString()); }

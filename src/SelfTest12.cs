@@ -27,6 +27,7 @@ namespace PaintBoy
                 SafeSaving(asked, a => answer = a);
                 DiscardedImages(asked, a => answer = a);
                 AllSettingsWindow(asked, a => answer = a);
+                BoyFamily(asked, a => answer = a);
                 PreviewCache();
                 SymbolHeights();
             }
@@ -197,6 +198,62 @@ namespace PaintBoy
             F.Commands["allsettings"].Run(); Pump();
             Settings.Set("out.dir", outDir); Settings.Set("out.quick", quick);
             Dialogs.ShowHook = null;
+        }
+
+        // ---- řada Boy: Otevřít v…, víc obrázků najednou, Odeslat do ----
+        static void BoyFamily(List<string> asked, Action<DialogResult> answer)
+        {
+            string box = Path.Combine(dir, "rada"), pics = Path.Combine(box, "PicsViewer"), old = Environment.GetEnvironmentVariable("PAINTBOY_SADA");
+            Directory.CreateDirectory(pics); File.WriteAllText(Path.Combine(pics, "PicsViewer.exe"), "");
+            Directory.CreateDirectory(Path.Combine(box, "OCRboy")); File.WriteAllText(Path.Combine(box, "OCRboy", "OCRboy.exe"), "");
+            Environment.SetEnvironmentVariable("PAINTBOY_SADA", box); Suite.Tools(true);
+            var file = Path.Combine(box, "můj sken.png"); var v2 = Path.Combine(box, "můj sken_v02.0.png");
+            using (var b = Raster.New(200, 120, Color.White)) ImageIO.Save(b, file, 90);
+            try
+            {
+                F.Open(file, false); ulong h = FileHash(file);
+                List<ToolStripMenuItem> Menu()
+                {
+                    F.Commands["openin"].Run(); Pump();
+                    return F.LastObjectMenu.Items.OfType<ToolStripMenuItem>().ToList();
+                }
+                var items = Menu(); ShotForm(F.LastObjectMenu, "nabidka-otevrit-v.png");
+                Need("Otevřít v…: nabídne programy ze složky vedle", items.Count(i => i.Enabled) == 3 && items[0].Text.StartsWith("PicsViewer") && items[1].Text.StartsWith("OCR-boy"), string.Join(" · ", items.Select(i => i.Text)));
+                started.Clear(); items[0].PerformClick(); Pump(); F.LastObjectMenu.Close(); Pump();
+                Need("neupravený soubor se předá tak, jak je, a nic se neukládá", started.Count == 1 && started[0].StartsWith(Path.Combine(pics, "PicsViewer.exe")) && started[0].Contains("můj sken.png\"") && !File.Exists(v2), string.Join(" ", started));
+                Scribble2(); started.Clear(); asked.Clear();
+                items = Menu(); items[1].PerformClick(); Pump(); F.LastObjectMenu.Close(); Pump();
+                Need("s úpravami se nejdřív uloží nová verze a předá se ona; původní soubor zůstane", started.Count == 1 && started[0].Contains("můj sken_v02.0.png") && SameAsFile(v2) && FileHash(file) == h && !D.Dirty && asked.Count == 0,
+                    string.Join(" ", started) + " " + string.Join(" | ", asked));
+                Suite.StartHook = (exe, args) => throw new System.ComponentModel.Win32Exception("není tu");
+                items = Menu(); items[0].PerformClick(); Pump(); F.LastObjectMenu.Close(); Pump();
+                Need("program, který nejde spustit: hlášení řekne, že obrázek je uložený", asked.Count == 1 && asked[0].Contains("nepodařilo spustit") && asked[0].Contains("můj sken_v02.0.png"), string.Join(" | ", asked));
+                Suite.StartHook = (exe, args) => started.Add(exe + "|" + args);
+                Environment.SetEnvironmentVariable("PAINTBOY_SADA", Path.Combine(box, "nic")); Suite.Tools(true);
+                items = Menu(); F.LastObjectMenu.Close(); Pump();
+                Need("bez dalších programů nabídka řekne, že tu nejsou, a jak je přidat", !items[0].Enabled && items[0].Text.Contains("žádný další") && items.Last().Enabled, string.Join(" · ", items.Select(i => i.Text)));
+
+                // víc obrázků: první sem, další do vlastních oken, nejvýš deset
+                var many = Enumerable.Range(1, 12).Select(i => Path.Combine(box, $"m{i}.png")).ToList();
+                foreach (var m in many) File.Copy(file, m, true);
+                started.Clear(); F.OpenMany(many.Concat(new[] { many[0] }), false); Pump();
+                Need("dvanáct obrázků najednou: první v tomhle okně, devět ve vlastních, zbytek se ohlásí", D.Path == many[0] && started.Count == 9 && started[0].EndsWith("m2.png") && F.StatusText.Contains("2 už ne"), started.Count + " · " + F.StatusText);
+                started.Clear(); F.Commands["newwin"].Run(); Pump();
+                Need("Nové okno spustí další Paint-Boy, i když jeden běží na pozadí", started.Count == 1 && started[0].EndsWith("|--new"), string.Join(" ", started));
+
+                if (Environment.OSVersion.Platform != PlatformID.Win32NT) return;
+                SendTo.FolderForTests = Path.Combine(box, "SendTo"); Directory.CreateDirectory(SendTo.FolderForTests);
+                File.WriteAllText(Path.Combine(SendTo.FolderForTests, "Cizí program.lnk"), "x");
+                bool before = SendTo.On; SendTo.Set(true); bool on = SendTo.On; string target = SendTo.Target(); SendTo.Set(false);
+                Need("Odeslat do: zástupce vznikne, vede na Paint-Boy a zase zmizí; cizí zástupci zůstanou", !before && on && string.Equals(target, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) && !SendTo.On &&
+                    Directory.GetFiles(SendTo.FolderForTests).Length == 1, target);
+            }
+            finally
+            {
+                SendTo.FolderForTests = null; Environment.SetEnvironmentVariable("PAINTBOY_SADA", old); Suite.Tools(true);
+                Suite.StartHook = (exe, args) => started.Add(exe + "|" + args);
+                D.MarkSaved();
+            }
         }
 
         // ---- zmenšený náhled (zoom pod 100 %) ----

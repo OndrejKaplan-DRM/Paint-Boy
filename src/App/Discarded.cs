@@ -43,7 +43,7 @@ namespace PaintBoy.App
                     lock (gate)
                     {
                         Directory.CreateDirectory(Dir);
-                        string img = Output.NextPath(Dir, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), ".png"), tmp = img + ".tmp";
+                        string img = Output.NextPath(Dir, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + System.Diagnostics.Process.GetCurrentProcess().Id, ".png"), tmp = img + ".tmp";
                         copy.Save(tmp, ImageFormat.Png);
                         File.WriteAllText(Path.ChangeExtension(img, ".txt"), $"original={original}\ntitle={title}\nsize={w}x{h}\n", new UTF8Encoding(false));
                         File.Move(tmp, img);
