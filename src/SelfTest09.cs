@@ -271,10 +271,21 @@ namespace PaintBoy
                 D.History.Steps.LastOrDefault()?.Label + " · " + D.Dpi);
             D.MarkSaved();
 
-            string help = "";
-            Run("keys", "dialog-napoveda.png", d => help = Find<TextBox>(d)?.Text ?? "");
+            string help = "", found = "", nothing = ""; int width = 0, lineWidth = 0;
+            Run("keys", "dialog-napoveda.png", d =>
+            {
+                var h = (HelpForm)d; help = h.Body;
+                var text = Find<RichTextBox>(d); width = text.ClientSize.Width;
+                lineWidth = Enumerable.Range(0, text.TextLength).Where(i => i % 7 == 0).Max(i => text.GetPositionFromCharIndex(i).X);
+                h.Query = "rozmazat"; Pump(); found = h.Body; ShotForm(d, "dialog-napoveda-hledani.png");
+                h.Query = "xyzq"; Pump(); nothing = h.Body;
+                h.Query = ""; Pump();
+            });
             var missing = F.Tools.Where(t => !help.Contains(t.Name)).Select(t => t.Name).Concat(new[] { "Hotovo", "Průvodce (" + Tutorial.Minutes }.Where(x => !help.Contains(x))).ToList();
             Need("nápověda F1 jmenuje všechny nástroje, Hotovo a průvodce", shown == 1 && missing.Count == 0, string.Join(", ", missing));
+            Need("nápověda se zalamuje na šířku okna (nic není uříznuté)", lineWidth > 0 && lineWidth < width, $"text končí na {lineWidth} z {width} px");
+            Need("hledání v nápovědě nechá jen řádky k věci", found.Contains("Zakrytí") && !found.Contains("Kapátko") && found.Length < help.Length / 5 && nothing.Contains("není"),
+                $"{found.Length} z {help.Length} znaků · {nothing.Trim()}");
 
             asked.Clear();
             F.Commands["about"].Run(); Pump();

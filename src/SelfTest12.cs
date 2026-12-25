@@ -30,6 +30,7 @@ namespace PaintBoy
                 BoyFamily(asked, a => answer = a);
                 Captures();
                 Borders();
+                Menus();
                 LongPages();
                 PreviewCache();
                 SymbolHeights();
@@ -430,6 +431,30 @@ namespace PaintBoy
             F.Commands["undo"].Run(); Pump();
             Need("rámeček: Zpět vrátí původní rozměr", D.Width == 300 && Raster.Hash(D.Bmp) == h, D.Bmp.Size.ToString());
             Settings.Set("border.width", 2); Settings.Set("border.color", 0); D.MarkSaved();
+        }
+
+        // ---- nabídky nahoře: každá se vejde na obrazovku a má u položek text ----
+        static void Menus()
+        {
+            var menu = (MenuStrip)typeof(MainForm).GetField("menu", Hidden).GetValue(F);
+            var bad = new List<string>(); var sizes = new List<string>(); int area = Screen.FromControl(F).WorkingArea.Height;
+            foreach (var top in menu.Items.OfType<ToolStripMenuItem>().Where(t => t.HasDropDownItems))
+            {
+                top.ShowDropDown(); Pump();
+                var items = top.DropDownItems.OfType<ToolStripMenuItem>().Where(i => i.Available).ToList();
+                sizes.Add($"{top.Text.Replace("&", "")} {items.Count} položek, {top.DropDown.Height} px");
+                if (top.DropDown.Height > area) bad.Add(top.Text + " je vyšší než obrazovka");
+                bad.AddRange(items.Where(i => string.IsNullOrWhiteSpace(i.Text)).Select(i => top.Text + ": položka bez textu"));
+                if (items.Any(i => i.Text.Contains("Další výřezy")))
+                {
+                    var more = items.First(i => i.Text.Contains("Další výřezy")); more.ShowDropDown(); Pump();
+                    if (more.DropDownItems.Count < 3) bad.Add("Další výřezy: jen " + more.DropDownItems.Count);
+                    ShotWindow("nabidka-soubor.png", false);
+                    more.HideDropDown();
+                }
+                top.HideDropDown(); Pump();
+            }
+            Need("nabídky nahoře se vejdou na obrazovku a mají všechny texty", bad.Count == 0 && sizes.Count >= 6, bad.Count > 0 ? string.Join(" · ", bad) : string.Join(" · ", sizes));
         }
 
         // ---- zmenšený náhled (zoom pod 100 %) ----

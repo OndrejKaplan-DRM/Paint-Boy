@@ -1,5 +1,11 @@
 # Změny
 
+## 1.1.1 – 2026-12-25
+
+- **Nápověda (F1) je čitelná a jde v ní hledat.** Dřív byly dlouhé řádky uříznuté u pravého okraje a muselo se posouvat do stran.
+  Text se teď zalamuje na šířku okna, klávesy mají vlastní sloupec, nadpisy jsou vidět a pole nahoře nechá jen řádky k tomu,
+  co hledáš (i lidovými slovy). Esc smaže hledání a pak okno zavře; dřív Esc nedělal nic.
+
 ## 1.1.0 – 2026-12-25
 
 Druhá část nočního zadání: co lidem na nástrojích na snímky chybí (docs/RESERSE.md, oddíl 6). Lišta se nemění, všechno je v nabídkách.
