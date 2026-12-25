@@ -140,6 +140,7 @@ namespace PaintBoy.UI
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == WM_HOTKEY && (int)m.WParam >= HotId && (int)m.WParam < HotId + globalIds.Length) { bool again = (int)m.WParam != HotId; BeginInvoke(new Action(() => HotkeyCapture(again))); return; }
+            if (m.Msg == WM_DPICHANGED && MonitorScaleChanged((int)m.WParam & 0xFFFF, m.LParam)) { m.Result = IntPtr.Zero; return; }
             base.WndProc(ref m);
         }
 

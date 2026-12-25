@@ -21,9 +21,9 @@ namespace PaintBoy.UI
             Dock = DockStyle.Bottom;
             Height = Ui.S(96);
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            big = new Font(Ui.Font.FontFamily, 13.5f, FontStyle.Bold);
-            small = new Font(Ui.Font.FontFamily, 9f);
-            bold = new Font(Ui.Font.FontFamily, 10f, FontStyle.Bold);
+            big = new Font(Ui.Font.FontFamily, 13.5f * Ui.FontScale, FontStyle.Bold);
+            small = new Font(Ui.Font.FontFamily, 9f * Ui.FontScale);
+            bold = new Font(Ui.Font.FontFamily, 10f * Ui.FontScale, FontStyle.Bold);
         }
 
         public string Typed => typed;

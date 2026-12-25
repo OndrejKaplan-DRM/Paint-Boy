@@ -209,6 +209,11 @@ namespace PaintBoy
                 F.WindowState = FormWindowState.Normal; F.Bounds = new Rectangle(0, 0, w, h); Pump(); Pump();
                 F.SetDoc(new Doc(Screen_(1536, 864))); Pump(); Pump();
                 Row("měřítko 1,25 a okno 1920 × 1030 px", Math.Abs(Ui.Scale - 1.25f) < 0.01f && F.Width == w && F.Height == h, $"měřítko {Ui.Scale}, okno {F.Width} × {F.Height}, obrazovka {scr.Width} × {scr.Height}");
+                using (var fresh = WindowPixels())
+                {   // okno, které na tohle měřítko přešlo z monitoru se 100 %, musí být na bod stejné jako spuštěné rovnou tady
+                    F.Rescale(1f); Pump(); bool small = Ui.Scale == 1f; F.Rescale(1.25f); Pump();
+                    using (var moved = WindowPixels()) { string d = Difference(fresh, moved); Row("okno přenesené z monitoru se 100 % je na bod stejné jako čerstvě spuštěné", small && d == "", d); if (d != "") { fresh.Save(Path.Combine(dir, "prestavba125-pred.png")); moved.Save(Path.Combine(dir, "prestavba125-po.png")); } }
+                }
                 F.SetDoc(new Doc(Raster.New(2400, 9000, Color.White))); Pump();
                 Row("dlouhá široká stránka se otevře na šířku okna jen se svislým posuvníkem", F.Canvas.Controls.OfType<VScrollBar>().Any(b => b.Visible) && !F.Canvas.Controls.OfType<HScrollBar>().Any(b => b.Visible), $"zoom {F.Canvas.Zoom:0.000}");
                 F.SetDoc(new Doc(Screen_(1536, 864))); Pump(); Pump();

@@ -205,7 +205,7 @@ namespace PaintBoy.UI
 
         ContextMenuStrip ShowMenu(Family f, Rectangle at)
         {
-            var m = new ContextMenuStrip { Renderer = MainForm.Renderer, ImageScalingSize = new Size(Ui.S(f.MenuIcon), Ui.S(f.MenuIcon)), ShowImageMargin = true };
+            var m = Ui.Menu(f.MenuIcon); m.ShowImageMargin = true;
             for (int i = 0; i < f.Items.Length; i++)
             {
                 int k = i;

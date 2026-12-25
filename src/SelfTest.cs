@@ -76,8 +76,10 @@ namespace PaintBoy
             string part = Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_CAST") ?? "";
             var sw = Stopwatch.StartNew();
             Settings.Set("out.dir", Path.Combine(dir, "vystupy"));      // výstupy zkoušky ne do Stažených souborů
+            string only = Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_KROK");       // při ladění jen jeden krok: jméno funkce, třeba Rescaling
+            if (!string.IsNullOrEmpty(only)) { typeof(SelfTest).GetMethod(only, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, null); return; }
             if (part == "" || part == "1") { Basics(); Steps03(); Steps06(); Steps07(); Steps08(); }
-            if (part == "" || part == "2") { Steps09(); Steps12(); Troubles(); WritingText(); SymbolSheet(); }
+            if (part == "" || part == "2") { Steps09(); Steps12(); Troubles(); WritingText(); Rescaling(); SymbolSheet(); }
             if (part == "" || part == "3") Steps10();
             if (part == "" || part == "4" || part == "5") Steps11(part != "5", part != "4");
             OtherDisks();                                                  // jen v CI: síťový disk, FAT32, exFAT

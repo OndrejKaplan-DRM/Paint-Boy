@@ -98,7 +98,7 @@ namespace PaintBoy.UI
         {
             var acts = ObjectActions(p);
             if (acts.Count == 0) return false;
-            var m = new ContextMenuStrip { Renderer = Renderer, ImageScalingSize = new Size(Ui.S(16), Ui.S(16)), ShowItemToolTips = true };
+            var m = Ui.Menu(16); m.ShowItemToolTips = true;
             foreach (var a in acts)
             {
                 var it = new ToolStripMenuItem(a.Text, Glyphs.Get(a.Icon, Ui.S(16))) { Enabled = a.Enabled, ShortcutKeyDisplayString = a.Keys, ToolTipText = a.Why };

@@ -66,7 +66,7 @@ namespace PaintBoy.UI
             Doc.Resized += OnDocResized;
             FitOrActual();
             // dlouhá stránka by celá byla nečitelný proužek: otevře se na šířku okna, od začátku (celou ji ukáže Na velikost okna)
-            float wide = Math.Min(1f, (ClientSize.Width - SystemInformation.VerticalScrollBarWidth - Margin_ * 2 - 1) / (float)Doc.Width);
+            float wide = Math.Min(1f, (ClientSize.Width - Ui.BarWidth - Margin_ * 2 - 1) / (float)Doc.Width);
             if (Doc.Height > Doc.Width * 2 && Zoom < 0.5f && wide > Zoom * 1.5f) { Zoom = Math.Max(Steps[0], wide); scrollX = scrollY = 0; Relayout(); Invalidate(); ViewChanged?.Invoke(); }
         }
 
@@ -104,7 +104,7 @@ namespace PaintBoy.UI
         {
             if (Doc == null) return;
             float cw = Doc.Width * Zoom + 2 * Margin_, ch = Doc.Height * Zoom + 2 * Margin_;
-            int sb = SystemInformation.VerticalScrollBarWidth, sh = SystemInformation.HorizontalScrollBarHeight;
+            int sb = Ui.BarWidth, sh = Ui.BarHeight;
             var client = ClientSize;
             bool needH = cw > client.Width, needV = ch > client.Height;
             if (needH && !needV) needV = ch > client.Height - sh;
@@ -127,6 +127,9 @@ namespace PaintBoy.UI
         }
 
         protected override void OnResize(EventArgs e) { base.OnResize(e); Relayout(); }
+
+        /// <summary>Okno přešlo na monitor s jiným měřítkem: okraje, posuvníky a táhla podle něj, zoom zůstane.</summary>
+        public void Rescaled() { Relayout(); Invalidate(); ViewChanged?.Invoke(); }
 
         // ---- zoom ----
         public void SetZoom(float z, Point? anchor = null)

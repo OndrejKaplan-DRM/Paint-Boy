@@ -1,4 +1,5 @@
-// Zkouška 1.1.1 jen v CI: výřez na monitoru s jiným měřítkem, než s jakým program běží (notebook 125 % + monitor 100 %, dokování).
+// Zkouška jen v CI: monitor s jiným měřítkem, než s jakým program začal (notebook 125 % + monitor 100 %, dokování). Okno se má samo
+// přestavět (1.3) a výřez vzít každý bod (1.1.1), i když Windows program na měřítko monitoru nepustí (Vlastnosti → Kompatibilita).
 // Na chvíli přepne měřítko obrazovky, proto se spouští jen s proměnnou PAINTBOY_ZMENA_MERITKA=1; na počítači uživatele nikdy.
 using System;
 using System.Diagnostics;
@@ -18,6 +19,7 @@ namespace PaintBoy
         [DllImport("user32.dll")] static extern int QueryDisplayConfig(uint flags, ref uint paths, IntPtr pathArray, ref uint modes, IntPtr modeArray, IntPtr topology);
         [DllImport("user32.dll")] static extern int DisplayConfigGetDeviceInfo(IntPtr packet);
         [DllImport("user32.dll")] static extern int DisplayConfigSetDeviceInfo(IntPtr packet);
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
         /// <summary>Měřítko první obrazovky v krocích od doporučeného (100, 125, 150 %…): zjistí, nebo nastaví. Hlavička: druh, délka, grafika, obrazovka.</summary>
         static int DisplayScale(int kind, int size, ref int a, ref int b, ref int c)
@@ -45,12 +47,24 @@ namespace PaintBoy
             Need("CI: měřítko obrazovky jde zjistit a zvětšit", rc == 0 && want <= max, $"kód {rc}, kroky {min} až {max}, teď {now}");
             if (rc != 0 || want > max) return;
             bool Wait(Func<bool> ok) { var sw = Stopwatch.StartNew(); while (!ok() && sw.ElapsedMilliseconds < 10000) { Pump(); Thread.Sleep(100); } for (int i = 0; i < 15; i++) { Pump(); Thread.Sleep(100); } return ok(); }
+            F.NewBlank(520, 300, Color.White); Use("arrow"); Drag(new PointF(40, 220), new PointF(300, 60)); F.CurrentTool.Commit(); F.Status(F.CurrentTool.Hint); F.Canvas.SetZoom(1); Pump();
+            float own = Ui.Scale; int built = F.Rescales, letters = TextRenderer.MeasureText("Hotovo", Ui.Bold).Width; var place = F.Bounds; IntPtr aware = IntPtr.Zero;
+            var fresh = WindowPixels();
             try
             {
                 rc = DisplayScale(-4, 24, ref want, ref zero, ref zero);
-                bool changed = Wait(() => SystemInformation.VirtualScreen.Width != before.Width); var seen = SystemInformation.VirtualScreen.Size;
-                Need("CI: program teď vidí obrazovku v jiném měřítku než monitor", rc == 0 && changed, $"kód {rc}, {before} → {seen}");
+                bool changed = Wait(() => Ui.Scale != own); float grown = Ui.Scale / own;
+                Need("CI: monitor má jiné měřítko a okno se podle něj samo přestavělo", rc == 0 && changed && F.Rescales == built + 1 && Math.Abs(Ui.Scale - Ui.ScaleOf(F.Handle)) < 0.01f && Math.Abs(F.Width - place.Width * grown) <= 2 && Math.Abs(F.Height - place.Height * grown) <= 2,
+                    $"kód {rc}, měřítko {own} → {Ui.Scale}, monitor {Ui.ScaleOf(F.Handle)}, přestaveb {F.Rescales - built}, okno {place.Size} → {F.Size}");
                 if (!changed) return;
+                int bigger = TextRenderer.MeasureText("Hotovo", Ui.Bold).Width;
+                Need("na monitoru s jiným měřítkem je písmo větší přesně o měřítko a obrázek při 100 % bod na bod", Math.Abs(bigger - letters * grown) <= 2 && F.Canvas.Zoom == 1, $"slovo Hotovo {letters} → {bigger} px, zoom {F.Canvas.Zoom}");
+                F.Location = new Point(0, 0); ShotWindow("okno-jiny-monitor.png");
+                Dialogs.ShowHook = d => { d.Show(F); ShotForm(d, "dialog-jiny-monitor.png"); d.Hide(); return DialogResult.Cancel; };
+                Dialogs.CanvasSize(F, D.Bmp, Color.White); Dialogs.ShowHook = null;
+                aware = SetThreadDpiAwarenessContext((IntPtr)(-2));             // odteď jako program, který Windows na měřítko monitoru nepustí
+                var seen = SystemInformation.VirtualScreen.Size;
+                Need("CI: program bez měřítka monitoru vidí obrazovku přepočítanou", seen.Width != before.Width, $"{before} → {seen}");
                 var at = new Rectangle(211, 157, 641, 403); Form w; Size cover = Size.Empty; Rectangle picked = Rectangle.Empty;
                 using (var pattern = Raster.New(at.Width, at.Height, Color.White))
                 {
@@ -97,7 +111,17 @@ namespace PaintBoy
                     }
                 }
             }
-            finally { Dialogs.ShowHook = null; DisplayScale(-4, 24, ref now, ref zero, ref zero); Wait(() => SystemInformation.VirtualScreen.Width == before.Width); }
+            finally
+            {
+                Dialogs.ShowHook = null; if (aware != IntPtr.Zero) SetThreadDpiAwarenessContext(aware);
+                DisplayScale(-4, 24, ref now, ref zero, ref zero); bool back = Wait(() => Ui.Scale == own);
+                F.Bounds = place; F.Status(F.CurrentTool.Hint); F.Canvas.SetZoom(1); Pump();
+                using (fresh) using (var again = WindowPixels())
+                {
+                    string d = Difference(fresh, again); if (d != "") { fresh.Save(System.IO.Path.Combine(dir, "monitor-pred.png")); again.Save(System.IO.Path.Combine(dir, "monitor-po.png")); }
+                    Need("po návratu na původní měřítko je okno na bod stejné jako předtím", back && d == "", $"měřítko {Ui.Scale}; {d}");
+                }
+            }
         }
     }
 }
