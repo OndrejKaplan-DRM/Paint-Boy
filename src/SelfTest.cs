@@ -93,6 +93,7 @@ namespace PaintBoy
             if (part == "" || part == "4" || part == "5") Steps11(part != "5", part != "4");
             Need("na horní liště nezůstane zvýrazněné tlačítko, na kterém myš není", lit == "", lit);
             OtherDisks();                                                  // jen v CI: síťový disk, FAT32, exFAT
+            RealFamily();                                                  // jen v CI na přání: skutečné programy řady Boy
             MixedScale();                                                  // jen v CI a až nakonec: přepíná měřítko obrazovky
             times["cast" + part + "_s"] = Math.Round(sw.Elapsed.TotalSeconds, 1);
         }
