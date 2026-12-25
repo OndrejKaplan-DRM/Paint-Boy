@@ -25,7 +25,7 @@ namespace PaintBoy
             try
             {
                 // skutečný dialog se svou smyčkou zpráv; klávesu a OK zastoupí časovač
-                Dialogs.ShowHook = null; Dialogs.AskHook = null; Dialogs.CommonHook = null;
+                Dialogs.ShowHook = null; Dialogs.CommonHook = null; Dialogs.AskHook = (text, b) => DialogResult.No;      // otázka by znamenala, že se obrázek mění
                 F.NewBlank(300, 200, Color.White); Scribble(); var doc = D; int step = 0; bool drop = true;
                 using (var hand = new Timer { Interval = 250 })
                 {

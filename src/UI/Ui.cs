@@ -77,6 +77,7 @@ namespace PaintBoy.UI
                 FlatStyle = FlatStyle.System, ToolTipText = tip
             };
             c.Items.AddRange(items);
+            c.Height = c.ComboBox.PreferredHeight;          // jinak ho Windows zvětší až po rozložení lišty a sedí o bod jinde podle toho, kdy
             return c;
         }
 

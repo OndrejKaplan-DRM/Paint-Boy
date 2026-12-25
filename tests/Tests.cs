@@ -390,11 +390,38 @@ namespace PaintBoy.Tests
 
         public static void TestPrintFitsPage()
         {
-            var margins = new RectangleF(50, 50, 650, 900);
-            var big = PaintBoy.UI.MainForm.PageRect(new Size(1920, 1080), 96, margins);
-            Need(Math.Abs(big.Width - 650) < 0.5f && Math.Abs(big.Height - 365.6f) < 0.5f && big.Y == 50, "velký snímek se zmenší na šířku stránky: " + big);
-            var small = PaintBoy.UI.MainForm.PageRect(new Size(300, 200), 96, margins);
-            Need(Math.Abs(small.Width - 312.5f) < 0.5f && Math.Abs(small.X - (50 + (650 - 312.5f) / 2)) < 0.5f, "malý obrázek ve skutečné velikosti, uprostřed: " + small);
+            var room = new RectangleF(50, 50, 650, 900);
+            using (var full = new Bitmap(1920, 1080)) using (var small = new Bitmap(300, 200))
+            {
+                var big = PrintLayout.Pages(full, 96, room);
+                Need(big.Count == 1 && Math.Abs(big[0].Place.Width - 650) < 0.5f && Math.Abs(big[0].Place.Height - 365.6f) < 0.5f && big[0].Place.Y == 50, "velký snímek se zmenší na šířku stránky: " + big[0].Place);
+                var one = PrintLayout.Pages(small, 96, room);
+                Need(one.Count == 1 && Math.Abs(one[0].Place.Width - 312.5f) < 0.5f && Math.Abs(one[0].Place.X - (50 + (650 - 312.5f) / 2)) < 0.5f, "malý obrázek ve skutečné velikosti, uprostřed: " + one[0].Place);
+            }
+        }
+
+        public static void TestPrintSplitsLongPage()
+        {
+            var room = new RectangleF(50, 50, 727, 1069);      // A4 na výšku
+            // dlouhá stránka s řádky textu: 14 px písmo, 8 px mezera
+            using (var page = Raster.New(1000, 6000, Color.White))
+            {
+                var rnd = new Random(3);
+                using (var g = Graphics.FromImage(page))
+                    for (int y = 0; y + 14 < 6000; y += 22) for (int x = 20; x < 960; x += 9) if (rnd.Next(6) > 0) g.FillRectangle(Brushes.Black, x, y + rnd.Next(3), 5, 11);
+                var l = PrintLayout.Pages(page, 96, room); int at = 0;
+                foreach (var p in l)
+                {
+                    Need(p.Part.X == 0 && p.Part.Width == 1000 && p.Part.Y == at && p.Part.Height > 0, $"stránky na sebe navazují: {p.Part}, má začít na {at}");
+                    at = p.Part.Bottom;
+                    Need(p.Place.Height <= room.Height + 0.01f && Math.Abs(p.Place.Width - l[0].Place.Width) < 0.01f && Math.Abs(p.Place.Height / p.Part.Height - p.Place.Width / 1000) < 0.0001f, "stejné měřítko a na výšku se vejde: " + p.Place);
+                    if (at < 6000) { var row = Raster.Read(page, new Rectangle(0, at - 1, 1000, 1), out _); Need(row.All(c => c == row[0]), $"řez na řádku {at} vede skrz text"); }
+                }
+                Need(at == 6000 && l.Count == 5, $"celá stránka, {l.Count} stran");
+            }
+            using (var noise = Noise(400, 5000, 7)) { var l = PrintLayout.Pages(noise, 96, room); Need(l.Sum(p => p.Part.Height) == 5000 && l.Count >= 4, "bez klidného místa se řízne natvrdo: " + l.Count); }
+            using (var thin = Raster.New(1, 30000, Color.Red)) Need(PrintLayout.Pages(thin, 96, room).Sum(p => p.Part.Height) == 30000, "nejužší a nejvyšší obrázek");
+            using (var a4 = Raster.New(1000, 1700, Color.White)) Need(PrintLayout.Pages(a4, 96, room).Count == 1, "o kousek delší než stránka se jen zmenší");
         }
 
         public static void TestRecoveryFindsOrphans()

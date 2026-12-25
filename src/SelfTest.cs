@@ -25,7 +25,12 @@ namespace PaintBoy
         static MainForm F;
         static string dir;
 
-        static void Need(string name, bool ok, string detail = "") { checks.Add(new Check { Name = name, Ok = ok, Detail = detail }); }
+        static void Need(string name, bool ok, string detail = "")
+        {
+            checks.Add(new Check { Name = name, Ok = ok, Detail = detail });
+            if (lit == "" && F != null && F.IsHandleCreated && !F.IsDisposed) { string l = LitButton(); if (l.EndsWith("NE")) lit = $"po kroku „{name}“: {l}"; }
+        }
+        static string lit = "";       // první krok, po kterém zůstalo na horní liště zvýrazněné tlačítko, na kterém myš není
 
         public static void Run(MainForm f, string outDir)
         {
@@ -80,9 +85,10 @@ namespace PaintBoy
             string only = Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_KROK");       // při ladění jen jeden krok: jméno funkce, třeba Rescaling
             if (!string.IsNullOrEmpty(only)) { typeof(SelfTest).GetMethod(only, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, null); return; }
             if (part == "" || part == "1") { Basics(); Steps03(); Steps06(); Steps07(); Steps08(); }
-            if (part == "" || part == "2") { Steps09(); Steps12(); Troubles(); WritingText(); Rescaling(); CaptureOverDialog(); SymbolSheet(); }
+            if (part == "" || part == "2") { Steps09(); Steps12(); Troubles(); WritingText(); Rescaling(); CaptureOverDialog(); Printing(); SymbolSheet(); }
             if (part == "" || part == "3") Steps10();
             if (part == "" || part == "4" || part == "5") Steps11(part != "5", part != "4");
+            Need("na horní liště nezůstane zvýrazněné tlačítko, na kterém myš není", lit == "", lit);
             OtherDisks();                                                  // jen v CI: síťový disk, FAT32, exFAT
             MixedScale();                                                  // jen v CI a až nakonec: přepíná měřítko obrazovky
             times["cast" + part + "_s"] = Math.Round(sw.Elapsed.TotalSeconds, 1);

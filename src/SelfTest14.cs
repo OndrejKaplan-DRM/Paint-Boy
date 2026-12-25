@@ -62,7 +62,7 @@ namespace PaintBoy
                 F.Location = new Point(0, 0); ShotWindow("okno-jiny-monitor.png"); ListsFit("měřítku jiného monitoru");
                 string shot = ""; Dialogs.ShowHook = d => { d.Show(F); for (int i = 0; i < 4; i++) { Pump(); Thread.Sleep(30); } ShotForm(d, "dialog-jiny-monitor" + shot + ".png"); d.Hide(); return DialogResult.Cancel; };
                 Dialogs.CanvasSize(F, D.Bmp, Color.White);
-                foreach (var id in new[] { "settings", "search", "keys" }) { shot = "-" + id; F.Commands[id].Run(); Pump(); }
+                foreach (var id in new[] { "allsettings", "findcmd", "keys" }) { shot = "-" + id; F.Commands[id].Run(); Pump(); }
                 Dialogs.ShowHook = null;
                 aware = SetThreadDpiAwarenessContext((IntPtr)(-2));             // odteď jako program, který Windows na měřítko monitoru nepustí
                 var seen = SystemInformation.VirtualScreen.Size;

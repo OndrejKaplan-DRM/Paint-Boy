@@ -29,6 +29,13 @@ namespace PaintBoy
             return b;
         }
 
+        /// <summary>Které tlačítko horní lišty je zvýrazněné, i když na něm myš není (má být žádné).</summary>
+        static string LitButton()
+        {
+            var i = F.Bar.Items.Cast<ToolStripItem>().FirstOrDefault(x => x.Selected);
+            return i == null ? "" : $"{i.Text}{i.ToolTipText} v {F.Bar.RectangleToScreen(i.Bounds)}, myš {Cursor.Position}, pod myší {(F.Bar.RectangleToScreen(i.Bounds).Contains(Cursor.Position) ? "ano" : "NE")}";
+        }
+
         /// <summary>Kolik bodů se liší a kde; prázdný text = nic.</summary>
         static string Difference(Bitmap a, Bitmap b)
         {
