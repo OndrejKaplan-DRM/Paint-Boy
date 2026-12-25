@@ -11,6 +11,7 @@ jsou dál v nabídce **Nástroje**, varianty v **galerii** vpravo a všechno jde
 - **Ctrl+F** (Nápověda → Najít příkaz…): napiš, co chceš udělat, i lidově a bez háčků – „rozmazat“, „zmensit“, „kybl“, „razítko“,
   „dpi“. Seznam ukáže příkazy, nástroje i tvary z galerie, u každého nabídku, kde je, a klávesu; Enter ho provede. Co zrovna nejde
   (třeba Vložit s prázdnou schránkou), je šedé.
+- **F1** (Nápověda → Klávesové zkratky a nápověda): všechny nástroje, příkazy a klávesy; pole nahoře nechá jen řádky k tomu, co hledáš (1.1.1).
 - **Ctrl+,** (Soubor → Nastavení…): ukládání, rychlost a Windows na jedné stránce, zaškrtnutím.
 - **Všechna nastavení…** (tlačítko tamtéž, nebo Soubor): každá hodnota programu ve skupinách, s hledáním, vysvětlením a výchozí
   hodnotou; změna platí hned. Změněné hodnoty jsou tučně, tlačítko **Výchozí** vrátí jednu, **Všechno na výchozí** všechny
@@ -229,7 +230,8 @@ Ctrl+Shift+V jako nový obrázek, Ctrl+C bez výběru zkopíruje celý obrázek.
 **Ve výřezu (1.1):** tažení = oblast, klik = okno pod myší (zvýrazní se, bere se bez stínu), klik mimo okna nebo M = celý monitor,
 Enter = všechny monitory, Esc nebo pravé tlačítko = zrušit. **Výřez se zpožděním** odpočítá 3 s (Všechna nastavení, `capture.timer`), aby šla
 vyfotit otevřená nabídka; klik na odpočet ho zruší. **Zopakovat poslední výřez** (Shift+PrtSc) vezme stejné místo bez vybírání;
-když ten monitor už není připojený, řekne to a obrázek nechá být. Všechny zvláštní výřezy jsou v Soubor → **Další výřezy**.
+když ten monitor už není připojený, řekne to a obrázek nechá být. Na každém monitoru se fotí v jeho skutečných
+bodech, i když má jiné měřítko než ten, na kterém Paint-Boy běží (1.1.1). Všechny zvláštní výřezy jsou v Soubor → **Další výřezy**.
 
 **Výřez dlouhé stránky (1.1):** posuň stránku na začátek, Soubor → Další výřezy → Výřez dlouhé stránky, táhni přes obsah (bez posuvníku)
 a pusť. Paint-Boy posouvá kolečkem dolů, počká, až se stránka ustálí, a snímky slepí podle shodných řádků; pevná lišta nahoře, patička,

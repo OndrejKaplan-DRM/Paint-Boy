@@ -26,10 +26,11 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Ukládání, verze, Koš, zahozený obrázek | `UI/MainForm.Save.cs` (`Save`, `SaveAs`, `LossIfOver`, `SavesOver`), `App/Versions.cs` (jména `_v02.0`, pravidlo PicsVieweru), `App/Discarded.cs`, zápis na disk **jen** přes `Core/SafeFile.cs` |
 | Údaje fotky (EXIF) | `Core/PhotoInfo.cs` (seznam povolených značek; náhled a MakerNote nikdy) |
 | Hledání příkazů, Všechna nastavení | `UI/CommandSearch.cs` (`Synonyms` = lidová slova), `UI/AllSettings.cs` (skupiny, jména výběrů, `Hidden`) |
-| Výřezy obrazovky (okno, stejné místo, odpočet, dlouhá stránka) | `UI/ScreenCapture.cs`, `UI/ScrollCapture.cs` (kolečko, čekání na ustálení, `GrabHook`/`WheelHook` pro zkoušky), slepování `Core/Stitch.cs`; vstup `MainForm.HotkeyCapture` |
+| Výřezy obrazovky (okno, stejné místo, odpočet, dlouhá stránka) | `UI/ScreenCapture.cs` (`TruePixels` = body monitorů i při jiném měřítku), `UI/ScrollCapture.cs` (kolečko, čekání na ustálení, `GrabHook`/`WheelHook` pro zkoušky), slepování `Core/Stitch.cs`; vstup `MainForm.HotkeyCapture` |
 | Řada Boy, Odeslat do, víc oken | `App/Suite.cs` (smlouva `nastroj.json`, `StartHook` pro zkoušky), `UI/MainForm.Suite.cs`, `App/SendTo.cs`, `packaging/nastroj.json` |
 | Zmenšený náhled pod 100 %, náhradní symboly | `UI/Preview.cs`, `Model/FontRuns.cs` |
 | Otázky a dialogy | `UI/Dialogs.cs`: každé modální okno jen přes `Dialogs.Show` / `Ask` / `Common` (zkouška je nahrazuje `ShowHook`, `AskHook`, `CommonHook`); rozhodnutí o zavření `MainForm.ConfirmClose` |
+| Nápověda F1 | `UI/Help.cs` (řádky ze skutečných příkazů, RTF; v Mono jen holý text) |
 | Nastavení a jeho meze | `src/App/Settings.cs` → `Schema` (jediné místo) |
 | Pixely, historie, soubory (bez okna) | `src/Core/` (`Raster`, `History` + `Doc`, `ImageIO`, `Quantize`) |
 | Objekty (šipka, tvary, text, bublina…) | `src/Model/` |
@@ -76,6 +77,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 
 - Mono/libgdiplus: nový `Bitmap` má DPI 0 (`SetResolution(0,0)` hází) → `Raster.Dpi()`; PNG v Mono neukládá DPI (test DPI jen ve Windows).
 - Mono: skrytá `ToolStripControlHost` nechá ovládací prvek viditelný → `OptionsBar.Show` skrývá i `host.Control`.
+- CI: ruční spuštění (dispatch) na větvi zruší právě běžící sestavení `main` (`cancel-in-progress`); nejdřív počkat, až doběhne.
 - Česká klávesnice: „+“ je na klávese 1, Ctrl+„+“ přijde jako Ctrl+D1 → `MainForm.CzechLayout()`.
 - Vzhled v Mono se liší od Windows (písma, ovládací prvky): o vzhledu rozhodují snímky z CI na Windows, ne z Xvfb.
 - Mono: rozbalovací panel s `ToolStripControlHost`, který nepatří žádnému rodiči (Zkratky, symboly u Ω), uvolnit při zavření
