@@ -1,5 +1,25 @@
 # Stav Paint-Boy
 
+## 1.0.0 (2026-12-25)
+
+Desáté zadání (celá řada Boy přes noc, docs/ZADANI.md): nic omylem nepřepsat ani nesmazat, každá funkce k nalezení, rychlost, spolupráce
+programů řady. Lišta ani panel nástrojů se nezměnily. Seznam změn v CHANGELOG.md.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 51707049460, commit ddaa808) |
+|---|---|---|
+| Testy jádra | 63 prošlo | všechny prošly |
+| Zkouška ve skutečném okně | 225/225 (pět dílů najednou, 30 s) | 233/233 |
+| Ztráta dat (8 bodů prověrky řady Boy) | `tests/Tests11.cs`, `SelfTest12.cs`; plný disk zvlášť na svazku 400 kB (`PAINTBOY_MALY_DISK`), s výměnou souboru i bez ní | totéž bez plného disku |
+| Víc oken | nastavení a klávesy druhého okna zůstanou (`TestDataSettingsTwoWindows`) | totéž |
+| Řada Boy | hledání sourozenců, předání uloženého obrázku, 12 obrázků najednou (spuštění se jen zapisuje) | totéž, navíc zástupce Odeslat do ve zkušební složce |
+| Překreslení 4K snímku při zmenšení | 219 → 1,5 ms | 45,5 → 1,7 ms (jiný běh 55 → 3,5 ms), Full HD při 74 % 21 → 1,9 ms |
+| Symboly, které písmo nemá | 393 dvojic, žádná chybí | 826 dvojic znak × písmo stejně velkých a na lince |
+| Start do 1000 ms | — | 303–321 ms (předchozí dva běhy 404–422 a 431–466 ms) |
+| Velikost | — | zip 327 kB |
+
+Neověřeno: skutečná flashka a síťový disk, fotky HEIC (zda Windows předá datum a místo), skutečné spuštění PicsVieweru, OCR-boye a PDF-boye
+z nabídky Otevřít v… na T460, skutečná nabídka Odeslat do, tisk na skutečnou tiskárnu, skutečných 125 % na T460 (zkouška jen zvětšuje měřítko).
+
 ## 0.9.1 (2026-12-18)
 
 Deváté zadání: volby 1a 2a 3a (docs/ZADANI.md). Aplikace se pro uživatele nemění. Etapa standardů S2 (audit průměr 1,00).
