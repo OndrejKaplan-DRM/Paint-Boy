@@ -144,9 +144,11 @@ namespace PaintBoy.UI
             suiteMenu.DropDownOpening += (s, e) => FillSuite();
             recentMenu = new ToolStripMenuItem("Naposledy otevřené");
             discardedMenu = new ToolStripMenuItem("Vrátit zahozený obrázek") { Image = Glyphs.Get("history", Ui.S(18)) };
+            var captures = new ToolStripMenuItem("Další výřezy") { Image = Glyphs.Get("capturefull", Ui.S(18)) };
+            foreach (var id in new[] { "capturelong", "capturelast", "capturedelay", "capturefull", "globalcapture" }) captures.DropDownItems.Add(MenuItem(id));
             file.DropDownItems.Add(recentMenu);
-            foreach (var id in new[] { "zahozene", "-", "save", "saveas", "saveover", "outdir", "rada", "-", "done", "-", "capture", "capturelast", "capturedelay", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "settings", "allsettings", "-", "exit" })
-                file.DropDownItems.Add(id == "-" ? new ToolStripSeparator() : id == "zahozene" ? discardedMenu : id == "rada" ? (ToolStripItem)suiteMenu : MenuItem(id));
+            foreach (var id in new[] { "zahozene", "-", "save", "saveas", "saveover", "outdir", "rada", "-", "done", "-", "capture", "vyrezy", "-", "print", "preview", "-", "props", "settings", "allsettings", "-", "exit" })
+                file.DropDownItems.Add(id == "-" ? new ToolStripSeparator() : id == "zahozene" ? discardedMenu : id == "rada" ? (ToolStripItem)suiteMenu : id == "vyrezy" ? captures : MenuItem(id));
             file.DropDownOpening += (s, e) => { FillRecent(); FillDiscarded(); };
             Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "duplicate", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");
             Top("&Obrázek", "cropsel", "trim", "-", "resize", "canvas", "border", "-", "rotr", "rotl", "rot180", "rotangle", "fliph", "flipv", "-", "invert", "gray");

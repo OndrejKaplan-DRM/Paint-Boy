@@ -39,7 +39,7 @@ namespace PaintBoy.UI
             ["open"] = "nacist soubor vic obrazku najednou",
             ["openin"] = "picsviewer ocr pdf precist text prohlizec poslat predat otevrit v",
             ["capture"] = "screenshot snimek printscreen prtsc sejmout vystrizek okno",
-            ["capturelast"] = "screenshot snimek znovu opakovat stejna oblast", ["capturedelay"] = "screenshot snimek casovac odpocet menu bublina za chvili pozdeji",
+            ["capturelong"] = "screenshot snimek rolovani scrollovat scroll posouvani cela webova stranka dlouhy dokument", ["capturelast"] = "screenshot snimek znovu opakovat stejna oblast", ["capturedelay"] = "screenshot snimek casovac odpocet menu bublina za chvili pozdeji",
             ["border"] = "okraj oramovat obrys linka kolem ohraniceni",
             ["capturefull"] = "screenshot snimek printscreen monitor",
             ["globalcapture"] = "screenshot printscreen prtsc klavesa snimek",

@@ -65,6 +65,9 @@ namespace PaintBoy.UI
             Doc.Changed += OnDocChanged;
             Doc.Resized += OnDocResized;
             FitOrActual();
+            // dlouhá stránka by celá byla nečitelný proužek: otevře se na šířku okna, od začátku (celou ji ukáže Na velikost okna)
+            float wide = Math.Min(1f, (ClientSize.Width - Ui.S(16) * 2) / (float)Doc.Width);
+            if (Doc.Height > Doc.Width * 2 && Zoom < 0.5f && wide > Zoom * 1.5f) { Zoom = Math.Max(Steps[0], wide); scrollX = scrollY = 0; Relayout(); Invalidate(); ViewChanged?.Invoke(); }
         }
 
         void OnDocChanged(Rectangle r) { preview.Invalidate(r); if (r.IsEmpty) Invalidate(); else InvalidateImage(r); }

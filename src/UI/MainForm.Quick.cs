@@ -29,6 +29,7 @@ namespace PaintBoy.UI
             Add("Soubor", "globalcapture", "Výřez obrazovky odkudkoli (i z jiného okna)", "capture", Keys.Control | Keys.PrintScreen, () => HotkeyCapture()).Global = true;
             Add("Soubor", "capturelast", "Zopakovat poslední výřez (stejné místo)", "capture", Keys.Shift | Keys.PrintScreen, () => HotkeyCapture(repeat: true)).Global = true;
             Add("Soubor", "capturedelay", "Výřez se zpožděním (stihneš otevřít nabídku)", "capture", Keys.None, () => HotkeyCapture(delay: Settings.Int("capture.timer")));
+            Add("Soubor", "capturelong", "Výřez dlouhé stránky (posouvá sama)…", "capturelong", Keys.None, () => HotkeyCapture(longPage: true));
             Add("Úpravy", "duplicate", "Duplikovat výběr nebo objekt", "duplicate", Keys.Control | Keys.D, DuplicateCmd);
             Add("Soubor", "outdir", "Otevřít složku výstupů", "outdir", Keys.Control | Keys.Shift | Keys.E,
                 () => Output.Reveal(doc?.AutoNamed == true && File.Exists(doc.Path) ? doc.Path : SafeOutDir()));
@@ -150,7 +151,7 @@ namespace PaintBoy.UI
 
         /// <summary>Výřez z jakéhokoli okna: vyfotí obrazovku, jak je, nechá vybrat oblast a otevře ji v Paint-Boyi
         /// (schovaný na liště se ukáže). Rozdělaný obrázek se zeptá na uložení; Zrušit nechá výřez ve schránce.</summary>
-        public void HotkeyCapture(bool repeat = false, int delay = -1)
+        public void HotkeyCapture(bool repeat = false, int delay = -1, bool longPage = false)
         {
             if (hotkeyBusy || !Enabled) return;         // otevřený dialog Paint-Boye
             hotkeyBusy = true;
@@ -159,7 +160,8 @@ namespace PaintBoy.UI
                 bool front = WindowState != FormWindowState.Minimized && ActiveForm == this;
                 tool?.Commit();
                 repeat = repeat && ScreenCapture.Last.Width > 0;             // napoprvé není co opakovat: normální výběr
-                var shot = repeat ? ScreenCapture.Repeat(this, front) : ScreenCapture.Take(this, HotkeyRegion, front, delay);
+                var end = ScrollCapture.End.Still;
+                var shot = repeat ? ScreenCapture.Repeat(this, front) : longPage ? ScreenCapture.Long(this, front, out end) : ScreenCapture.Take(this, HotkeyRegion, front, delay);
                 if (shot == null) { Status(repeat ? "Místo posledního výřezu už na žádném monitoru není – udělej nový výřez" : "Výřez obrazovky zrušen"); return; }
                 ShowFromBackground();                    // i ze schovaného běhu na pozadí
                 if (!(doc.Scratch && doc.Untouched) && !AskSave())
@@ -170,7 +172,7 @@ namespace PaintBoy.UI
                     return;
                 }
                 SetDoc(new Doc(shot) { Fresh = true });
-                Status($"Výřez obrazovky {shot.Width} × {shot.Height}{(repeat ? " ze stejného místa" : "")} · Hotovo ({cmds["done"].KeyText}) zkopíruje a uloží");
+                Status($"Výřez obrazovky {shot.Width} × {shot.Height}{(repeat ? " ze stejného místa" : longPage ? ", " + ScrollCapture.Text(end) : "")} · Hotovo ({cmds["done"].KeyText}) zkopíruje a uloží");
             }
             finally { hotkeyBusy = false; }
         }

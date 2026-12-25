@@ -1,5 +1,19 @@
 # Změny
 
+## 1.1.0 – 2026-12-25
+
+Druhá část nočního zadání: co lidem na nástrojích na snímky chybí (docs/RESERSE.md, oddíl 6). Lišta se nemění, všechno je v nabídkách.
+
+- **Výřez okna jedním klikem:** ve výřezu se okno pod myší zvýrazní a klik ho vezme přesně po okraj. Tažení bere oblast
+  jako dřív, M celý monitor, Enter všechny monitory, Esc ruší.
+- **Stejné místo znovu (Shift+PrtSc, odkudkoli):** zopakuje poslední výřez bez vybírání. Hodí se, když se obsah mění
+  a snímky mají být stejně velké.
+- **Výřez se zpožděním:** odpočítá 3 sekundy (1–60 ve Všech nastaveních), takže stihneš otevřít nabídku nebo bublinu,
+  která jinak zmizí. Klik na odpočet ho zruší.
+- **Rámeček kolem obrázku (nabídka Obrázek):** tenká linka nebo bílý okraj, aby snímek na bílé stránce nesplýval. Obrázek
+  o rámeček povyroste, nic se nezakryje; tloušťka a barva se pamatují.
+- Když je otevřených víc oken a první se zavře, klávesy pro výřez převezme další (dřív přestaly platit).
+
 ## 1.0.0 – 2026-12-25
 
 Desáté zadání („rodina software … podobné úrovni jako placený Adobe Acrobat“, „nesmí si nic omylem přepsat nebo smazat“,

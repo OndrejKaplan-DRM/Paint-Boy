@@ -48,9 +48,9 @@ Spolehlivost: ★★★★★ oficiální stránka nebo hlášení chyby v proje
 
 ## 6. Druhé kolo (2026-12-24): co lidi u nástrojů na snímky chtějí a co je štve
 
-| Stížnost nebo přání | Doklad | Co dělá Paint-Boy 1.0 | Spolehlivost |
+| Stížnost nebo přání | Doklad | Co dělá Paint-Boy 1.1 | Spolehlivost |
 |---|---|---|---|
-| Výstřižky: těžko se používají, chybí úpravy, „obrovský krok zpět“; chtějí šipky, text, ořez, snímek okna i oblasti, klávesu odkudkoli, nic neinstalovat | Microsoft Tech Community 4154721 | šipky, text, ořez, Ctrl+PrtSc odkudkoli, jedno exe bez instalace | ★★★★ |
+| Výstřižky: těžko se používají, chybí úpravy, „obrovský krok zpět“; chtějí šipky, text, ořez, snímek okna i oblasti, klávesu odkudkoli, nic neinstalovat | Microsoft Tech Community 4154721 | šipky, text, ořez, Ctrl+PrtSc odkudkoli, od 1.1 klik = okno, stejné místo znovu, zpoždění; jedno exe bez instalace | ★★★★ |
 | Oznámení Výstřižků přišlo o náhled, ke snímku je to o klik dál | ElevenForum 49872 | výřez se otevře rovnou v okně k úpravě | ★★★ |
 | Rozmazání nestačí na citlivé údaje, chtějí plnou barvu | Greenshot, issue 1763 | výchozí zakrytí je černá; od 1.0 se nepřenáší ani náhled uvnitř fotky, který by zakryté ukázal | ★★★★★ |
 | Greenshot: nejde otevřít víc snímků najednou, krkolomná čísla kroků, chybí razítka a ořez, malé ikony | recenze Capterra | víc obrázků najednou do vlastních oken, čísla s automatickým pořadím, značky, ořez jedním tahem | ★★★★ |

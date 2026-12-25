@@ -1,5 +1,5 @@
 // Snímek obrazovky: skryje okno, vyfotí všechny monitory, u výřezu nechá nad zmraženým snímkem táhnout oblast nebo kliknout na okno.
-// 1.0: výběr okna kliknutím, zopakování posledního výřezu na stejném místě a výřez se zpožděním (stihneš otevřít nabídku).
+// 1.1: výběr okna kliknutím, stejné místo znovu, výřez se zpožděním (stihneš otevřít nabídku) a dlouhá stránka (ScrollCapture).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -23,13 +23,34 @@ namespace PaintBoy.UI
             WithScreen(owner, hideOwner, delay < 0 ? Settings.Int("capture.delay") : delay, region ? WindowList() : null, (shot, windows) =>
             {
                 if (!region) return Raster.Copy(shot, Raster.Bounds(shot));
-                using (var f = new CaptureForm(shot, windows))
-                {
-                    if (Dialogs.Show(f, null) != DialogResult.OK || f.Result.Width <= 0 || f.Result.Height <= 0) return null;
-                    var r = f.Result; r.Offset(SystemInformation.VirtualScreen.Location); Last = r;
-                    return Raster.Copy(shot, f.Result);
-                }
+                var r = Pick(shot, windows, CaptureForm.Help);
+                return r.Width > 0 ? Raster.Copy(shot, r) : null;
             });
+
+        /// <summary>Dlouhá stránka: vybraná oblast a všechno, co se pod ní ukáže po posunutí dolů. Null = zrušeno.</summary>
+        public static Bitmap Long(Form owner, bool hideOwner, out ScrollCapture.End end)
+        {
+            var how = ScrollCapture.End.Still;
+            var res = WithScreen(owner, hideOwner, 0, WindowList(), (shot, windows) =>
+            {
+                var r = Pick(shot, windows, "Táhni přes obsah stránky (bez posuvníku) · pak se posouvá sama dolů · klik = celé okno · Esc = zrušit");
+                if (r.Width <= 0) return null;
+                r.Offset(SystemInformation.VirtualScreen.Location);
+                return ScrollCapture.Run(r, out how);
+            });
+            end = how; return res;
+        }
+
+        /// <summary>Nechá vybrat oblast nad zmraženým snímkem a zapamatuje si ji. Vrací souřadnice ve snímku, prázdné = zrušeno.</summary>
+        static Rectangle Pick(Bitmap shot, List<Rectangle> windows, string help)
+        {
+            using (var f = new CaptureForm(shot, windows) { Hint = help })
+            {
+                if (Dialogs.Show(f, null) != DialogResult.OK || f.Result.Width <= 0 || f.Result.Height <= 0) return Rectangle.Empty;
+                var r = f.Result; r.Offset(SystemInformation.VirtualScreen.Location); Last = r;
+                return f.Result;
+            }
+        }
 
         /// <summary>Stejné místo obrazovky jako minule, bez výběru. Null = místo už na žádném monitoru není.</summary>
         public static Bitmap Repeat(Form owner, bool hideOwner)
@@ -230,13 +251,15 @@ namespace PaintBoy.UI
             if (b != banner) { Invalidate(banner); banner = b; Invalidate(banner); }
         }
 
-        static string Help => Screen.AllScreens.Length > 1
+        /// <summary>Řádek nahoře, co kde udělá myš a klávesy.</summary>
+        public string Hint = Help;
+        public static string Help => Screen.AllScreens.Length > 1
             ? "Táhni myší výřez · klik = okno pod myší · M = celý monitor · Enter = všechny monitory · Esc = zrušit"
             : "Táhni myší výřez · klik = okno pod myší · Enter = celá obrazovka · Esc = zrušit";
 
         Rectangle BannerAt(Point p)
         {
-            var m = MonitorAt(p); var s = TextRenderer.MeasureText(Help, Ui.Font);
+            var m = MonitorAt(p); var s = TextRenderer.MeasureText(Hint, Ui.Font);
             return new Rectangle(m.X + (m.Width - s.Width) / 2 - Ui.S(10), m.Y + Ui.S(16), s.Width + Ui.S(20), s.Height + Ui.S(10));
         }
 
@@ -260,7 +283,7 @@ namespace PaintBoy.UI
             if (!dragging && banner.Width > 0)
             {
                 using (var b = new SolidBrush(Color.FromArgb(230, 30, 35, 41))) g.FillRectangle(b, banner);
-                TextRenderer.DrawText(g, Help, Ui.Font, banner, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                TextRenderer.DrawText(g, Hint, Ui.Font, banner, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
         }
 

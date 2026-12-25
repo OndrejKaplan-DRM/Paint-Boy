@@ -92,6 +92,7 @@ namespace PaintBoy.App
             D("capture.hide", true, "při snímku obrazovky skrýt okno"),
             D("capture.delay", 0, "zpoždění každého snímku v sekundách (0 = hned)", 0, 30),
             D("capture.timer", 3, "příkaz Výřez se zpožděním: kolik sekund odpočítávat (stihneš otevřít nabídku)", 1, 60),
+            D("capture.long", 20000, "výřez dlouhé stránky: nejvyšší výška v px", 2000, 60000),
             D("capture.last", "", "místo posledního výřezu obrazovky (x,y,šířka,výška)"),
             D("border.width", 2, "rámeček kolem obrázku: tloušťka v px", 1, 200),
             D("border.color", 0, "rámeček kolem obrázku: 0 šedý, 1 černý, 2 bílý okraj, 3 barva 1, 4 barva 2", 0, 4),
