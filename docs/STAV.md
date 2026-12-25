@@ -1,5 +1,23 @@
 # Stav Paint-Boy
 
+## 1.1.0 (2026-12-25)
+
+Druhá část desátého zadání: výřezy obrazovky (dlouhá stránka, okno klikem, stejné místo znovu, se zpožděním) a rámeček kolem obrázku.
+Lišta ani panel nástrojů se nezměnily, zvláštní výřezy jsou v Soubor → Další výřezy.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 51710408377, commit 6e92647) |
+|---|---|---|
+| Testy jádra | 69 prošlo | 69 prošlo |
+| Zkouška ve skutečném okně | 246/246 | 259/259 |
+| Slepování dlouhé stránky (`tests/Tests13.cs`) | 60 náhodných stránek a 200 formulářů se stejnými slovy: posun vždy na řádek přesně, bez překryvu nikdy špatně slepeno | totéž |
+| Dlouhá stránka ve skutečném prohlížeči | — | Edge i Chrome: stránka 170 řádků s pevnou lištou a bublinou v rohu → 852 × 5111 px, každý řádek jednou a na pixel správně daleko, 4,8 a 4,5 s |
+| Dlouhá stránka v okně s posuvníkem | napodobené kolečko, i zrychlující se, hluché a zaseknuté okno, Esc, mez výšky | skutečné kolečko a skutečné snímky: 3300 px bez jediného rozdílného pixelu, 4,9 s |
+| Výřez okna | seznam oken napodobený | skutečný seznam oken, okraj bez stínu |
+| Start do 1000 ms | — | 448–464 ms (jiné běhy téže noci 303–321, 404–422 a 452–516 ms) |
+| Velikost | — | exe 772 kB, zip 345 kB |
+
+Neověřeno: dlouhá stránka ve Wordu, Outlooku, PDF-boyi, přes vzdálenou plochu a při skutečných 125 % na T460; dva monitory s různým měřítkem.
+
 ## 1.0.0 (2026-12-25)
 
 Desáté zadání (celá řada Boy přes noc, docs/ZADANI.md): nic omylem nepřepsat ani nesmazat, každá funkce k nalezení, rychlost, spolupráce
@@ -204,11 +222,12 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. Volby k 0.9 jsou rozhodnuté (1a 2a 3a, 2026-12-18). Čeká se na poznámky ze zkoušky 0.5–0.9.1 v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku.
-   Otevřené otázky na Ondřeje (od 2026-12-18): další krok a) počkat na zkoušku na T460 (doporučeno), b) stejná výška symbolů ⊕ ⊖ ⊙ ∅,
-   c) rychlejší zmenšený náhled 4K; a co znamenala volba „4a“ (předávka měla jen tři otázky).
-   Kontrola 2026-12-24: audit S2 1,00 bez regresí, beze změny kódu, testy se nepouštěly.
-   Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
+2. 1.0 a 1.1 vznikly v noci 24.→25. 12. 2026 samostatně (desáté zadání: „rozhoduj ve všem za mě“). Čeká se na Ondřejovy poznámky ze zkoušky
+   v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Co jsem rozhodla za něj a může chtít jinak: Ctrl+S u otevřeného souboru zakládá
+   `_v02.0` (nastavení `save.version`), zahozený obrázek se drží 24 hodin (`discard.keep`), údaje fotky se přenášejí (`save.info`),
+   zvláštní výřezy jsou v podnabídce. Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
+   Co znamenala volba „4a“ z 2026-12-17, nevíme (předávka měla jen tři otázky).
+   Kde co je z 1.0 a 1.1: tabulka v `CLAUDE.md` (řádky Ukládání, Údaje fotky, Hledání příkazů, Řada Boy, Výřezy obrazovky).
 3. Kde co je z 0.9:
    - otázky a dialogy: `UI/Dialogs.cs` (`Show`, `Ask`, `Common` a jejich náhrady pro zkoušku), zavírání `MainForm.ConfirmClose`
      a `AskSave`, neuložený výřez `Doc.Fresh` (`Core/History.cs`), hlášení Hotovo `MainForm.Quick.cs` → `DoneCmd`;

@@ -27,6 +27,9 @@ namespace PaintBoy.UI
         {
             Add("Soubor", "done", "Hotovo: zkopírovat a uložit", "done", Keys.Control | Keys.Enter, DoneCmd);
             Add("Soubor", "globalcapture", "Výřez obrazovky odkudkoli (i z jiného okna)", "capture", Keys.Control | Keys.PrintScreen, () => HotkeyCapture()).Global = true;
+            Add("Soubor", "capturelast", "Zopakovat poslední výřez (stejné místo)", "capture", Keys.Shift | Keys.PrintScreen, () => HotkeyCapture(repeat: true)).Global = true;
+            Add("Soubor", "capturedelay", "Výřez se zpožděním (stihneš otevřít nabídku)", "capture", Keys.None, () => HotkeyCapture(delay: Settings.Int("capture.timer")));
+            Add("Soubor", "capturelong", "Výřez dlouhé stránky (posouvá sama)…", "capturelong", Keys.None, () => HotkeyCapture(longPage: true));
             Add("Úpravy", "duplicate", "Duplikovat výběr nebo objekt", "duplicate", Keys.Control | Keys.D, DuplicateCmd);
             Add("Soubor", "outdir", "Otevřít složku výstupů", "outdir", Keys.Control | Keys.Shift | Keys.E,
                 () => Output.Reveal(doc?.AutoNamed == true && File.Exists(doc.Path) ? doc.Path : SafeOutDir()));
@@ -86,38 +89,57 @@ namespace PaintBoy.UI
 
         public string ToolKeyText(Tool t) => cmds.TryGetValue("t." + t.Id, out var c) ? c.KeyText : "";
 
-        public void SaveKeys() { Settings.Set("keys.map", KeyMap.Save(cmds.Values)); Settings.Save(); ApplyKeyTexts(); RegisterHotkeys(); }
+        public void SaveKeys() { Settings.Set("keys.map", KeyMap.Save(cmds.Values)); Settings.Save(); ApplyKeyTexts(); RegisterHotkeys(2); }
 
         // ---- výřez obrazovky odkudkoli: klávesa v celých Windows (výchozí Ctrl+PrtSc), Paint-Boy musí běžet ----
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
         [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
         public const int WM_HOTKEY = 0x0312, HotId = 0x5042;
+        static readonly string[] globalIds = { "globalcapture", "capturelast" };        // pořadí = číslo klávesy ve Windows (HotId + i)
         public bool GlobalHotkeyOk { get; private set; }
         public bool HotkeyRegion = true;            // zkouška v okně: celá obrazovka bez výběru oblasti
-        bool hotkeyBusy;
+        bool hotkeyBusy, hotkeysAll = true;
         FormWindowState lastShown = FormWindowState.Normal;
 
-        public void RegisterHotkeys()
+        /// <summary>Klávesy platné v celých Windows. Víc oken Paint-Boye: drží je to první; když se zavře, převezme je další, jakmile na něj klikneš.</summary>
+        /// <param name="say">Co říct, když klávesu drží jiný program: 0 nic, 1 jen u hlavní (Ctrl+PrtSc), 2 u všech.</param>
+        public void RegisterHotkeys(int say = 1)
         {
-            GlobalHotkeyOk = false;
+            GlobalHotkeyOk = false; hotkeysAll = true;
             if (Environment.OSVersion.Platform != PlatformID.Win32NT || opt.ProbeFile != null || !IsHandleCreated) return;
-            try { UnregisterHotKey(Handle, HotId); } catch { return; }
-            var k = cmds["globalcapture"].Keys;
-            if (k == Keys.None) return;
-            uint mods = 0x4000 | ((k & Keys.Alt) != 0 ? 1u : 0) | ((k & Keys.Control) != 0 ? 2u : 0) | ((k & Keys.Shift) != 0 ? 4u : 0);     // 0x4000 = bez opakování
-            GlobalHotkeyOk = RegisterHotKey(Handle, HotId, mods, (uint)(k & Keys.KeyCode));
-            if (!GlobalHotkeyOk) Status($"Klávesu {Cmd.KeyName(k)} pro výřez odkudkoli už používá jiný program – změň ji v Zkratky ({cmds["shortcuts"].KeyText})");
+            UnregisterHotkeys();
+            for (int i = 0; i < globalIds.Length; i++)
+            {
+                var k = cmds[globalIds[i]].Keys;
+                if (k == Keys.None) continue;
+                uint mods = 0x4000 | ((k & Keys.Alt) != 0 ? 1u : 0) | ((k & Keys.Control) != 0 ? 2u : 0) | ((k & Keys.Shift) != 0 ? 4u : 0);     // 0x4000 = bez opakování
+                bool ok = RegisterHotKey(Handle, HotId + i, mods, (uint)(k & Keys.KeyCode));
+                if (i == 0) GlobalHotkeyOk = ok;
+                if (ok) continue;
+                hotkeysAll = false;
+                if (say > (i == 0 ? 0 : 1) && !AnotherWindow()) Status($"Klávesu {Cmd.KeyName(k)} ({cmds[globalIds[i]].Text}) už používá jiný program – změň ji v Zkratky ({cmds["shortcuts"].KeyText})");
+            }
         }
 
-        void UnregisterHotkeys() { try { if (IsHandleCreated && Environment.OSVersion.Platform == PlatformID.Win32NT) UnregisterHotKey(Handle, HotId); } catch { } }
+        static bool AnotherWindow()
+        {
+            try { using (var me = System.Diagnostics.Process.GetCurrentProcess()) return System.Diagnostics.Process.GetProcessesByName(me.ProcessName).Length > 1; }
+            catch { return false; }
+        }
+
+        void UnregisterHotkeys()
+        {
+            if (!IsHandleCreated || Environment.OSVersion.Platform != PlatformID.Win32NT) return;
+            for (int i = 0; i < globalIds.Length; i++) try { UnregisterHotKey(Handle, HotId + i); } catch { }
+        }
 
         /// <summary>Zkouška: pošle oknu stejnou zprávu, jakou pošle Windows po stisku klávesy.</summary>
         public void SimulateHotkey() => SendMessage(Handle, WM_HOTKEY, (IntPtr)HotId, IntPtr.Zero);
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == WM_HOTKEY && (int)m.WParam == HotId) { BeginInvoke(new Action(() => HotkeyCapture())); return; }
+            if (m.Msg == WM_HOTKEY && (int)m.WParam >= HotId && (int)m.WParam < HotId + globalIds.Length) { bool again = (int)m.WParam != HotId; BeginInvoke(new Action(() => HotkeyCapture(again))); return; }
             base.WndProc(ref m);
         }
 
@@ -129,7 +151,7 @@ namespace PaintBoy.UI
 
         /// <summary>Výřez z jakéhokoli okna: vyfotí obrazovku, jak je, nechá vybrat oblast a otevře ji v Paint-Boyi
         /// (schovaný na liště se ukáže). Rozdělaný obrázek se zeptá na uložení; Zrušit nechá výřez ve schránce.</summary>
-        public void HotkeyCapture()
+        public void HotkeyCapture(bool repeat = false, int delay = -1, bool longPage = false)
         {
             if (hotkeyBusy || !Enabled) return;         // otevřený dialog Paint-Boye
             hotkeyBusy = true;
@@ -137,8 +159,10 @@ namespace PaintBoy.UI
             {
                 bool front = WindowState != FormWindowState.Minimized && ActiveForm == this;
                 tool?.Commit();
-                var shot = ScreenCapture.Take(this, HotkeyRegion, front);
-                if (shot == null) { Status("Výřez obrazovky zrušen"); return; }
+                repeat = repeat && ScreenCapture.Last.Width > 0;             // napoprvé není co opakovat: normální výběr
+                var end = ScrollCapture.End.Still;
+                var shot = repeat ? ScreenCapture.Repeat(this, front) : longPage ? ScreenCapture.Long(this, front, out end) : ScreenCapture.Take(this, HotkeyRegion, front, delay);
+                if (shot == null) { Status(repeat ? "Místo posledního výřezu už na žádném monitoru není – udělej nový výřez" : "Výřez obrazovky zrušen"); return; }
                 ShowFromBackground();                    // i ze schovaného běhu na pozadí
                 if (!(doc.Scratch && doc.Untouched) && !AskSave())
                 {
@@ -148,7 +172,7 @@ namespace PaintBoy.UI
                     return;
                 }
                 SetDoc(new Doc(shot) { Fresh = true });
-                Status($"Výřez obrazovky {shot.Width} × {shot.Height} · Hotovo ({cmds["done"].KeyText}) zkopíruje a uloží");
+                Status($"Výřez obrazovky {shot.Width} × {shot.Height}{(repeat ? " ze stejného místa" : longPage ? ", " + ScrollCapture.Text(end) : "")} · Hotovo ({cmds["done"].KeyText}) zkopíruje a uloží");
             }
             finally { hotkeyBusy = false; }
         }

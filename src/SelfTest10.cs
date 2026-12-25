@@ -312,10 +312,11 @@ namespace PaintBoy
             string[] names = { "prázdný", "výběr", "živá šipka", "rozepsaný text", "plovoucí výběr" };
             var bad = new List<string>(); int ran = 0;
             var ids = F.Commands.Keys.Where(id => !SkipCommands.Contains(id)).ToList();
+            Settings.Set("capture.timer", 1); Settings.Set("capture.last", "");
             for (int k = 0; k < names.Length; k++)
                 foreach (var id in ids)
                 {
-                    if (k > 0 && id == "capturefull") continue;          // snímek obrazovky schovává okno: stačí jednou
+                    if (k > 0 && id.StartsWith("capture")) continue;          // snímek obrazovky schovává okno: stačí jednou
                     try
                     {
                         State(k);

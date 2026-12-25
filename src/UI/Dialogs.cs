@@ -137,6 +137,35 @@ namespace PaintBoy.UI
             }
         }
 
+        /// <summary>Rámeček kolem celého obrázku: tloušťka a barva; obojí se pamatuje. Obrázek o něj povyroste, nic se nezakryje.</summary>
+        public static (int px, Color color)? Border(IWin32Window owner, Bitmap bmp, Color c1, Color c2)
+        {
+            using (var d = new Dlg("Rámeček kolem obrázku", 240))
+            {
+                var colors = new[] { Color.FromArgb(140, 146, 154), Color.Black, Color.White, c1, c2 };
+                var px = d.Row("Tloušťka (px)", Num(1, 200, Settings.Int("border.width")));
+                var pick = d.Row("Barva", new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList });
+                pick.Items.AddRange(new object[] { "Šedá", "Černá", "Bílá (okraj navíc)", "Barva 1", "Barva 2" }); pick.SelectedIndex = Settings.Int("border.color");
+                var preview = d.Row("Náhled", new Panel { Width = Ui.S(240), Height = Ui.S(160), BackColor = Theme.Desk });
+                var info = d.Row("", new Label { AutoSize = true, ForeColor = Theme.Ink2 });
+                void Upd() { info.Text = $"{bmp.Width} × {bmp.Height} → {bmp.Width + 2 * (int)px.Value} × {bmp.Height + 2 * (int)px.Value} px"; preview.Invalidate(); }
+                px.ValueChanged += (s, e) => Upd(); pick.SelectedIndexChanged += (s, e) => Upd(); Upd();
+                using (var thumb = Raster.Resize(bmp, Math.Max(1, Math.Min(bmp.Width, 400)), Math.Max(1, (int)(Math.Min(bmp.Width, 400) * (double)bmp.Height / bmp.Width)), true))
+                {
+                    preview.Paint += (s, e) =>
+                    {
+                        int n = (int)px.Value; float w = bmp.Width + 2 * n, h = bmp.Height + 2 * n, k = Math.Min((preview.Width - 16f) / w, (preview.Height - 16f) / h);
+                        float x = (preview.Width - w * k) / 2, y = (preview.Height - h * k) / 2, m = Math.Max(1, n * k);      // tenký rámeček je v náhledu aspoň 1 px
+                        using (var b = new SolidBrush(colors[pick.SelectedIndex])) e.Graphics.FillRectangle(b, x, y, w * k, h * k);
+                        e.Graphics.DrawImage(thumb, x + m, y + m, w * k - 2 * m, h * k - 2 * m);
+                    };
+                    if (Show(d, owner) != DialogResult.OK) return null;
+                }
+                Settings.Set("border.width", (int)px.Value); Settings.Set("border.color", pick.SelectedIndex);
+                return ((int)px.Value, colors[pick.SelectedIndex]);
+            }
+        }
+
         static void PaintCanvasPreview(Graphics g, Rectangle area, Bitmap thumb, Size img, Size canvas, ContentAlignment a, Color bg)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -224,7 +253,7 @@ namespace PaintBoy.UI
                 $"Hotovo ({K("done")}) a Ctrl+S uloží nový obrázek do Stažené soubory\\{Output.FolderName} jako PaintBoyPic-datum.png bez dialogu; při zavření se Paint-Boy vždy zeptá.",
                 $"Otevřený soubor se nikdy nepřepíše sám: {K("save")} uloží vedle něj novou verzi (foto_v02.0.png). Přepsat ho jde jen příkazem Soubor → Uložit přes původní…, starý obsah pak je v Koši. Zahozený obrázek vrátí Soubor → Vrátit zahozený obrázek (24 hodin).",
                 $"Nevíš, kde co je? {K("findcmd")} a napiš, co chceš udělat (rozmazat, zmenšit, razítko…). Nastavení: {K("settings")}, úplně všechny hodnoty: Soubor → Všechna nastavení…",
-                $"Výřez odkudkoli: {K("globalcapture")} z jakéhokoli okna. Se spouštěním s Windows ({K("settings")}) běží Paint-Boy schovaný; zavření okna ho jen schová, úplně ho ukončí Soubor → Konec.",
+                $"Výřez odkudkoli: {K("globalcapture")} z jakéhokoli okna; klik vezme okno pod myší, tažení oblast. {K("capturelast")} vezme znovu stejné místo, Soubor → Další výřezy: dlouhá stránka (sama se posouvá a složí), se zpožděním (stihneš otevřít nabídku). Se spouštěním s Windows ({K("settings")}) běží Paint-Boy schovaný; zavření okna ho jen schová, úplně ho ukončí Soubor → Konec.",
                 $"Víc obrázků najednou: Otevřít, přetažení do okna nebo Odeslat do v Průzkumníku; každý má vlastní okno, prázdné otevře {K("newwin")}. Soubor → Otevřít v… předá obrázek PicsVieweru, OCR-boyi nebo PDF-boyi ze složky vedle.",
                 $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}). Průvodce ({Tutorial.Minutes}, pět typických případů): Nápověda → Průvodce ({K("tutorial")}).", "",
                 "NÁSTROJE (písmeno = klávesa)" };

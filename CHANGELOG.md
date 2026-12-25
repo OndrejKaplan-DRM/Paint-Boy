@@ -1,5 +1,25 @@
 # Změny
 
+## 1.1.0 – 2026-12-25
+
+Druhá část nočního zadání: co lidem na nástrojích na snímky chybí (docs/RESERSE.md, oddíl 6). Lišta se nemění, všechno je v nabídkách.
+
+- **Výřez dlouhé stránky (Soubor → Další výřezy):** táhneš přes obsah stránky, Paint-Boy ji sám posouvá dolů a složí do jednoho
+  obrázku. Lišta stránky, patička, posuvník ani bublina chatu se v něm neopakují. Zastaví ho konec stránky, Esc nebo pohyb myší
+  a co je hotové, zůstane. Když se stránka neposune nebo snímky nenavazují, řekne to. Nejvýš 20 000 px (Všechna nastavení).
+- **Výřez okna jedním klikem:** ve výřezu se okno pod myší zvýrazní a klik ho vezme přesně po okraj. Tažení bere oblast
+  jako dřív, M celý monitor, Enter všechny monitory, Esc ruší.
+- **Stejné místo znovu (Shift+PrtSc, odkudkoli):** zopakuje poslední výřez bez vybírání. Hodí se, když se obsah mění
+  a snímky mají být stejně velké.
+- **Výřez se zpožděním:** odpočítá 3 sekundy (1–60 ve Všech nastaveních), takže stihneš otevřít nabídku nebo bublinu,
+  která jinak zmizí. Klik na odpočet ho zruší.
+- **Rámeček kolem obrázku (nabídka Obrázek):** tenká linka nebo bílý okraj, aby snímek na bílé stránce nesplýval. Obrázek
+  o rámeček povyroste, nic se nezakryje; tloušťka a barva se pamatují.
+- Zvláštní výřezy (dlouhá stránka, stejné místo, se zpožděním, celá obrazovka, odkudkoli) jsou v nabídce Soubor pohromadě
+  pod **Další výřezy**; hledání příkazů je najde i pod slovy „rolování“, „časovač“ nebo „znovu“.
+- Vysoký úzký obrázek se otevře na šířku okna od začátku, ne jako nečitelný proužek; celý ho ukáže Zobrazení → Na velikost okna.
+- Když je otevřených víc oken a první se zavře, klávesy pro výřez převezme další (dřív přestaly platit).
+
 ## 1.0.0 – 2026-12-25
 
 Desáté zadání („rodina software … podobné úrovni jako placený Adobe Acrobat“, „nesmí si nic omylem přepsat nebo smazat“,

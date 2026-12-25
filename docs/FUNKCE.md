@@ -33,7 +33,7 @@ nesahá na schránku ani na tvoje nastavení (běží s dočasnou kopií). Hodin
 Snímek obrazovky → šipka a text → do mailu nebo Teams během pár vteřin:
 
 1. Když Paint-Boy běží (klidně schovaný na liště): **Ctrl+PrtSc** z jakéhokoli okna vyfotí obrazovku, nechá táhnout oblast
-   a otevře ji v Paint-Boyi. Jinak Win+Shift+S (výstřižek Windows) a spustit Paint-Boy: obrázek ze schránky se **vloží sám**
+   (nebo kliknout na okno) a otevře ji v Paint-Boyi. **Shift+PrtSc** vezme znovu stejné místo. Jinak Win+Shift+S (výstřižek Windows) a spustit Paint-Boy: obrázek ze schránky se **vloží sám**
    (ne ten, který Paint-Boy sám naposledy zkopíroval). V běžícím Paint-Boyi Ctrl+V.
 2. **Ořez** `C`: táhni oblast, ořízne se hned po puštění myši a vrátí se předchozí nástroj (Ctrl+Z vrátí ořez).
 3. Vlevo nahoře **Šipka** (A; prostřední táhlo ji prohne), **Číslo v kruhu**, **Zvýrazňovač**, **Obdélník** (R), **Text** (T);
@@ -110,6 +110,7 @@ a hned se ukážou v nabídkách, bublinách lišty i v nápovědě F1.
 | Ctrl+F, Ctrl+, | (1.0) najít příkaz, nastavení |
 | Ctrl+Shift+N | (1.0) nové okno |
 | Ctrl+PrtSc | (0.5) výřez obrazovky odkudkoli – klávesa platí v celých Windows, dokud Paint-Boy běží |
+| Shift+PrtSc | (1.1) poslední výřez znovu, stejné místo, bez vybírání – taky odkudkoli |
 
 ## Rozvržení okna
 
@@ -216,7 +217,8 @@ se nezahodí natrvalo: „Obnovit zahozené kroky“ je vrátí (a nové odlož�
 
 Oříznout podle výběru, oříznout jednobarevné okraje, velikost obrázku (procenta, pixely, hladce / ostré pixely),
 velikost plátna (ukotvení 3 × 3, náhled s vyšrafovaným ořezem), táhla na pravém a dolním okraji plátna, otočení 90°/180°/o úhel
-s náhledem, překlopení, invertování, odstíny šedi, DPI (zapíše se do PNG).
+s náhledem, překlopení, invertování, odstíny šedi, DPI (zapíše se do PNG). **Rámeček kolem obrázku** (1.1): tloušťka 1–200 px,
+barva šedá, černá, bílá, barva 1 nebo 2; obrázek o něj povyroste, nic se nezakryje.
 
 ## Soubory a snímky
 
@@ -224,6 +226,16 @@ Otevře PNG, JPG, BMP, GIF, TIFF, ICO a přes kodeky Windows i WebP, HEIC, JPEG 
 JPG, BMP, GIF (256 barev; snímky s málo barvami přesně), TIFF – vždy přes dočasný soubor. Naposledy otevřené s mazáním seznamu.
 Ctrl+V vloží obrázek ze schránky (do prázdného obrázku po startu rovnou jako celý obrázek, jinak jako plovoucí výběr),
 Ctrl+Shift+V jako nový obrázek, Ctrl+C bez výběru zkopíruje celý obrázek. Výřez obrazovky Ctrl+Shift+A, celá obrazovka Ctrl+Shift+F.
+**Ve výřezu (1.1):** tažení = oblast, klik = okno pod myší (zvýrazní se, bere se bez stínu), klik mimo okna nebo M = celý monitor,
+Enter = všechny monitory, Esc nebo pravé tlačítko = zrušit. **Výřez se zpožděním** odpočítá 3 s (Všechna nastavení, `capture.timer`), aby šla
+vyfotit otevřená nabídka; klik na odpočet ho zruší. **Zopakovat poslední výřez** (Shift+PrtSc) vezme stejné místo bez vybírání;
+když ten monitor už není připojený, řekne to a obrázek nechá být. Všechny zvláštní výřezy jsou v Soubor → **Další výřezy**.
+
+**Výřez dlouhé stránky (1.1):** posuň stránku na začátek, Soubor → Další výřezy → Výřez dlouhé stránky, táhni přes obsah (bez posuvníku)
+a pusť. Paint-Boy posouvá kolečkem dolů, počká, až se stránka ustálí, a snímky slepí podle shodných řádků; pevná lišta nahoře, patička,
+posuvník a bublina chatu se neopakují. Dost = konec stránky, Esc, pohyb myší nebo výška 20 000 px (`capture.long`); hotová část zůstane vždy
+a stavový řádek řekne, proč skončil. Meze: stránky, které se při posouvání mění (video přes celou šířku, tabulka s úplně stejnými řádky),
+nemusí navázat; obsah, který se načítá až při posunutí, může chybět, když se nenačte do 1,6 s.
 Přetažení souboru do okna ho otevře. Při zavření se Paint-Boy u každého neuloženého obrázku zeptá (viz Rychlá cesta).
 
 ## Výběr a laso

@@ -48,9 +48,9 @@ Spolehlivost: ★★★★★ oficiální stránka nebo hlášení chyby v proje
 
 ## 6. Druhé kolo (2026-12-24): co lidi u nástrojů na snímky chtějí a co je štve
 
-| Stížnost nebo přání | Doklad | Co dělá Paint-Boy 1.0 | Spolehlivost |
+| Stížnost nebo přání | Doklad | Co dělá Paint-Boy 1.1 | Spolehlivost |
 |---|---|---|---|
-| Výstřižky: těžko se používají, chybí úpravy, „obrovský krok zpět“; chtějí šipky, text, ořez, snímek okna i oblasti, klávesu odkudkoli, nic neinstalovat | Microsoft Tech Community 4154721 | šipky, text, ořez, Ctrl+PrtSc odkudkoli, jedno exe bez instalace | ★★★★ |
+| Výstřižky: těžko se používají, chybí úpravy, „obrovský krok zpět“; chtějí šipky, text, ořez, snímek okna i oblasti, klávesu odkudkoli, nic neinstalovat | Microsoft Tech Community 4154721 | šipky, text, ořez, Ctrl+PrtSc odkudkoli, od 1.1 klik = okno, stejné místo znovu, zpoždění; jedno exe bez instalace | ★★★★ |
 | Oznámení Výstřižků přišlo o náhled, ke snímku je to o klik dál | ElevenForum 49872 | výřez se otevře rovnou v okně k úpravě | ★★★ |
 | Rozmazání nestačí na citlivé údaje, chtějí plnou barvu | Greenshot, issue 1763 | výchozí zakrytí je černá; od 1.0 se nepřenáší ani náhled uvnitř fotky, který by zakryté ukázal | ★★★★★ |
 | Greenshot: nejde otevřít víc snímků najednou, krkolomná čísla kroků, chybí razítka a ořez, malé ikony | recenze Capterra | víc obrázků najednou do vlastních oken, čísla s automatickým pořadím, značky, ořez jedním tahem | ★★★★ |
@@ -58,10 +58,13 @@ Spolehlivost: ★★★★★ oficiální stránka nebo hlášení chyby v proje
 | Skitch a spol.: chtějí nástroj bez předplatného, bez práv správce, místní, přes schránku | DEV, článek o náhradě Skitche | přesně tak | ★★★ |
 | Přepsaný originál a ztracená práce | prověrka řady Boy 2026-12-24 (vlastní testy, ne fórum) | nové verze místo přepsání, Koš, zahozený obrázek jde vrátit | ★★★★★ |
 
-Co z přání Paint-Boy dál nemá: snímek dlouhé stránky s posouváním, video, sdílení odkazem (schválně, aplikace nemá síť).
+| Snímek dlouhé stránky: Výstřižky ho neumějí, lidé si pomáhají prohlížečem (Edge Web Capture, Firefox Ctrl+Shift+S) nebo ShareX | Microsoft Tech Community 4152593 (2024–2026) | od 1.1 Soubor → Další výřezy → Výřez dlouhé stránky, i mimo prohlížeč | ★★★★ |
+
+Co z přání Paint-Boy dál nemá: video, sdílení odkazem (schválně, aplikace nemá síť).
 
 ## 5. Zdroje
 
+- Microsoft Tech Community: How to take a scrolling screenshot on Windows 11 (2024-05 až 2026-08), https://techcommunity.microsoft.com/discussions/windows11/how-to-take-a-scrolling-screenshot-on-windows-11-full-screen/4152593/replies/4502942
 - Zight: How to annotate a screenshot (2025/2026), https://zight.com/blog/how-to-annotate-a-screenshot/
 - TechSmith: Snagit features, https://techsmith.com/snagit/features ; přechod na předplatné, https://support.techsmith.com/hc/en-us/articles/27009223314701
 - Snap Markup: annotate screenshots for UX feedback (2026-05), https://snapmarkup.com/blog/annotate-screenshots-ux-feedback

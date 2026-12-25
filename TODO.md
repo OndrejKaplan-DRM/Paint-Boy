@@ -3,6 +3,8 @@
 ## Teď
 - [ ] Ondřej vyzkouší 1.0 na T460 v provozu. Nové v 1.0: Ctrl+S u otevřeného souboru (vznikne `_v02.0`, původní zůstane), Ctrl+F (najít příkaz),
       Ctrl+, (nastavení), Soubor → Otevřít v… (PicsViewer, OCR-boy, PDF-boy ve složce vedle), Odeslat do, víc obrázků najednou.
+- [ ] Nové v 1.1 na T460: klik na okno ve výřezu, Shift+PrtSc (stejné místo), výřez se zpožděním, hlavně **výřez dlouhé stránky** ve skutečném
+      Edge, Chromu, Wordu a PDF-boyi (CI ho zkouší skutečným kolečkem jen na vlastním okně s posuvníkem); rámeček kolem obrázku.
 - [ ] Z 0.5–0.9 ještě nevyzkoušené na T460 (průvodce: Nápověda → Průvodce, Shift+F1): ostrost písma, Ctrl+PrtSc z jiného okna i ze schovaného Paint-Boye,
       prohnutí šipky prostředním táhlem, panel nahoře, údaje dole u palety, spouštění s Windows, barvy nástrojů,
       nabídka na pravé tlačítko, nová ikona na liště a v Průzkumníku, vejde se panel v jednom sloupci při 125 %
@@ -14,7 +16,6 @@
 
 ## Další kroky (návrhy, neschválené)
 - [ ] Shift+táhnutí u šipky rovnou do oblouku? Teď prohnutí jen prostředním táhlem (konvence Excalidraw) – zeptat se po zkoušce.
-- [ ] Snímek dlouhé stránky s posouváním (lidé ho chtějí nejčastěji; spolehlivě jde jen v části programů).
 - [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
 - [ ] Zkouška příkazu Otevřít složku výstupů (spouští Průzkumníka; v hromadné zkoušce příkazů vynechaný).
@@ -22,6 +23,10 @@
 - [ ] Údaje fotky z HEIC (Windows kodek) – neověřeno, zda je předá.
 - [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 1.1.0 (2026-12-25)
+- [x] Výřez dlouhé stránky (`Core/Stitch.cs`, `UI/ScrollCapture.cs`), výřez okna klikem, stejné místo znovu, výřez se zpožděním.
+- [x] Rámeček kolem obrázku; vysoký obrázek se otevře na šířku; klávesy výřezu převezme další okno.
 
 ## Hotovo v 1.0.0 (2026-12-25)
 - [x] Nic se nepřepíše omylem: verze `_v02.0`, Uložit přes původní přes Koš, zahozený obrázek jde den vrátit, bezpečný zápis (plný disk, zamčený
