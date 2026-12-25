@@ -75,6 +75,23 @@ namespace PaintBoy
                             Need("výřez na monitoru s jiným měřítkem než program: celá obrazovka v jejích bodech, okno pod myší přesně, nic přepočítaného", cover == before && picked == at && diff == 0,
                                 $"obrazovka {before}, program vidí {seen}, snímek bez přepnutí {plain}, překryv {cover}, okno {picked}, jiných bodů {diff}");
                         }
+                        // totéž skutečným dialogem (ShowDialog a jeho smyčka zpráv), jako když výřez spustí člověk; myš zastoupí časovač
+                        Dialogs.ShowHook = null; var state = F.WindowState; F.WindowState = FormWindowState.Minimized; Pump();
+                        using (var hand = new System.Windows.Forms.Timer { Interval = 500 })
+                        {
+                            Rectangle covered = Rectangle.Empty;
+                            hand.Tick += (s, e) =>
+                            {
+                                CaptureForm f = null; foreach (Form x in Application.OpenForms) f = x as CaptureForm ?? f;
+                                if (f == null) return;
+                                hand.Stop(); covered = f.Bounds; int cx = at.X + at.Width / 2, cy = at.Y + at.Height / 2;
+                                Mouse(f, "OnMouseMove", cx, cy); Mouse(f, "OnMouseDown", cx, cy); Mouse(f, "OnMouseUp", cx, cy);
+                            };
+                            hand.Start();
+                            using (var res = ScreenCapture.Take(F, true, false))
+                                Need("totéž přes skutečný dialog výřezu", res != null && res.Size == pattern.Size && Raster.Hash(res) == Raster.Hash(pattern) && covered.Size == before, $"{res?.Size}, překryv {covered}");
+                        }
+                        F.WindowState = state; Pump();
                         using (var again = ScreenCapture.Repeat(F, false))
                             Need("stejné místo znovu na monitoru s jiným měřítkem", again != null && again.Size == pattern.Size && Raster.Hash(again) == Raster.Hash(pattern), again?.Size.ToString());
                     }
