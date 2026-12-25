@@ -344,8 +344,9 @@ namespace PaintBoy
                         if (runs[0].Font == font || want.IsEmpty) continue;
                         swapped++;
                         float k = runs[0].Font.Size / em, line = Ink("H", f, true).Bottom - Ink("H", "Segoe UI Symbol", true).Bottom * k;
-                        // stejný tvar jako v Segoe UI Symbol, jen zvětšený na výšku písma, a posazený na jeho linku
-                        if (Math.Abs(r.Height - want.Height * k) > 2.5f || Math.Abs(r.Width - want.Width * k) > 2.5f || Math.Abs(r.Bottom - (want.Bottom * k + line)) > 3.5f) bad.Add($"{c} {f} {r} místo {want} × {k:0.00}");
+                        // stejný tvar jako v Segoe UI Symbol, jen zvětšený na výšku písma, a posazený na jeho linku (mez 3,5 px při písmu 60 px:
+                        // tenké hroty hvězd podle polohy na pixelech jednou jsou tmavší než půl, jednou ne)
+                        if (Math.Abs(r.Height - want.Height * k) > 3.5f || Math.Abs(r.Width - want.Width * k) > 3.5f || Math.Abs(r.Bottom - (want.Bottom * k + line)) > 3.5f) bad.Add($"{c} {f} {r} místo {want} × {k:0.00}");
                     }
                     sb.Append("\n");
                 }

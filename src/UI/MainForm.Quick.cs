@@ -227,7 +227,7 @@ namespace PaintBoy.UI
             var b = ImageIO.FromClipboard(out _);
             if (b == null) return;
             SetDoc(new Doc(b));
-            Status($"Obrázek ze schránky {b.Width} × {b.Height} · vložení při startu jde vypnout v Zkratky → Výstup");
+            Status($"Obrázek ze schránky {b.Width} × {b.Height} · vložení při startu jde vypnout v Nastavení ({cmds["settings"].KeyText})");
         }
 
         // ---- panel zkratek ----

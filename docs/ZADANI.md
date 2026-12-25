@@ -250,3 +250,28 @@ Volby: 1a = ikona 0.8 zůstává; 2b = průvodce dostane pátý případ (nabíd
 | 3a | etapa standardů S2 |
 | 4a | v TODO ani v předávce čtvrtá volba nebyla; beru jako „pokračuj“ a ptám se, co tím myslel |
 | Jeď dál | bez nových funkcí na očích (směr „primitivní“): doplnit chybějící kontroly průvodce z TODO, pak čekat na zkoušku v provozu |
+
+## 2026-12-24 22:32 – desáté zadání (celá řada Boy, přes noc do 5:00)
+
+Doslova (části, které se týkají Paint-Boye; zbytek je o PDF, OCR a testovacích skenech v jiných repech):
+
+> Je ti asi jasné, že "Boy" je jedna řada... Je to jako Microsoft Office Word, Excel, Powepoint, Outlook, tak podobně je to se softwarem "Boy" jedná se o sourozenecké programy na čtení PDF, základní editace PDF, pokročilá editace PDF, listování obrázky, a rychlé kreslení....
+
+> Dal, rozhoduj ve vsem za me. Pujdu ted spat, ale do peti do rana chci mit sakum prdum vymazlenou rodinu software, rozumis? Chci, aby to bylo podobne urovni, jako placeny Adobe Acrobat...
+> Chci otestovane funkce […]
+> Chci maximalni uzivatelskou kontrolu... A pokud uzivatel bude mit iniciativu, chci aby se doklikal k pozadovanym funkcim sam a ty funkce tam byly a on je nasel... Soucasne nechci, aby ho UI prehltilo ikonami hned na uvitanou...
+> Nabehnuti vseho chci do 1 sekundy... Nejake funkcionality se mohou nahravat pozdeji, kdyz to uzivatele nazatizi - ty najdi, ktere momenty to jsou a udelej to tak...
+> Nahravani musi byt rychle. Ukladani take. A jasne... Nesmi si nic omylem prepsat nebo smazat.
+> […] podivej se do ruznych troubleshootingu a for na redditu a vsude mozne - co lide nejvic poptavaji […] a co je nejvic sere a presne takove funkce tu vyres take...
+
+### Jak desáté zadání čtu (výklad Kristíny pro 1.0)
+
+| Co | Výklad |
+|---|---|
+| Přednost má dřívější „primitivní“ | na lištu ani do panelu nic nepřibylo; všechno nové je v nabídkách, na klávesách a v hledání (Ctrl+F) |
+| „Nic omylem přepsat nebo smazat“ | Ctrl+S u otevřeného souboru zakládá novou verzi (pravidlo PicsVieweru `_v02.0`), přepsání je vlastní příkaz a starý obsah jde do Koše, zahozený obrázek jde den vrátit |
+| „Aby se doklikal a našel“ | hledání příkazů i lidovými slovy, okno Všechna nastavení (dřív část hodnot jen v ini), víc položek v nabídkách |
+| „Rodina“ | společná smlouva `nastroj.json` (repo PDF-boy, `docs/SADA_BOY.md`), Otevřít v…, Odeslat do |
+| „Do 1 sekundy“ | měří CI při každém sestavení; hledání sourozenců, čtečka JSON a seznam příkazů se načítají až při prvním použití |
+| „Co lidi štve“ | rešerše v docs/RESERSE.md, oddíl 6 |
+

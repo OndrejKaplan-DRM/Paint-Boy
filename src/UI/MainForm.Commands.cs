@@ -144,7 +144,7 @@ namespace PaintBoy.UI
             recentMenu = new ToolStripMenuItem("Naposledy otevřené");
             discardedMenu = new ToolStripMenuItem("Vrátit zahozený obrázek") { Image = Glyphs.Get("history", Ui.S(18)) };
             file.DropDownItems.Add(recentMenu);
-            foreach (var id in new[] { "zahozene", "-", "save", "saveas", "saveover", "outdir", "rada", "-", "done", "-", "capture", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "settings", "-", "exit" })
+            foreach (var id in new[] { "zahozene", "-", "save", "saveas", "saveover", "outdir", "rada", "-", "done", "-", "capture", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "settings", "allsettings", "-", "exit" })
                 file.DropDownItems.Add(id == "-" ? new ToolStripSeparator() : id == "zahozene" ? discardedMenu : id == "rada" ? (ToolStripItem)suiteMenu : MenuItem(id));
             file.DropDownOpening += (s, e) => { FillRecent(); FillDiscarded(); };
             Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "duplicate", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");

@@ -3,7 +3,7 @@
 Rychlé a jednoduché kreslení ve stylu starého Malování, upravené pro **snímky obrazovky**: šipky rovné, prohnuté i zvlněné,
 bubliny, které rostou s textem, popisky (rámeček + bublina), rámečky, kroužky, čísla kroků ①②③, zvýrazňovač,
 značky ✓ ✗ ! ?, nadpisy, tvary z galerie, zvýraznění oblasti a zakrytí citlivých údajů. Bez vrstev, bez sítě, bez instalace.
-Jedno exe (~0,4 MB) pro .NET Framework 4.8, který je součástí Windows 10 a 11.
+Jedno exe (~0,7 MB) pro .NET Framework 4.8, který je součástí Windows 10 a 11.
 
 **Stáhnout:** [Releases → průběžné sestavení](https://github.com/OndrejKaplan-DRM/Paint-Boy/releases/tag/prubezne) → `PaintBoy-win.zip` → rozbalit kamkoli → `PaintBoy.exe`
 
@@ -11,6 +11,13 @@ Jedno exe (~0,4 MB) pro .NET Framework 4.8, který je součástí Windows 10 a 1
 bublina nebo text → **Hotovo** (Ctrl+Enter): zkopíruje do schránky a uloží do `Stažené soubory\PaintBoyOut\PaintBoyPic-datum.png`
 → Ctrl+V v mailu nebo Teams. Klávesy: `A` šipka, `B` bublina, `Shift+B` popisek, `R` rámeček, `N` číslo, `V` ✓, `X` ✗.
 Všechny klávesy a jejich přemapování: záložka **Zkratky** nahoře (Ctrl+K), nápověda F1.
+
+**Nevíš, kde co je?** Ctrl+F a napiš, co chceš udělat („rozmazat“, „zmenšit“, „razítko“). Všechno nastavení: Ctrl+,
+
+**Nic se nepřepíše omylem:** Ctrl+S u otevřeného souboru uloží vedle něj novou verzi (`foto_v02.0.png`), původní zůstane. Obrázek zahozený
+odpovědí Ne jde den vrátit (Soubor → Vrátit zahozený obrázek).
+
+**Řada Boy:** když vedle složky Paint-Boye leží PicsViewer, OCR-boy nebo PDF-boy, najdou se samy (Soubor → Otevřít v…).
 
 | Co hledáš | Kde |
 |---|---|

@@ -66,7 +66,7 @@ namespace PaintBoy.UI
             if (!IsDisposed && Visible) quitting = false;     // Zrušit u otázky na uložení
         }
 
-        /// <summary>Zaškrtnutí „Spouštět s Windows“ v Zkratky → Výstup: zápis do Run a převzetí místa na pozadí.</summary>
+        /// <summary>Zaškrtnutí „Spouštět s Windows“ v Nastavení: zápis do Run a převzetí místa na pozadí.</summary>
         public void ApplyAutostart()
         {
             bool on = Settings.Bool("start.windows");

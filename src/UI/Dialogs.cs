@@ -222,7 +222,10 @@ namespace PaintBoy.UI
             var lines = new List<string> { "PAINT-BOY – rychlé kreslení a popisky do snímků obrazovky", "",
                 $"Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy (obrázek ze schránky se vloží sám) → ořez ({K("t.crop")}) → šipka ({K("t.arrow")}), bublina ({K("t.bubble")}) → Hotovo ({K("done")}): zkopíruje a uloží.",
                 $"Hotovo ({K("done")}) a Ctrl+S uloží nový obrázek do Stažené soubory\\{Output.FolderName} jako PaintBoyPic-datum.png bez dialogu; při zavření se Paint-Boy vždy zeptá.",
-                $"Výřez odkudkoli: {K("globalcapture")} z jakéhokoli okna. Se spouštěním s Windows (Zkratky → Výstup) běží Paint-Boy schovaný; zavření okna ho jen schová, úplně ho ukončí Soubor → Konec.",
+                $"Otevřený soubor se nikdy nepřepíše sám: {K("save")} uloží vedle něj novou verzi (foto_v02.0.png). Přepsat ho jde jen příkazem Soubor → Uložit přes původní…, starý obsah pak je v Koši. Zahozený obrázek vrátí Soubor → Vrátit zahozený obrázek (24 hodin).",
+                $"Nevíš, kde co je? {K("findcmd")} a napiš, co chceš udělat (rozmazat, zmenšit, razítko…). Nastavení: {K("settings")}, úplně všechny hodnoty: Soubor → Všechna nastavení…",
+                $"Výřez odkudkoli: {K("globalcapture")} z jakéhokoli okna. Se spouštěním s Windows ({K("settings")}) běží Paint-Boy schovaný; zavření okna ho jen schová, úplně ho ukončí Soubor → Konec.",
+                $"Víc obrázků najednou: Otevřít, přetažení do okna nebo Odeslat do v Průzkumníku; každý má vlastní okno, prázdné otevře {K("newwin")}. Soubor → Otevřít v… předá obrázek PicsVieweru, OCR-boyi nebo PDF-boyi ze složky vedle.",
                 $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}). Průvodce ({Tutorial.Minutes}, pět typických případů): Nápověda → Průvodce ({K("tutorial")}).", "",
                 "NÁSTROJE (písmeno = klávesa)" };
             foreach (var t in f.Tools) lines.Add($"  {f.ToolKeyText(t),-8} {t.Name} – {t.Hint}");

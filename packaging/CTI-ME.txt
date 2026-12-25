@@ -11,9 +11,15 @@ Nejrychlejší cesta se snímkem obrazovky:
   Šipku prohneš prostředním táhlem. Hotový obrázek jde i přetáhnout tlačítkem na liště do Outlooku či Teams.
 
 Hotovo a Ctrl+S ukládají nové obrázky do Stažené soubory\PaintBoyOut jako PaintBoyPic-datum-čas.png (bez dialogu).
-Otevřený soubor se sám nikdy nepřepíše. Klávesy si změníš v záložce Zkratky nahoře (Ctrl+K).
-Zkratky → Výstup: spouštění s Windows schovaně (Ctrl+PrtSc hned po zapnutí; úplně ukončí Soubor → Konec)
-a úklid PaintBoyOut (obrázky nad 256 nebo starší než 256 dní do Koše).
+Otevřený soubor se nikdy nepřepíše sám: Ctrl+S uloží vedle něj novou verzi (foto_v02.0.png), přepsat původní jde jen
+příkazem Soubor → Uložit přes původní… a starý obsah pak najdeš v Koši. Obrázek zahozený odpovědí Ne jde 24 hodin vrátit
+(Soubor → Vrátit zahozený obrázek).
+
+Nevíš, kde co je? Ctrl+F a napiš, co chceš udělat. Klávesy si změníš v záložce Zkratky nahoře (Ctrl+K), nastavení je
+na Ctrl+, – i spouštění s Windows schovaně (Ctrl+PrtSc hned po zapnutí; úplně ukončí Soubor → Konec), úklid PaintBoyOut
+(obrázky nad 256 nebo starší než 256 dní do Koše) a Paint-Boy v nabídce Průzkumníka Odeslat do.
+
+Řada Boy: když vedle téhle složky leží PicsViewer, OCRboy nebo PDFboy, najde je Soubor → Otevřít v…
 
 Další tvary, prohnuté a zvlněné šipky, nadpisy a značky jsou v galerii vpravo (F9).
 Neuložená práce se průběžně zálohuje do složky „obnova“ vedle nastavení; po pádu ji Paint-Boy při dalším spuštění nabídne.

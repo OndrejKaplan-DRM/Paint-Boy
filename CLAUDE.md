@@ -23,13 +23,18 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Údaje o obrázku dole, běh na pozadí, úklid | `UI/ImageInfo.cs` + `MainForm.Info.cs`; `MainForm.Resident.cs` + `App/Background.cs` (Run, mutex); `App/Tidy.cs` (Koš) |
 | Barva pro každý nástroj, nabídka na pravé tlačítko, ikona aplikace | `MainForm.Colors.cs` (`tool.colors`), `MainForm.ObjectMenu.cs` (`ObjectActions`), `Glyphs.AppIcon` → `--make-icon src/PaintBoy.ico` |
 | Průvodce (Nápověda, Shift+F1) | `UI/Tutorial.cs` (scénář `Case1`–`Case5`, délka `Tutorial.Minutes`), `UI/TutorialScenes.cs` (vymyšlené obrazovky a mail/chat/požadavek/příručka), `UI/TutorialView.cs` (pruh s popisem, ukazatel), `MainForm.Tutorial.cs` (okno `--tutorial`); zkoušky `SelfTest08.cs` (scénář v okně) a `SelfTest11.cs` (samostatný proces) |
+| Ukládání, verze, Koš, zahozený obrázek | `UI/MainForm.Save.cs` (`Save`, `SaveAs`, `LossIfOver`, `SavesOver`), `App/Versions.cs` (jména `_v02.0`, pravidlo PicsVieweru), `App/Discarded.cs`, zápis na disk **jen** přes `Core/SafeFile.cs` |
+| Údaje fotky (EXIF) | `Core/PhotoInfo.cs` (seznam povolených značek; náhled a MakerNote nikdy) |
+| Hledání příkazů, Všechna nastavení | `UI/CommandSearch.cs` (`Synonyms` = lidová slova), `UI/AllSettings.cs` (skupiny, jména výběrů, `Hidden`) |
+| Řada Boy, Odeslat do, víc oken | `App/Suite.cs` (smlouva `nastroj.json`, `StartHook` pro zkoušky), `UI/MainForm.Suite.cs`, `App/SendTo.cs`, `packaging/nastroj.json` |
+| Zmenšený náhled pod 100 %, náhradní symboly | `UI/Preview.cs`, `Model/FontRuns.cs` |
 | Otázky a dialogy | `UI/Dialogs.cs`: každé modální okno jen přes `Dialogs.Show` / `Ask` / `Common` (zkouška je nahrazuje `ShowHook`, `AskHook`, `CommonHook`); rozhodnutí o zavření `MainForm.ConfirmClose` |
 | Nastavení a jeho meze | `src/App/Settings.cs` → `Schema` (jediné místo) |
 | Pixely, historie, soubory (bez okna) | `src/Core/` (`Raster`, `History` + `Doc`, `ImageIO`, `Quantize`) |
 | Objekty (šipka, tvary, text, bublina…) | `src/Model/` |
 | Okno, plátno, nástroje, lišty, dialogy | `src/UI/` |
 | Barvy a ikony | `src/UI/Ui.cs` (`Theme`), `src/UI/Glyphs.cs` (ikony kreslené kódem) |
-| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`) a `SelfTest03`–`11.cs`: 09 otázky a dialogy, 10 myš, každý nástroj a varianta galerie, každý příkaz, náhodná práce, 11 průvodce jako proces, dlouhý běh, 4K, rozložení při 125 %; testy jádra `tests/Tests*.cs` |
+| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`) a `SelfTest03`–`12.cs`: 12 hledání, ukládání verzí, Všechna nastavení, řada Boy, náhled a symboly, 09 otázky a dialogy, 10 myš, každý nástroj a varianta galerie, každý příkaz, náhodná práce, 11 průvodce jako proces, dlouhý běh, 4K, rozložení při 125 %; testy jádra `tests/Tests*.cs` |
 | Mapa souborů | `docs/MAP.md` (generuje `python build.py --map`; `std.py map` C# nezná) |
 
 ## Stavba a pravidla
@@ -41,10 +46,12 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 - Živý objekt (šipka, text, bublina…) je v obrázku hned jako krok historie; úpravy krok přepisují (`ObjTool.Redraw`: `Revert` → `Grow` → `Paint`).
   Dvojklik ho znovu otevře jen tehdy, když se oblasti pozdějších kroků nepřekrývají (`History.CanReopen`).
 - `Raster` zamyká vždy **celý** obraz a posun počítá sám (libgdiplus v Mono zapisuje zámek podoblasti na špatné místo).
-- Nový příkaz = řádek v `BuildCommands`; nový nástroj = třída v `UI/Tools.cs` nebo `UI/ObjTools.cs` + řádek v `BuildTools` + skupina voleb
+- Nový příkaz = řádek v `BuildCommands` + položka v nabídce + lidová slova v `CommandSearch.Synonyms`; nový nástroj = třída v `UI/Tools.cs` nebo `UI/ObjTools.cs` + řádek v `BuildTools` + skupina voleb
   v `OptionsBar.map`; nová nastavitelná hodnota = řádek v `Settings.Schema`.
-- Originál je svatý: ukládá se přes dočasný soubor (`ImageIO.Save`). Bez dialogu (Hotovo, Ctrl+S) se ukládá jen nový obrázek
-  (`Doc.Path == null` nebo `Doc.AutoNamed`), otevřený soubor nikdy. Nic se neukládá samo v pozadí (0.4). Aplikace nesmí na síť.
+- Originál je svatý (Ondřej 2026-12-24: „nesmí si nic omylem přepsat nebo smazat“): Hotovo ukládá jen nový obrázek, Ctrl+S u otevřeného
+  souboru zakládá vedle něj verzi `_v02.0` a dál aktualizuje jen soubor, který založil Paint-Boy (`Doc.Own`). Přepsat původní jde jen
+  příkazem `saveover`; cizí obsah jde vždy nejdřív do Koše. Každý nový zápis souboru přes `SafeFile.Write`, nikdy přímo do cíle.
+  Nastavení zapisuje jen změněné hodnoty (`Settings.touched`), aby si je víc oken nepřepsalo. Nic se neukládá samo v pozadí (0.4). Aplikace nesmí na síť.
   Výřez obrazovky je neuložený hned po vzniku (`Doc.Fresh`, 0.9): zavření i další výřez se zeptají; vložení ze schránky bez úprav ne.
   Úklid výstupů (0.6) dává do Koše jen soubory přesně ve tvaru šablony jména (`Tidy.Pattern`, 0.9; natrvalo jen po dotazu Windows, disk bez Koše); do registru jen hodnota Run, a jen se zapnutou
   volbou `start.windows` (zkouška používá jiné jméno hodnoty, `Autostart.ValueName`).
@@ -74,11 +81,13 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
   (`MainForm.FreeDropDowns`); jinak ho uvolní až finalizér a ukončení spadne (zkouška pak vrátí kód 3, i když kontroly prošly).
 - Časování průvodce: čekat jen přes `Wait` a `Animate` (ideální osa, animace podle času). Pevný počet kroků s `Task.Delay`
   se ve Windows protahuje o krok časovače 15,6 ms (průvodce pak trval déle, než slibovala nabídka).
+- Zkouška nesmí spouštět cizí programy ani sahat na skutečnou nabídku Odeslat do: `Suite.StartHook`, `SendTo.FolderForTests`.
+- Celá zkouška v Linuxu běží v pěti dílech najednou (`PAINTBOY_ZKOUSKA_CAST`, 30–65 s), ve Windows CI v jednom okně.
 - Rozložení při 125 % jde vyzkoušet i na 100 %: `PAINTBOY_ZKOUSKA_MERITKO=1.25` (zvětší `Ui.Scale` a písma; dělá to `SelfTest11.cs`).
 
 ## Standardy
 
-Projekt je připojen ke [STANDARDS](https://github.com/OndrejKaplan-DRM/STANDARDS) (skill `sw-standardy`), etapa v `project.json` (S1, typ `tool`).
+Projekt je připojen ke [STANDARDS](https://github.com/OndrejKaplan-DRM/STANDARDS) (skill `sw-standardy`), etapa v `project.json` (S2, typ `tool`).
 `std.py session start` / `session end`; na konci každé sešny zkopíruj `.std/journal.jsonl` do `STANDARDS/denik/journal/paint-boy.jsonl`
 (spojením, ne přepsáním), vygeneruj `denik/global.md`, commit a push. Podněty ke katalogu: `STANDARDS/denik/podnety/paint-boy.md`.
 

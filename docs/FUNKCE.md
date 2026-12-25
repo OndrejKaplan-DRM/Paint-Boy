@@ -1,10 +1,20 @@
-# Funkce Paint-Boy 0.9
+# Funkce Paint-Boy 1.0
 
 Úplný seznam kláves je v aplikaci (F1 a panel **Zkratky**, Ctrl+K) a vzniká z jediného místa (`BuildCommands`, `BuildQuickCommands`
 a třídy nástrojů). Klávesy si jde změnit; níže jsou výchozí. Tady je přehled podle práce.
 
 Od 0.4 platí „ubírat a schovávat“: na očích je jen to, co se dělá pořád (panel vlevo, lišta nahoře); všechny nástroje
-jsou dál v nabídce **Nástroje**, varianty v **galerii** vpravo a všechno má klávesu.
+jsou dál v nabídce **Nástroje**, varianty v **galerii** vpravo a všechno jde najít hledáním (Ctrl+F).
+
+## Kde co je: hledání a nastavení (1.0)
+
+- **Ctrl+F** (Nápověda → Najít příkaz…): napiš, co chceš udělat, i lidově a bez háčků – „rozmazat“, „zmensit“, „kybl“, „razítko“,
+  „dpi“. Seznam ukáže příkazy, nástroje i tvary z galerie, u každého nabídku, kde je, a klávesu; Enter ho provede. Co zrovna nejde
+  (třeba Vložit s prázdnou schránkou), je šedé.
+- **Ctrl+,** (Soubor → Nastavení…): ukládání, rychlost a Windows na jedné stránce, zaškrtnutím.
+- **Všechna nastavení…** (tlačítko tamtéž, nebo Soubor): každá hodnota programu ve skupinách, s hledáním, vysvětlením a výchozí
+  hodnotou; změna platí hned. Změněné hodnoty jsou tučně, tlačítko **Výchozí** vrátí jednu, **Všechno na výchozí** všechny
+  (vlastní klávesy, paleta a poloha okna zůstanou).
 
 ## Průvodce (0.8, pátý případ 0.9)
 
@@ -43,8 +53,8 @@ při prvním uložení. Stažené soubory hledá podle Windows, takže funguje i
   změny) a dole u palety jméno, velikost souboru a složka (klik otevře složku).
 - **Úklid (0.6):** jednou denně jdou obrázky nad 256 nejnovějších nebo starší než 256 dní do Koše; jen soubory přesně
   ve tvaru šablony jména (od 0.9: `PaintBoyPic-20261211-093015.png`, i s pořadím `-2`; soubor, který sis přejmenoval nebo
-  který jen stejně začíná, zůstane), nikdy otevřený obrázek ani cizí soubory. Meze `out.keep.count` a `out.keep.days` v `PaintBoy.ini`, vypnout
-  v Zkratky → Výstup.
+  který jen stejně začíná, zůstane), nikdy otevřený obrázek ani cizí soubory. Vypnout v Nastavení, meze (počet a dny)
+  ve Všech nastaveních.
 - **Spouštění s Windows (0.6, volba):** Paint-Boy běží schovaný bez okna a bez ikony u hodin, Ctrl+PrtSc jde hned po zapnutí
   počítače. Zavření okna ho jen schová (po otázce na uložení), úplně ho ukončí Soubor → Konec; další spuštění ukáže okno.
 - Nic se neukládá samo v pozadí (od 0.4). **Při zavření, novém obrázku nebo otevření jiného se Paint-Boy vždy zeptá**,
@@ -52,9 +62,30 @@ při prvním uložení. Stažené soubory hledá podle Windows, takže funguje i
   neuložený hned po vzniku**, takže se zeptá i na neupravený výřez (při zavření i při dalším Ctrl+PrtSc). Obrázek vložený
   ze schránky se bez úprav neptá – ve schránce zůstává. Když se uložení nepovede (plný disk, odpojená složka), okno se nezavře
   a Hotovo to řekne.
-- **Otevřený soubor se sám nikdy nepřepíše** (ani Hotovo); ten uloží jen Ctrl+S nebo Ano při otázce.
+- **Otevřený soubor se nikdy nepřepíše sám (1.0).** Ctrl+S (i Ano při otázce) uloží vedle něj novou verzi: `foto.png` →
+  `foto_v02.0.png`, když je obsazená, tak `_v03.0`; z otevřené verze `foto_v02.0.png` vznikne další iterace `foto_v02.1.png`. Další Ctrl+S
+  aktualizuje tu verzi, kterou Paint-Boy v tomhle okně založil. Stejné pravidlo má PicsViewer. Příloha otevřená z dočasné složky (mail) a soubor ve složce
+  jen pro čtení se uloží do složky výstupů. Verze úklid nemaže.
+- **Soubor → Uložit přes původní…** přepíše otevřený soubor; zeptá se a starý obsah dá do Koše. Kde Koš není (flashka, síť), zůstane vedle
+  jako `jméno_puvodni-datum`. Soubor s více stranami nebo snímky (TIFF, animovaný GIF) nepřepíše nikdy.
+- **Změnil soubor mezitím jiný program?** Paint-Boy to při ukládání pozná a jeho obsah nejdřív odloží do Koše.
+- **Vrátit zahozený obrázek (1.0):** po odpovědi Ne se obrázek drží 24 hodin (nejvýš 5 kusů) ve složce obnovy.
+- **Zápis (1.0):** nový obsah vznikne celý vedle a teprve potom se soubory vymění. Plný disk, odpojená síť nebo zamčený soubor nechají původní
+  soubor celý a obrázek v okně zůstane neuložený. Vyzkoušeno i na skutečně plném svazku.
+- **Údaje fotky (1.0):** datum pořízení, přístroj, expozice, autor a místo se z JPG, PNG a TIFF přenesou do uloženého souboru (volba
+  `save.info`). Náhled vložený ve fotce ne: ukazoval by i to, co je začerněné. Barvy fotek s vlastním profilem převádí Windows při otevření na sRGB.
 - Složku otevře Ctrl+Shift+E. Složku, šablonu jména (ve `{…}` je formát data a času) a všechny volby rychlosti mění
-  panel Zkratky → **Výstup a rychlost**.
+  **Nastavení** (Ctrl+,).
+
+## Řada Boy, víc obrázků a okna (1.0)
+
+- **Soubor → Otevřít v…** nabídne ostatní programy řady (PicsViewer, OCR-boy, PDF-boy), když jejich složky leží vedle složky Paint-Boye
+  (nebo o patro výš). Obrázek s úpravami se nejdřív uloží jako nová verze a předá se ona. Nic se neinstaluje; pravidla jsou společná
+  pro celou řadu (`docs/SADA_BOY.md` v repu PDF-boy) a Paint-Boy se ostatním hlásí souborem `nastroj.json`.
+- **Víc obrázků najednou:** v dialogu Otevřít, přetažením do okna nebo přes Odeslat do. První se otevře tady, další ve vlastních
+  oknech (nejvýš 10 najednou).
+- **Nové okno** Ctrl+Shift+N. Okna si navzájem nepřepíšou nastavení: každé zapisuje jen to, co se v něm změnilo.
+- **Odeslat do:** volba v Nastavení přidá do nabídky Průzkumníka „Paint-Boy – upravit“ a zase ji odebere.
 
 ## Panel Zkratky (záložka nahoře, Ctrl+K, ⌨ na liště)
 
@@ -76,6 +107,8 @@ a hned se ukážou v nabídkách, bublinách lišty i v nápovědě F1.
 | Shift+B | Popisek (rámeček + bublina) |
 | Ctrl+K | panel Zkratky |
 | Ctrl+Shift+E | otevřít složku výstupů |
+| Ctrl+F, Ctrl+, | (1.0) najít příkaz, nastavení |
+| Ctrl+Shift+N | (1.0) nové okno |
 | Ctrl+PrtSc | (0.5) výřez obrazovky odkudkoli – klávesa platí v celých Windows, dokud Paint-Boy běží |
 
 ## Rozvržení okna
@@ -165,6 +198,7 @@ Výplň v režimu **Všude** nahradí klepnutou barvu v celém obrázku jedním 
 
 Ω v liště textu, bubliny a nadpisu nebo Ctrl+Shift+O: záložky **Řecká, Matematika, Fyzika a jednotky, Chemie, Lékařství,
 Šipky, Indexy, Značky** a **Naposledy** (24 posledních). Delší zápisy (SpO₂, mmol/l, ×10⁻³, SO₄²⁻) se vloží celé.
+Co zvolené písmo nemá (⊕ ⊖ ✓ → a další), se od 1.0 kreslí písmem Segoe UI Symbol, zmenšeným na výšku velkých písmen a na stejné lince.
 
 ## Bez vrstev, ale upravitelné
 

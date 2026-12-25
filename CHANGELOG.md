@@ -1,5 +1,34 @@
 # Změny
 
+## 1.0.0 – 2026-12-25
+
+Desáté zadání („rodina software … podobné úrovni jako placený Adobe Acrobat“, „nesmí si nic omylem přepsat nebo smazat“,
+„aby se doklikal k požadovaným funkcím sám“, docs/ZADANI.md). Lišta ani panel nástrojů nemají o ikonu víc.
+
+- **Otevřený soubor se nikdy nepřepíše sám.** Ctrl+S uloží vedle něj novou verzi (`foto.png` → `foto_v02.0.png`, stejné
+  pravidlo jako PicsViewer), další Ctrl+S už jen aktualizuje tuhle verzi. Přepsat původní soubor jde vlastním příkazem Soubor → Uložit
+  přes původní…; jeho starý obsah jde do Koše (kde Koš není, zůstane vedle). Kdo chce postaru, vypne to v Nastavení.
+- **Vrátit zahozený obrázek:** odpověď Ne při zavírání už není konec – obrázek se 24 hodin drží (nejvýš 5) a Soubor →
+  Vrátit zahozený obrázek ho vrátí.
+- **Kde dřív šlo přijít o data** (prověrka řady Boy, všech 8 bodů): vícestránkový TIFF a animovaný GIF se nepřepíšou jednou
+  stranou; soubor, který mezitím změnil jiný program, se nepřepíše potichu; Uložit jako se zeptá i u jména s tečkami
+  („foto 24.12.2026“); při plném disku, odpojené síti nebo zamčeném souboru zůstane původní soubor celý; záloha po pádu
+  i nastavení se zapisují tak, že starší verze platí, dokud není nová hotová; u 16bitových PNG a TIFF to Paint-Boy řekne.
+- **Údaje fotky** (datum pořízení, přístroj, místo) uložení přežijí ve formátech JPG, PNG a TIFF; vypnout jdou v Nastavení.
+  Náhled uvnitř fotky se nepřenáší schválně: ukazoval by místa, která jsi začernil.
+- **Hledání příkazů (Ctrl+F, Nápověda → Najít příkaz):** píšeš, co chceš udělat („rozmazat“, „zmenšit“, „kybl“), Enter to
+  udělá. Najde všechny příkazy, nástroje i tvary z galerie a ukáže, kde v nabídce jsou a jakou mají klávesu.
+- **Nastavení (Ctrl+,) a Všechna nastavení:** každá hodnota, kterou Paint-Boy má, jde najít a změnit v okně, s vysvětlením
+  a návratem na výchozí. Dřív část z nich byla jen v souboru `PaintBoy.ini`.
+- **Řada Boy:** Soubor → Otevřít v… předá obrázek PicsVieweru, OCR-boyi nebo PDF-boyi, když leží ve složce vedle
+  (neuložené úpravy se nejdřív uloží). Paint-Boy má svůj popis `nastroj.json`, takže ho ostatní programy řady najdou taky.
+  Volba v Nastavení přidá Paint-Boy do nabídky Průzkumníka Odeslat do.
+- **Víc obrázků najednou:** v dialogu Otevřít, přetažením i přes Odeslat do; každý dostane vlastní okno (nejvýš 10).
+  Nové okno Ctrl+Shift+N. Víc oken si navzájem nepřepíše nastavení ani vlastní klávesy.
+- **Rychlejší velké snímky:** překreslení 4K snímku při zmenšení 55 → 3,5 ms, Full HD při 74 % 21 → 3,4 ms (Windows CI).
+- **Symboly jedné velikosti:** ⊕ ⊖ ⊙ ∅ ✓ a další, které zvolené písmo nemá, se kreslí jedním písmem, stejně velké jako
+  text a na stejné lince (dřív je Windows braly z pěti různých písem).
+
 ## 0.9.1 – 2026-12-18
 
 Volby k 0.9: 1a, 2a, 3a. Aplikace se pro uživatele nemění.
