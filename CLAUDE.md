@@ -29,6 +29,8 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Výřezy obrazovky (okno, stejné místo, odpočet, dlouhá stránka) | `UI/ScreenCapture.cs` (`TruePixels` = body monitorů i při jiném měřítku), `UI/ScrollCapture.cs` (kolečko, čekání na ustálení, `GrabHook`/`WheelHook` pro zkoušky), slepování `Core/Stitch.cs`; vstup `MainForm.HotkeyCapture` |
 | Řada Boy, Odeslat do, víc oken | `App/Suite.cs` (smlouva `nastroj.json`, `StartHook` pro zkoušky), `UI/MainForm.Suite.cs`, `App/SendTo.cs`, `packaging/nastroj.json` |
 | Zmenšený náhled pod 100 %, náhradní symboly | `UI/Preview.cs`, `Model/FontRuns.cs` |
+| Psaní textu (kurzor, označení, slova, Zpět po slovech) | `Model/TextEdit.cs`, klávesy a myš `UI/ObjTools.cs` → `TextTool`; příkazy Zpět, Kopírovat… jdou napřed do rozepsaného textu (`MainForm.Commands.cs` → `Writing`) |
+| Co se nepovedlo v pozadí | `App/Trouble.cs` (jednou do stavového řádku); schránka v držení jiného programu `ImageIO.ClipboardProblem`, `MainForm.CopyImage` vrací `false` |
 | Otázky a dialogy | `UI/Dialogs.cs`: každé modální okno jen přes `Dialogs.Show` / `Ask` / `Common` (zkouška je nahrazuje `ShowHook`, `AskHook`, `CommonHook`); rozhodnutí o zavření `MainForm.ConfirmClose` |
 | Nápověda F1 | `UI/Help.cs` (řádky ze skutečných příkazů, RTF; v Mono jen holý text) |
 | Nastavení a jeho meze | `src/App/Settings.cs` → `Schema` (jediné místo) |
@@ -36,7 +38,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Objekty (šipka, tvary, text, bublina…) | `src/Model/` |
 | Okno, plátno, nástroje, lišty, dialogy | `src/UI/` |
 | Barvy a ikony | `src/UI/Ui.cs` (`Theme`), `src/UI/Glyphs.cs` (ikony kreslené kódem) |
-| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`) a `SelfTest03`–`12.cs`: 12 hledání, ukládání verzí, Všechna nastavení, řada Boy, náhled a symboly, 09 otázky a dialogy, 10 myš, každý nástroj a varianta galerie, každý příkaz, náhodná práce, 11 průvodce jako proces, dlouhý běh, 4K, rozložení při 125 %, 13–14 jen v CI (prohlížeč, měřítko obrazovky), 15 skutečný pád, v CI síťový disk a Koš; testy jádra `tests/Tests*.cs` |
+| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`) a `SelfTest03`–`17.cs`: 12 hledání, ukládání verzí, Všechna nastavení, řada Boy, náhled a symboly, 09 otázky a dialogy, 10 myš, každý nástroj a varianta galerie, každý příkaz, náhodná práce, 11 průvodce jako proces, dlouhý běh, 4K, rozložení při 125 %, 13–14 jen v CI (prohlížeč, měřítko obrazovky), 15 skutečný pád, v CI síťový disk a Koš, 16 co se nepovedlo (záloha, držená schránka), 17 psaní textu; testy jádra `tests/Tests*.cs` |
 | Mapa souborů | `docs/MAP.md` (generuje `python build.py --map`; `std.py map` C# nezná) |
 
 ## Stavba a pravidla

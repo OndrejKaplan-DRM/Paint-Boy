@@ -1,5 +1,23 @@
 # Stav Paint-Boy
 
+## 1.2.0 (2026-12-25)
+
+Psaní textu jako jinde ve Windows a program, který neřekne „hotovo“, když se to nepovedlo. Lišta ani panel nástrojů se nezměnily.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 51748000302, commit c9350b9) |
+|---|---|---|
+| Testy jádra | 80 prošlo | 80 prošlo |
+| Zkouška ve skutečném okně | 264/264 | 292/292 |
+| Psaní textu (`Model/TextEdit.cs`) | označení myší, dvojklikem, Shift+šipkami a Ctrl+A, schránka, po slovech, Zpět a Znovu po slovech, Ctrl+B a Ctrl+I | totéž, skutečná schránka |
+| Schránku drží jiný program | napodobeno, okno zůstane a obrázek se uloží | skutečně držená schránka: Hotovo, Vyjmout, Vložit i Ctrl+V při psaní to řeknou, nic se neztratí |
+| Skutečný pád | zabitý proces s rozdělanou prací, další spuštění ji vrátí | totéž |
+| Start do 1000 ms | — | 454–497 ms (předchozí běh téhož rána 361–370 ms) |
+| Velikost | — | zip 363 kB |
+
+Osm scénářů ztráty dat podle STANDARDS 1.4 má každý svou zkoušku (`project.json` → `std.data_safety`).
+
+Neověřeno: vzdálená plocha a správce hesel jako skuteční držitelé schránky (v CI ji drží vlastní pomocné okno), psaní textu na T460.
+
 ## 1.1.2 (2026-12-25)
 
 Oprava ztráty dat: na síťovém disku Koš není a Windows tam „do Koše“ smažou natrvalo, bez dotazu a ohlásí úspěch.
@@ -260,10 +278,10 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. 1.0 a 1.1 vznikly v noci 24.→25. 12. 2026 samostatně (desáté zadání: „rozhoduj ve všem za mě“). Čeká se na Ondřejovy poznámky ze zkoušky
+2. 1.0 až 1.2 vznikly 24. a 25. 12. 2026 samostatně (desáté zadání: „rozhoduj ve všem za mě“). Čeká se na Ondřejovy poznámky ze zkoušky
    v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Co jsem rozhodla za něj a může chtít jinak: Ctrl+S u otevřeného souboru zakládá
    `_v02.0` (nastavení `save.version`), zahozený obrázek se drží 24 hodin (`discard.keep`), údaje fotky se přenášejí (`save.info`),
-   zvláštní výřezy jsou v podnabídce. Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
+   zvláštní výřezy jsou v podnabídce, Ctrl+C při psaní bez označení zkopíruje celý obrázek. Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
    Co znamenala volba „4a“ z 2026-12-17, nevíme (předávka měla jen tři otázky).
    Kde co je z 1.0 a 1.1: tabulka v `CLAUDE.md` (řádky Ukládání, Údaje fotky, Hledání příkazů, Řada Boy, Výřezy obrazovky, Nápověda).
    Zkoušky jen pro CI zapínají proměnné `PAINTBOY_PROHLIZEC` (Edge a Chrome), `PAINTBOY_ZMENA_MERITKA=1` (přepne měřítko obrazovky a vrátí ho)
