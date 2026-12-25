@@ -209,12 +209,26 @@ namespace PaintBoy
                 F.WindowState = FormWindowState.Normal; F.Bounds = new Rectangle(0, 0, w, h); Pump(); Pump();
                 F.SetDoc(new Doc(Screen_(1536, 864))); Pump(); Pump();
                 Row("měřítko 1,25 a okno 1920 × 1030 px", Math.Abs(Ui.Scale - 1.25f) < 0.01f && F.Width == w && F.Height == h, $"měřítko {Ui.Scale}, okno {F.Width} × {F.Height}, obrazovka {scr.Width} × {scr.Height}");
+                F.SetDoc(new Doc(Raster.New(2400, 9000, Color.White))); Pump();
+                Row("dlouhá široká stránka se otevře na šířku okna jen se svislým posuvníkem", F.Canvas.Controls.OfType<VScrollBar>().Any(b => b.Visible) && !F.Canvas.Controls.OfType<HScrollBar>().Any(b => b.Visible), $"zoom {F.Canvas.Zoom:0.000}");
+                F.SetDoc(new Doc(Screen_(1536, 864))); Pump(); Pump();
+                int bars = F.Canvas.Controls.OfType<ScrollBar>().Count(b => b.Visible);
+                Row("snímek celé obrazovky se otevře na velikost okna bez posuvníků", bars == 0 && F.Canvas.Zoom < 1, $"zoom {F.Canvas.Zoom:0.000}, posuvníků {bars}");
                 int outside = F.ToolBox.Tools.Select(x => F.ToolBox.CenterOf(x.Id)).Count(p => p.X >= F.ToolBox.Width || p.Y >= F.ToolBox.Height - Ui.S(10));
                 Row("panel nástrojů v jednom sloupci a všechny nástroje vidět", F.ToolBox.Columns == 1 && outside == 0, $"{F.ToolBox.Columns} sl., {F.ToolBox.Tools.Count()} nástrojů, mimo {outside}, výška panelu {F.ToolBox.Height}");
                 ToolStrip Strip(string field) => typeof(MainForm).GetField(field, Hidden)?.GetValue(F) as ToolStrip;
                 string Over(ToolStrip s) => s == null ? "?" : string.Join(", ", s.Items.Cast<ToolStripItem>().Where(i => i.Available && i.Placement != ToolStripItemPlacement.Main).Select(i => i.Text ?? i.ToolTipText ?? i.GetType().Name));
                 var bar = Strip("bar"); var menu = Strip("menu"); var status = Strip("status");
                 Row("horní lišta se vejde celá (nic v přetečení)", Over(bar) == "", Over(bar));
+                // rozbalená nabídka delší než místo pod lištou by se posunula přes lištu, pod ukazatel myši
+                int room = F.Bottom - menu.PointToScreen(new Point(0, menu.Height)).Y; var tall = new List<string>(); int top = 0;
+                foreach (var m in menu.Items.OfType<ToolStripMenuItem>().Where(x => x.HasDropDownItems))
+                {
+                    m.ShowDropDown(); Pump(); int mh = m.DropDown.Height; top = Math.Max(top, mh); if (mh > room) tall.Add(m.Text.Replace("&", "") + " " + mh);
+                    if (m == F.ToolsMenu) ShotWindow("okno-125-nabidka.png", false);
+                    m.HideDropDown(); Pump();
+                }
+                Row("každá rozbalená nabídka se vejde pod lištu", tall.Count == 0, $"místo {room} px, nejvyšší {top} px {string.Join(", ", tall)}");
                 Row("nabídka a stavový řádek se vejdou", Over(menu) == "" && Over(status) == "", Over(menu) + " | " + Over(status));
                 var opts = (typeof(MainForm).GetField("opts", Hidden)?.GetValue(F) as OptionsBar)?.Strip;
                 var overflow = new List<string>();
