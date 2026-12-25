@@ -22,12 +22,11 @@ namespace PaintBoy
         [DllImport("user32.dll")] static extern int GetGuiResources(IntPtr process, int flags);
         static int GuiObjects(int kind) { try { return IsWin ? GetGuiResources(Process.GetCurrentProcess().Handle, kind) : 0; } catch { return 0; } }
 
-        static void Steps11()
+        static void Steps11(bool first, bool second)
         {
-            TutorialProcess();
-            LongRun();
-            BigImage();
-            LayoutParent();
+            if (first) TutorialProcess();
+            if (second) { LongRun(); BigImage(); }
+            if (first) LayoutParent();
             F.NewBlank(400, 300, Color.White); D.MarkSaved(); F.Canvas.SetZoom(1); Use("arrow");
         }
 
@@ -118,7 +117,6 @@ namespace PaintBoy
         static void LongRun()
         {
             var made = new List<string>();
-            int outFiles() => Directory.Exists(Output.Dir) ? Directory.GetFiles(Output.Dir).Length : 0;
             void Settle2() { F.NewBlank(64, 64, Color.White); D.MarkSaved(); Pump(); for (int k = 0; k < 3; k++) { GC.Collect(); GC.WaitForPendingFinalizers(); } Pump(); }
             try
             {

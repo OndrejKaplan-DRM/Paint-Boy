@@ -278,7 +278,7 @@ namespace PaintBoy.UI
         // ---- dokument ----
         void StartDoc()
         {
-            if (opt.File != null && File.Exists(opt.File)) { if (Open(opt.File, false)) return; }
+            if (opt.File != null && File.Exists(opt.File)) { if (Open(opt.File, false)) { OpenOthers(opt.More); return; } }
             if (opt.Clip) { var b = ImageIO.FromClipboard(out _); if (b != null) { SetDoc(new Doc(b)); Status("Obrázek ze schránky"); return; } }
             NewBlank(Settings.Int("new.width"), Settings.Int("new.height"), Color.White);
             doc.Scratch = true;
@@ -398,8 +398,8 @@ namespace PaintBoy.UI
         {
             if (e.Data.GetData(DataFormats.FileDrop) is string[] f)
             {
-                var p = f.FirstOrDefault(ImageIO.IsImagePath);
-                if (p != null) BeginInvoke(new Action(() => Open(p, true)));
+                var l = f.Where(ImageIO.IsImagePath).ToList();
+                if (l.Count > 0) BeginInvoke(new Action(() => OpenMany(l, true)));
             }
             base.OnDragDrop(e);
         }
@@ -443,6 +443,7 @@ namespace PaintBoy.UI
             RegisterHotkeys();
             ListenForShow();
             ScheduleTidy();
+            ScheduleDiscardedCleanup();
             StartAutosave();
         }
 
@@ -467,8 +468,10 @@ namespace PaintBoy.UI
             if (Visible && !opt.Tutorial) RememberWindow();
             if (opt.SelfTestDir == null && opt.ProbeFile == null && !opt.Tutorial) Settings.Save();
             autosaveTimer?.Stop();
+            discardTimer?.Stop();
             UnregisterHotkeys();
             Resident.Release();
+            Discarded.Wait();
             Recovery.Shutdown();
             Application.Idle -= OnIdle;
             FreeDropDowns();
@@ -490,21 +493,6 @@ namespace PaintBoy.UI
             Settings.Set("window.bounds", $"{b.X},{b.Y},{b.Width},{b.Height}");
             Settings.Set("ui.history", showHist);
             Settings.Set("ui.gallery", showGallery);
-        }
-
-        /// <summary>Neuložené změny: Ano = uložit, Ne = zahodit, Zrušit = nic. Vrací true, když se smí pokračovat.</summary>
-        public bool AskSave()
-        {
-            tool?.Commit();
-            if (doc == null) return true;
-            if (!doc.Dirty) return true;
-            // nový obrázek: říct, kam ho Ano uloží (jde to bez dalšího dialogu); otevřený soubor: jde o jeho změny
-            string q = doc.Path != null ? $"Uložit změny v souboru „{doc.Title}“?"
-                     : Settings.Bool("out.quick") ? $"Tenhle obrázek ještě není uložený.\n\nUložit ho do složky {Output.FolderName}?"
-                     : "Tenhle obrázek ještě není uložený.\n\nUložit ho?";
-            var r = Dialogs.Ask(this, q, "Paint-Boy", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-            if (r == DialogResult.Cancel) return false;
-            return r == DialogResult.No || Save();
         }
     }
 }

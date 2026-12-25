@@ -77,6 +77,21 @@ namespace PaintBoy.App
             return r.Length == 0 ? "PaintBoyPic" : r;
         }
 
+        /// <summary>Leží soubor ve složce pro dočasné soubory (příloha otevřená z mailu, obrázek ze zipu)? Windows nebo Outlook ji časem
+        /// smažou, proto se úpravy ukládají do složky výstupů, ne vedle takového souboru.</summary>
+        public static bool IsTemporary(string path)
+        {
+            try
+            {
+                string p = Path.GetFullPath(path).Replace('/', '\\') + "\\", tmp = Path.GetFullPath(Path.GetTempPath()).Replace('/', '\\').TrimEnd('\\') + "\\";
+                if (p.StartsWith(tmp, StringComparison.OrdinalIgnoreCase)) return true;
+                foreach (var part in new[] { "\\INetCache\\", "\\Content.Outlook\\", "\\Temporary Internet Files\\" })
+                    if (p.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+            catch { }
+            return false;
+        }
+
         /// <summary>Volná cesta: jméno.png, jinak jméno-2.png, jméno-3.png…</summary>
         public static string NextPath(string dir, string name, string ext)
         {

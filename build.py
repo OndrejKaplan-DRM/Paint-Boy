@@ -35,6 +35,12 @@ def exe(path, args=()):
     return [path, *args] if WIN else ["mono", path, *args]
 
 
+def manifest():
+    """nastroj.json: šablona packaging/nastroj.json s verzí z project.json."""
+    text = open(os.path.join(ROOT, "packaging", "nastroj.json"), encoding="utf-8").read()
+    return text.replace("{verze}", json.load(open(os.path.join(ROOT, "project.json"), encoding="utf-8"))["version"])
+
+
 def build():
     if run(["dotnet", "build", "src/PaintBoy.csproj", "-c", "Release", "-nologo", "-v", "q"]) != 0:
         sys.exit("sestavení selhalo")
@@ -45,6 +51,9 @@ def build():
         shutil.copy2(os.path.join(out, f), DIST)
     shutil.copy2(os.path.join(ROOT, "LICENSE"), os.path.join(DIST, "LICENSE.txt"))
     shutil.copy2(os.path.join(ROOT, "packaging", "CTI-ME.txt"), os.path.join(DIST, "CTI-ME.txt"))
+    # popis pro ostatní programy řady Boy (smlouva řady: PDF-boy docs/SADA_BOY.md)
+    with open(os.path.join(DIST, "nastroj.json"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(manifest())
     total = sum(os.path.getsize(os.path.join(DIST, f)) for f in os.listdir(DIST))
     sums = []
     for f in sorted(os.listdir(DIST)):
@@ -68,19 +77,30 @@ def test(args):
 
 
 def selftest():
+    """Zkouška ve skutečném okně. V Linuxu pět částí najednou (každá vlastní Xvfb), ve Windows celá v jednom okně."""
     build()
-    out = os.path.join(ROOT, "out", "selftest")
-    shutil.rmtree(out, ignore_errors=True)
-    os.makedirs(out)
-    cmd = exe(os.path.join(DIST, "PaintBoy.exe"), ["--selftest", out, "--settings", os.path.join(out, "test.ini")])
-    if not WIN:
-        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24"] + cmd
-    rc = run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
-    data = json.load(open(os.path.join(out, "selftest.json"), encoding="utf-8"))
-    for c in data["kontroly"]:
-        print(("ok    " if c["ok"] else "CHYBA ") + c["co"] + (f"  ({c['detail']})" if c["detail"] else ""))
-    print("časy:", data["casy"])
-    sys.exit(0 if rc == 0 and data["ok"] else 1)
+    top = os.path.join(ROOT, "out", "selftest")
+    shutil.rmtree(top, ignore_errors=True)
+    jobs = []
+    for part in [""] if WIN else ["1", "2", "3", "4", "5"]:
+        out = os.path.join(top, "cast" + part) if part else top
+        os.makedirs(out)
+        cmd = exe(os.path.join(DIST, "PaintBoy.exe"), ["--selftest", out, "--settings", os.path.join(out, "test.ini")])
+        if not WIN:
+            cmd = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24"] + cmd
+        print("$", " ".join(cmd), flush=True)
+        jobs.append((out, subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, "PAINTBOY_ZKOUSKA_CAST": part})))
+    good, count, times = True, 0, {}
+    for out, p in jobs:
+        rc = p.wait(timeout=600)
+        data = json.load(open(os.path.join(out, "selftest.json"), encoding="utf-8"))
+        for c in data["kontroly"]:
+            print(("ok    " if c["ok"] else "CHYBA ") + c["co"] + (f"  ({c['detail']})" if c["detail"] else ""))
+        good, count = good and rc == 0 and data["ok"], count + len(data["kontroly"])
+        times.update(data["casy"])
+    print("časy:", times)
+    print(f"kontrol {count}, {'všechny prošly' if good else 'NĚCO SELHALO'}")
+    sys.exit(0 if good else 1)
 
 
 def zip_():

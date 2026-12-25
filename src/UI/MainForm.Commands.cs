@@ -34,9 +34,13 @@ namespace PaintBoy.UI
         void BuildCommands()
         {
             Add("Soubor", "new", "Nový…", "new", Keys.Control | Keys.N, NewCmd);
+            Add("Soubor", "newwin", "Nové okno", null, Keys.Control | Keys.Shift | Keys.N, NewWindowCmd);
             Add("Soubor", "open", "Otevřít…", "open", Keys.Control | Keys.O, OpenCmd);
             Add("Soubor", "save", "Uložit", "save", Keys.Control | Keys.S, () => Save());
             Add("Soubor", "saveas", "Uložit jako…", "saveas", Keys.Control | Keys.Shift | Keys.S, () => SaveAs());
+            Add("Soubor", "saveover", "Uložit přes původní soubor (starý obsah do Koše)", null, Keys.None, SaveOverCmd, () => doc.Original != null && (doc.Dirty || !SamePath(doc.Path, doc.Original)));
+            Add("Soubor", "openin", "Otevřít v jiném programu řady Boy…", null, Keys.None, SuiteCmd);
+            Add("Soubor", "undiscard", "Vrátit zahozený obrázek", "history", Keys.None, UndiscardCmd);
             Add("Soubor", "capture", "Výřez obrazovky…", "capture", Keys.Control | Keys.Shift | Keys.A, () => CaptureCmd(true));
             Add("Soubor", "capturefull", "Celá obrazovka", "capturefull", Keys.Control | Keys.Shift | Keys.F, () => CaptureCmd(false));
             Add("Soubor", "print", "Tisk…", "print", Keys.Control | Keys.P, () => PrintCmd(false));
@@ -73,7 +77,7 @@ namespace PaintBoy.UI
             Add("Barvy", "more", "Další barvy (256)…", "colors", Keys.None, () => palette.ShowGrid());
             Add("Úpravy", "symbol", "Vložit symbol…", "symbol", Keys.Control | Keys.Shift | Keys.O, SymbolCmd);
             Add("Barvy", "custom", "Vlastní barva…", null, Keys.None, () => palette.PickCustom(1));
-            Add("Barvy", "palreset", "Výchozí paleta", null, Keys.None, () => { Settings.Set("palette", Settings.Schema.First(d => d.Key == "palette").Default); palette.Reload(); });
+            Add("Barvy", "palreset", "Výchozí paleta", null, Keys.None, PaletteResetCmd);
 
             Add("Zobrazení", "zoomin", "Přiblížit", "zoomin", Keys.Control | Keys.Oemplus, () => canvas.ZoomStep(1), keys2: Keys.Control | Keys.Add, keys3: Keys.Control | Keys.PageUp);
             Add("Zobrazení", "zoomout", "Oddálit", "zoomout", Keys.Control | Keys.OemMinus, () => canvas.ZoomStep(-1), keys2: Keys.Control | Keys.Subtract, keys3: Keys.Control | Keys.PageDown);
@@ -82,6 +86,7 @@ namespace PaintBoy.UI
             Add("Zobrazení", "history", "Historie kroků", "history", Keys.F8, () => ToggleSide(true), check: () => SideShown(true));
             Add("Zobrazení", "gallery", "Galerie tvarů a značek", "shape", Keys.F9, () => ToggleSide(false), check: () => SideShown(false));
 
+            Add("Nápověda", "findcmd", "Najít příkaz…", "search", Keys.Control | Keys.F, FindCmd);
             Add("Nápověda", "keys", "Klávesové zkratky a nápověda", "help", Keys.F1, () => Dialogs.Help(this));
             Add("Nápověda", "tutorial", $"Průvodce ({Tutorial.Minutes})", "play", Keys.Shift | Keys.F1, TutorialCmd);
             Add("Nápověda", "about", "O aplikaci", null, Keys.None, () => Dialogs.About(this));
@@ -132,12 +137,16 @@ namespace PaintBoy.UI
                 menu.Items.Add(t);
                 return t;
             }
-            var file = Top("&Soubor", "new", "open");
+            var file = Top("&Soubor", "new", "newwin", "open");
+            suiteMenu = new ToolStripMenuItem("Otevřít v…") { ToolTipText = "Uloží obrázek a otevře ho v PicsVieweru, OCR-boyi nebo PDF-boyi" };
+            suiteMenu.DropDownItems.Add(new ToolStripMenuItem("(hledám…)") { Enabled = false });
+            suiteMenu.DropDownOpening += (s, e) => FillSuite();
             recentMenu = new ToolStripMenuItem("Naposledy otevřené");
+            discardedMenu = new ToolStripMenuItem("Vrátit zahozený obrázek") { Image = Glyphs.Get("history", Ui.S(18)) };
             file.DropDownItems.Add(recentMenu);
-            foreach (var id in new[] { "-", "save", "saveas", "outdir", "-", "done", "-", "capture", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "-", "exit" })
-                file.DropDownItems.Add(id == "-" ? (ToolStripItem)new ToolStripSeparator() : MenuItem(id));
-            file.DropDownOpening += (s, e) => FillRecent();
+            foreach (var id in new[] { "zahozene", "-", "save", "saveas", "saveover", "outdir", "rada", "-", "done", "-", "capture", "capturefull", "globalcapture", "-", "print", "preview", "-", "props", "settings", "allsettings", "-", "exit" })
+                file.DropDownItems.Add(id == "-" ? new ToolStripSeparator() : id == "zahozene" ? discardedMenu : id == "rada" ? (ToolStripItem)suiteMenu : MenuItem(id));
+            file.DropDownOpening += (s, e) => { FillRecent(); FillDiscarded(); };
             Top("Ú&pravy", "undo", "redo", "restore", "-", "reedit", "duplicate", "-", "cut", "copy", "copyall", "paste", "pastenew", "symbol", "-", "selectall", "delete");
             Top("&Obrázek", "cropsel", "trim", "-", "resize", "canvas", "-", "rotr", "rotl", "rot180", "rotangle", "fliph", "flipv", "-", "invert", "gray");
             var tm = ToolsMenu = new ToolStripMenuItem("&Nástroje");
@@ -158,7 +167,7 @@ namespace PaintBoy.UI
             Top("&Barvy", "swap", "more", "custom", "-", "palreset");
             Top("&Zobrazení", "zoomin", "zoomout", "fit", "actual", "-", "history", "gallery");
             menu.Items.Add(ShortcutsTab());
-            Top("&Nápověda", "tutorial", "keys", "shortcuts", "outdir", "-", "about");
+            Top("&Nápověda", "findcmd", "-", "tutorial", "keys", "shortcuts", "outdir", "-", "about");
         }
 
         void FillRecent()
@@ -244,8 +253,8 @@ namespace PaintBoy.UI
         void OpenCmd()
         {
             if (!AskSave()) return;
-            using (var d = new OpenFileDialog { Filter = ImageIO.OpenFilter, Title = "Otevřít obrázek", InitialDirectory = Folder("folder.open") })
-                if (Dialogs.Common(d, this) == DialogResult.OK) Open(d.FileName, false);
+            using (var d = new OpenFileDialog { Filter = ImageIO.OpenFilter, Title = "Otevřít obrázek (víc najednou: každý ve vlastním okně)", InitialDirectory = Folder("folder.open"), Multiselect = true })
+                if (Dialogs.Common(d, this) == DialogResult.OK) OpenMany(d.FileNames, false);
         }
 
         static string Folder(string key)
@@ -264,8 +273,8 @@ namespace PaintBoy.UI
             if (ask && !AskSave()) return false;
             try
             {
-                var b = ImageIO.Load(path, out var note);
-                SetDoc(new Doc(b, path));
+                var b = ImageIO.Load(path, out var note, out int frames, out var info);
+                SetDoc(new Doc(b, path) { Frames = frames, Info = info });
                 Settings.AddRecent(path);
                 Settings.Set("folder.open", Path.GetDirectoryName(path));
                 Status($"Otevřeno: {Path.GetFileName(path)}" + (note != null ? " · " + note : ""));
@@ -274,66 +283,6 @@ namespace PaintBoy.UI
             catch (Exception ex)
             {
                 Dialogs.Ask(this, "Obrázek se nepodařilo otevřít:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-        }
-
-        public bool Save()
-        {
-            tool?.Commit();
-            if (doc.Path != null && ImageIO.CanSave(doc.Path)) return SaveTo(doc.Path);
-            if (doc.Path == null && Settings.Bool("out.quick") && SaveOut()) return true;     // nový obrázek: hned do složky výstupů, bez dialogu
-            return SaveAs();
-        }
-
-        /// <summary>Nový obrázek do složky výstupů pod jménem ze šablony (PaintBoyPic-datum).</summary>
-        bool SaveOut()
-        {
-            string path;
-            try { path = Output.NewPath(DateTime.Now); }
-            catch (Exception ex) { Status("Složka výstupů nejde vytvořit: " + ex.Message); return false; }
-            if (!SaveTo(path)) return false;
-            doc.AutoNamed = true;
-            return true;
-        }
-
-        public bool SaveAs()
-        {
-            tool?.Commit();
-            string fmt = Settings.Str("save.format");
-            int idx = Math.Max(0, Array.IndexOf(ImageIO.SaveExt, "." + fmt));
-            string name = doc.Path != null ? Path.GetFileNameWithoutExtension(doc.Path) : Output.Name(Settings.Str("out.name"), DateTime.Now);
-            using (var d = new SaveFileDialog { Filter = ImageIO.SaveFilter, FilterIndex = idx + 1, FileName = name, AddExtension = true, OverwritePrompt = true,
-                InitialDirectory = doc.Path != null ? Path.GetDirectoryName(doc.Path) : OutFolderOr("folder.save"), Title = "Uložit obrázek" })
-            {
-                if (Dialogs.Common(d, this) != DialogResult.OK) return false;
-                string path = d.FileName;
-                if (!ImageIO.CanSave(path)) path += ImageIO.SaveExt[Math.Max(0, Math.Min(ImageIO.SaveExt.Length - 1, d.FilterIndex - 1))];
-                Settings.Set("save.format", Path.GetExtension(path).TrimStart('.').ToLowerInvariant().Replace("jpeg", "jpg").Replace("tiff", "tif"));
-                Settings.Set("folder.save", Path.GetDirectoryName(path));
-                if (!SaveTo(path)) return false;
-                doc.AutoNamed = false;      // jméno zvolil uživatel: dál se ukládá jen na Ctrl+S
-                return true;
-            }
-        }
-
-        public bool SaveTo(string path)
-        {
-            try
-            {
-                ImageIO.Save(doc.Bmp, path, Settings.Int("jpeg.quality"));
-                doc.Path = path; doc.MarkSaved(); doc.Scratch = false;
-                Recovery.Discard(); autosaved = doc.Version; outSaved = doc.Version;
-                Settings.AddRecent(path);
-                UpdateTitle();
-                Status($"Uloženo: {Path.GetFileName(path)} ({new FileInfo(path).Length / 1024.0:0.#} kB)");
-                stSave.Text = "✓ Uloženo"; stSave.ToolTipText = path + " · klik otevře složku";
-                canvas.Toast("✓ Uloženo: " + (doc.AutoNamed ? Output.FolderName + "\\" : "") + Path.GetFileName(path));
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Dialogs.Ask(this, "Uložení se nepovedlo:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
         }
@@ -353,6 +302,35 @@ namespace PaintBoy.UI
             if (shot == null) { Status("Snímek obrazovky zrušen"); return; }
             SetDoc(new Doc(shot) { Fresh = true });
             Status($"Snímek obrazovky {shot.Width} × {shot.Height} · Ctrl+S uloží, Ctrl+C zkopíruje");
+        }
+
+        /// <summary>Ctrl+F: okno hledání nad všemi příkazy, nástroji a tvary galerie; zvolený příkaz se spustí až po zavření okna.</summary>
+        void FindCmd()
+        {
+            var c = CommandSearch.Ask(this, SearchList());
+            if (c == null) return;
+            canvas.Focus();
+            if (c.Enabled()) { c.Run(); RefreshCommands(); }
+        }
+
+        /// <summary>Všechno, co jde najít: příkazy a nástroje, k tomu varianty z galerie (Dvojitá šipka, Razítko, Vlnovka…).</summary>
+        public System.Collections.Generic.List<Cmd> SearchList()
+        {
+            var list = cmds.Values.Where(c => c.Id != "findcmd").ToList();
+            foreach (var f in gallery.Families)
+                for (int i = 0; i < f.Items.Length; i++)
+                {
+                    var fam = f; int k = i;
+                    list.Add(new Cmd { Id = $"g.{f.Name}.{i}", Group = "Galerie · " + f.Name, Text = f.Items[i].Name, Picture = px => Gallery.Icon(fam.Items[k], px), Run = () => gallery.Use(fam, k) });
+                }
+            return list;
+        }
+
+        void PaletteResetCmd()
+        {
+            string def = Settings.Schema.First(d => d.Key == "palette").Default;
+            if (Settings.Str("palette") != def && Dialogs.Ask(this, "Vrátit výchozích 32 barev?\n\nBarvy, které sis v paletě změnil, se tím nahradí.", "Paint-Boy", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            Settings.Set("palette", def); palette.Reload();
         }
 
         // ---- úpravy ----

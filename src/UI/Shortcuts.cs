@@ -1,5 +1,6 @@
 // Panel Zkratky (záložka nahoře, Ctrl+K): hledání, přemapování kliknutím na klávesu, výchozí jedním klikem;
-// druhá záložka Výstup a rychlost: složka a jméno výstupů, Ctrl+S bez dialogu, vložení při startu, rychlý ořez, Hotovo.
+// druhá záložka Ukládání a chování: složka a jméno výstupů, nové verze, vložení při startu, rychlý ořez, Hotovo, běh na pozadí.
+// Úplně všechny hodnoty ukáže okno Všechna nastavení (AllSettings.cs).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -20,7 +21,7 @@ namespace PaintBoy.UI
         readonly Label note, help;
         readonly Button resetAll;
         readonly Panel outPage;
-        TextBox dirBox, nameBox; Label preview;
+        TextBox dirBox, nameBox; Label preview; CheckBox sendTo; bool syncing;
         readonly List<(CheckBox box, string key)> checks = new List<(CheckBox, string)>();
         int tab;
         readonly int tabH = Ui.S(32), pad = Ui.S(10);
@@ -33,7 +34,7 @@ namespace PaintBoy.UI
         {
             F = f;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            Size = Ui.Sz(620, 540);
+            Size = Ui.Sz(620, 636);
             BackColor = Theme.Paper; Font = Ui.Font;
             int w = Width - 2 * pad, y = tabH + pad;
             search = new TextBox { Location = new Point(pad, y), Width = w, BorderStyle = BorderStyle.FixedSingle };
@@ -49,9 +50,11 @@ namespace PaintBoy.UI
             resetAll = new Button { Text = "Výchozí vše", FlatStyle = FlatStyle.System, Size = Ui.Sz(118, 26), Location = new Point(Width - pad - Ui.S(118), bottom + Ui.S(24)) };
             resetAll.Click += (s, e) =>
             {
+                int own = F.Commands.Values.Count(c => c.Custom);
+                if (own > 0 && Dialogs.Ask(F, $"Vrátit všechny klávesy na výchozí?\n\nVlastní nastavení u {own} příkazů se tím zahodí.", "Paint-Boy", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
                 KeyMap.ResetAll(F.Commands.Values);
                 F.SaveKeys(); list.Rebuild();
-                Say("Všechny klávesy jsou zase výchozí");
+                Say("Všechny klávesy jsou zase výchozí"); F.Status("Všechny klávesy jsou zase výchozí");
             };
             outPage = BuildOutPage();
             outPage.Visible = false;
@@ -97,7 +100,7 @@ namespace PaintBoy.UI
             using (var b = new SolidBrush(Theme.Chrome)) g.FillRectangle(b, 0, 0, Width, tabH);
             int x = pad;
             tab0 = DrawTab(g, "Klávesové zkratky", ref x, tab == 0);
-            tab1 = DrawTab(g, "Výstup a rychlost", ref x, tab == 1);
+            tab1 = DrawTab(g, "Ukládání a chování", ref x, tab == 1);
             using (var p = new Pen(Theme.Line)) { g.DrawLine(p, 0, tabH - 1, Width, tabH - 1); g.DrawRectangle(p, 0, 0, Width - 1, Height - 1); }
         }
 
@@ -148,31 +151,43 @@ namespace PaintBoy.UI
             nameBox.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { SaveName(); e.SuppressKeyPress = true; } };
             p.Controls.Add(nameBox); y += nameBox.Height + Ui.S(4);
             preview = L("");
-            y += Ui.S(10);
-            L("Rychlost", true);
+            y += Ui.S(8);
+            L("Ukládání", true);
             CheckBox C(string key, string text)
             {
                 var c = new CheckBox { Text = text, AutoSize = false, Location = new Point(x, y), Size = new Size(w, Ui.S(24)), Checked = Settings.Bool(key) };
                 c.CheckedChanged += (s, e) => { Settings.Set(key, c.Checked); Settings.Save(); F.RefreshOptions(); };
-                checks.Add((c, key)); p.Controls.Add(c); y += Ui.S(26);
+                checks.Add((c, key)); p.Controls.Add(c); y += Ui.S(25);
                 return c;
             }
             C("out.quick", "Ctrl+S u nového obrázku uloží hned, bez dialogu");
+            C("save.version", "Ctrl+S u otevřeného souboru uloží novou verzi vedle něj (jméno_v02.0) a původní nechá");
+            C("discard.keep", $"Obrázek zahozený odpovědí Ne jde {Discarded.Hours} hodin vrátit (Soubor → Vrátit zahozený obrázek)");
+            y += Ui.S(6);
+            L("Rychlost", true);
             C("start.paste", "Při spuštění rovnou vložit obrázek ze schránky");
             C("crop.instant", "Ořez hned po puštění myši (Ctrl+Z vrátí)");
             C("done.minimize", "Hotovo po zkopírování schová okno na lištu");
             y += Ui.S(6);
-            L("Na pozadí", true);
+            L("Windows", true);
             string gk = F.Commands["globalcapture"].KeyText.Length > 0 ? F.Commands["globalcapture"].KeyText : "výřez odkudkoli";
             C("start.windows", "Spouštět s Windows schovaně – " + gk + " půjde hned po zapnutí počítače").CheckedChanged += (s, e) => F.ApplyAutostart();
             C("out.tidy", $"Úklid složky výstupů: obrázky nad {Settings.Int("out.keep.count")} souborů nebo starší než {Settings.Int("out.keep.days")} dní do Koše");
+            sendTo = new CheckBox { Text = "V Průzkumníku: pravé tlačítko na obrázku → Odeslat do → Paint-Boy – upravit", AutoSize = false, Location = new Point(x, y), Size = new Size(w, Ui.S(24)), Enabled = SendTo.Available };
+            sendTo.CheckedChanged += (s, e) =>
+            {
+                if (syncing) return;
+                try { SendTo.Set(sendTo.Checked); F.Status(sendTo.Checked ? "Paint-Boy je v nabídce Odeslat do (Průzkumník, pravé tlačítko na obrázku)" : "Paint-Boy už v nabídce Odeslat do není"); }
+                catch (Exception ex) { F.Status("Nabídku Odeslat do se nepodařilo změnit: " + ex.Message); }
+                SyncOut();
+            };
+            p.Controls.Add(sendTo); y += Ui.S(25);
             y += Ui.S(6);
-            var tip = L("");
-            tip.Size = new Size(w, Ui.S(80));
-            tip.Text = "Hotovo (" + F.Commands["done"].KeyText + ") zkopíruje celý obrázek a nový obrázek uloží do složky výstupů; otevřený soubor uloží jen Ctrl+S. " +
-                       "Při zavření se Paint-Boy vždy zeptá na uložení.\n" +
-                       "Výřez odkudkoli (" + gk + ") jde z jakéhokoli okna, když Paint-Boy běží. Se spouštěním s Windows ho zavření okna jen schová; " +
-                       "úplně ho ukončí Soubor → Konec. Úklid bere jen obrázky pojmenované podle šablony a dává je do Koše.";
+            var all = B("Všechna nastavení…", x, 150, (s, e) => { CloseDrop(); F.Commands["allsettings"].Run(); });
+            var tip = new Label { AutoSize = false, Location = new Point(x + Ui.S(162), y), Size = new Size(w - Ui.S(162), Height - tabH - y - Ui.S(6)), ForeColor = Theme.Ink2 };
+            tip.Text = "Hotovo (" + F.Commands["done"].KeyText + ") zkopíruje obrázek a nový uloží; otevřený soubor nechá být. Při zavření se Paint-Boy vždy zeptá. " +
+                       "Přepsaný obsah i úklid končí v Koši, nic se nemaže natrvalo.";
+            p.Controls.Add(tip);
             return p;
         }
 
@@ -188,8 +203,7 @@ namespace PaintBoy.UI
         void PickFolder()
         {
             string start = SafeDir();
-            (Parent as ToolStripDropDown)?.Close();
-            if (TopLevelControl is ToolStripDropDown dd) dd.Close();
+            CloseDrop();
             using (var d = new FolderBrowserDialog { Description = "Složka, kam Paint-Boy ukládá nové obrázky", SelectedPath = start, ShowNewFolderButton = true })
             {
                 if (Dialogs.Common(d, F) != DialogResult.OK) return;
@@ -198,12 +212,20 @@ namespace PaintBoy.UI
             }
         }
 
+        /// <summary>Zavře rozbalený panel (před dialogem: jinak by zůstal viset nad ním).</summary>
+        void CloseDrop()
+        {
+            (Parent as ToolStripDropDown)?.Close();
+            if (TopLevelControl is ToolStripDropDown dd) dd.Close();
+        }
+
         void SyncOut()
         {
             if (dirBox == null) return;
             dirBox.Text = Output.Dir;
             nameBox.Text = Settings.Str("out.name");
             foreach (var (box, key) in checks) box.Checked = Settings.Bool(key);
+            syncing = true; sendTo.Checked = SendTo.On; syncing = false;
         }
 
         /// <summary>Pro hledání: malá písmena bez diakritiky.</summary>

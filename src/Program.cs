@@ -12,6 +12,8 @@ namespace PaintBoy
     sealed class Options
     {
         public string File;            // obrázek k otevření
+        public readonly System.Collections.Generic.List<string> More = new System.Collections.Generic.List<string>();   // další soubory („Odeslat do“ jich pošle víc): každý do vlastního okna
+        public bool New;               // --new: nové okno, i když Paint-Boy běží na pozadí
         public bool Clip;              // --clip: otevřít obrázek ze schránky
         public string SelfTestDir;     // --selftest SLOŽKA: zkouška ve skutečném okně, výsledek selftest.json
         public string ProbeFile;       // --startup-probe SOUBOR: zapíše čas do prvního vykreslení a skončí
@@ -36,7 +38,8 @@ namespace PaintBoy
                     case "--make-icon": o.MakeIcon = Next(); break;
                     case "--hidden": o.Hidden = true; break;
                     case "--tutorial": o.Tutorial = true; break;
-                    default: if (!a.StartsWith("-")) o.File = a; break;
+                    case "--new": o.New = true; break;
+                    default: if (!a.StartsWith("-")) { if (o.File == null) o.File = a; else o.More.Add(a); } break;
                 }
             }
             return o;
@@ -95,7 +98,7 @@ namespace PaintBoy
             if (!on) return true;
             if (App.Resident.TryOwn()) { App.Autostart.Apply(true, Application.ExecutablePath); return true; }
             if (Opt.Hidden) return false;                                      // na pozadí už jeden běží
-            if (Opt.File == null && !Opt.Clip && App.Resident.SignalShow()) return false;   // ukáže ten na pozadí
+            if (Opt.File == null && !Opt.Clip && !Opt.New && App.Resident.SignalShow()) return false;   // ukáže ten na pozadí
             return true;                                                       // se souborem: další okno
         }
 

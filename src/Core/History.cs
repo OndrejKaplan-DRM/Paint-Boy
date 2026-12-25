@@ -23,6 +23,51 @@ namespace PaintBoy.Core
         public override string ToString() => Label;
     }
 
+    /// <summary>Otisk souboru: čas, velikost a součet obsahu. Čas se na síťovém disku může posunout i beze změny, proto při jiném čase rozhoduje obsah.</summary>
+    struct FileStamp
+    {
+        public DateTime Time; public long Length; public ulong Sum;
+
+        public static FileStamp Of(string path)
+        {
+            try { var f = new System.IO.FileInfo(path); return f.Exists ? new FileStamp { Time = f.LastWriteTimeUtc, Length = f.Length, Sum = Hash(path) } : default; }
+            catch { return default; }
+        }
+
+        /// <summary>Je na cestě pořád ten samý obsah?</summary>
+        public bool Matches(string path)
+        {
+            if (Length == 0) return false;
+            try
+            {
+                var f = new System.IO.FileInfo(path);
+                return f.Exists && f.Length == Length && (f.LastWriteTimeUtc == Time || Hash(path) == Sum);
+            }
+            catch { return false; }
+        }
+
+        static ulong Hash(string path)
+        {
+            ulong h = 1469598103934665603UL;
+            var buf = new byte[1 << 16]; var w = new ulong[buf.Length / 8];
+            using (var f = new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite))
+                for (int n; (n = Fill(f, buf)) > 0;)
+                {
+                    if (n < buf.Length) Array.Clear(buf, n, buf.Length - n);
+                    Buffer.BlockCopy(buf, 0, w, 0, buf.Length);
+                    for (int i = 0; i < (n + 7) / 8; i++) { h ^= w[i]; h *= 1099511628211UL; h ^= h >> 29; }
+                }
+            return h;
+        }
+
+        static int Fill(System.IO.Stream f, byte[] buf)
+        {
+            int n = 0;
+            while (n < buf.Length) { int k = f.Read(buf, n, buf.Length - n); if (k <= 0) break; n += k; }
+            return n;
+        }
+    }
+
     sealed class Doc : IDisposable
     {
         public Bitmap Bmp { get; private set; }
@@ -39,7 +84,7 @@ namespace PaintBoy.Core
 
         public Doc(Bitmap b, string path = null)
         {
-            Bmp = b; Path = path;
+            Bmp = b; Path = Original = path;
             MayHaveAlpha = !Raster.IsOpaque(b);
             History = new History(this);
             savedMarker = History.Marker;
@@ -64,6 +109,16 @@ namespace PaintBoy.Core
         public object Marker => History.Marker;
         /// <summary>Cestu přidělil Paint-Boy ve složce výstupů (nový obrázek): smí se do ní ukládat bez ptaní.</summary>
         public bool AutoNamed;
+        /// <summary>Soubor, ze kterého se obrázek otevřel (null = nový obrázek). Ctrl+S ho nepřepíše, uloží vedle něj novou verzi (1.0).</summary>
+        public readonly string Original;
+        /// <summary>Soubor na Path založil Paint-Boy z tohohle obrázku (výstup, nová verze, Uložit jako): další Ctrl+S ho aktualizuje.</summary>
+        public bool Own;
+        /// <summary>Otisk vlastního souboru po posledním uložení: když ho mezitím změnil jiný program, starý obsah jde do Koše.</summary>
+        public FileStamp Stamp;
+        /// <summary>Počet snímků v otevřeném souboru (animace, vícestránkový TIFF); otevřel se jen první, přes originál se proto neukládá.</summary>
+        public int Frames = 1;
+        /// <summary>Údaje otevřené fotky (datum pořízení, místo), které se vrátí do uloženého souboru; null = nový obrázek.</summary>
+        public PhotoInfo Info;
         public void Touch(Rectangle r) { Version++; Changed?.Invoke(r); }
 
         internal void SetBitmap(Bitmap b)

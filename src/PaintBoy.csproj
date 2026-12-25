@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>PaintBoy</AssemblyName>
     <RootNamespace>PaintBoy</RootNamespace>
-    <Version>0.9.1</Version>
+    <Version>1.0.0</Version>
     <Product>Paint-Boy</Product>
     <Company>Ondřej Kaplan</Company>
     <Copyright>MIT</Copyright>
@@ -26,5 +26,6 @@
     <Reference Include="System.Drawing" />
     <Reference Include="PresentationCore" />
     <Reference Include="WindowsBase" />
+    <Reference Include="System.Web.Extensions" />
   </ItemGroup>
 </Project>

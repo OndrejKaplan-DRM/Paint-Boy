@@ -31,6 +31,8 @@ namespace PaintBoy.UI
         readonly Timer blink = new Timer { Interval = 530 };
         public bool CaretVisible { get; private set; } = true;
         TextureBrush checker;
+        readonly Preview preview = new Preview();       // zmenšený obrázek pro zoom pod 100 %
+        public Preview Preview => preview;
 
         public Canvas()
         {
@@ -51,12 +53,13 @@ namespace PaintBoy.UI
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { blink.Dispose(); checker?.Dispose(); }
+            if (disposing) { blink.Dispose(); toastTimer?.Dispose(); checker?.Dispose(); preview.Dispose(); }
             base.Dispose(disposing);
         }
 
         public void SetDoc(Doc d)
         {
+            preview.Drop();
             if (Doc != null) { Doc.Changed -= OnDocChanged; Doc.Resized -= OnDocResized; }
             Doc = d;
             Doc.Changed += OnDocChanged;
@@ -64,8 +67,8 @@ namespace PaintBoy.UI
             FitOrActual();
         }
 
-        void OnDocChanged(Rectangle r) { if (r.IsEmpty) Invalidate(); else InvalidateImage(r); }
-        void OnDocResized() { Relayout(); Invalidate(); ViewChanged?.Invoke(); }
+        void OnDocChanged(Rectangle r) { preview.Invalidate(r); if (r.IsEmpty) Invalidate(); else InvalidateImage(r); }
+        void OnDocResized() { preview.Invalidate(Rectangle.Empty); Relayout(); Invalidate(); ViewChanged?.Invoke(); }
 
         public void InvalidateImage(Rectangle r)
         {
@@ -171,7 +174,16 @@ namespace PaintBoy.UI
                 if (Doc.MayHaveAlpha) { checker.ResetTransform(); checker.TranslateTransform(originX, originY); g.FillRectangle(checker, clip); }
                 int sx0 = Math.Max(0, (int)Math.Floor((clip.X - originX) / Zoom) - 2), sy0 = Math.Max(0, (int)Math.Floor((clip.Y - originY) / Zoom) - 2);
                 int sx1 = Math.Min(Doc.Width, (int)Math.Ceiling((clip.Right - originX) / Zoom) + 2), sy1 = Math.Min(Doc.Height, (int)Math.Ceiling((clip.Bottom - originY) / Zoom) + 2);
-                if (sx1 > sx0 && sy1 > sy0)
+                if (Preview.Fits(Doc.Bmp.Size, Zoom))
+                {   // zoom pod 100 %: hotový zmenšený obrázek, pixel na pixel (počátek je vždy na celém pixelu okna)
+                    var part = new Rectangle(clip.X - (int)originX, clip.Y - (int)originY, clip.Width, clip.Height);
+                    var small = preview.Get(Doc, Zoom, part);
+                    g.InterpolationMode = InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.Half;
+                    g.CompositingMode = preview.Transparent ? CompositingMode.SourceOver : CompositingMode.SourceCopy;
+                    g.DrawImage(small, clip, part.X, part.Y, part.Width, part.Height, GraphicsUnit.Pixel);
+                    g.CompositingMode = CompositingMode.SourceOver;
+                }
+                else if (sx1 > sx0 && sy1 > sy0)
                 {
                     var src = new RectangleF(sx0, sy0, sx1 - sx0, sy1 - sy0);
                     var d = ToView(src);
@@ -245,10 +257,28 @@ namespace PaintBoy.UI
 
         public void Toast(string text)
         {
+            if (toast != null) Invalidate(toastRect);
             toast = text; toastAt = DateTime.Now;
-            if (toastTimer == null) { toastTimer = new Timer { Interval = 100 }; toastTimer.Tick += (s, e) => { if ((DateTime.Now - toastAt).TotalMilliseconds > 2600) { toast = null; toastTimer.Stop(); } Invalidate(); }; }
+            if (toastTimer == null)
+            {
+                toastTimer = new Timer { Interval = 100 };
+                toastTimer.Tick += (s, e) =>
+                {   // dvě vteřiny stojí, pak zmizí: překresluje se jen on, ne celé plátno
+                    double age = (DateTime.Now - toastAt).TotalMilliseconds;
+                    if (age > 2600) { toast = null; toastTimer.Stop(); }
+                    if (age > 1900) Invalidate(toastRect);
+                };
+            }
             toastTimer.Start();
-            Invalidate();
+            toastRect = Rectangle.Inflate(ToastBox(), 2, 2);
+            Invalidate(toastRect);
+        }
+
+        Rectangle toastRect;        // kde je oznámení právě nakreslené (po změně velikosti okna jinde)
+        Rectangle ToastBox()
+        {
+            var sz = TextRenderer.MeasureText(toast, Ui.Bold);
+            return new Rectangle(ClientSize.Width - sz.Width - Ui.S(40), ClientSize.Height - sz.Height - Ui.S(30), sz.Width + Ui.S(24), sz.Height + Ui.S(14));
         }
 
         void DrawToast(Graphics g)
@@ -257,8 +287,8 @@ namespace PaintBoy.UI
             double age = (DateTime.Now - toastAt).TotalMilliseconds;
             int alpha = age < 2000 ? 255 : (int)Math.Max(0, 255 * (1 - (age - 2000) / 600));
             if (alpha <= 0) return;
-            var sz = TextRenderer.MeasureText(g, toast, Ui.Bold);
-            var r = new Rectangle(ClientSize.Width - sz.Width - Ui.S(40), ClientSize.Height - sz.Height - Ui.S(30), sz.Width + Ui.S(24), sz.Height + Ui.S(14));
+            var r = ToastBox();
+            toastRect = Rectangle.Inflate(r, 2, 2);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (var path = FlatRenderer.Round(r, Ui.S(6)))
             using (var b = new SolidBrush(Color.FromArgb(alpha * 230 / 255, 32, 110, 60))) g.FillPath(b, path);

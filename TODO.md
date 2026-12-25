@@ -1,7 +1,9 @@
 # Co dál
 
 ## Teď
-- [ ] Ondřej vyzkouší 0.5–0.9 na T460 v provozu (průvodce: Nápověda → Průvodce, Shift+F1): ostrost písma, Ctrl+PrtSc z jiného okna i ze schovaného Paint-Boye,
+- [ ] Ondřej vyzkouší 1.0 na T460 v provozu. Nové v 1.0: Ctrl+S u otevřeného souboru (vznikne `_v02.0`, původní zůstane), Ctrl+F (najít příkaz),
+      Ctrl+, (nastavení), Soubor → Otevřít v… (PicsViewer, OCR-boy, PDF-boy ve složce vedle), Odeslat do, víc obrázků najednou.
+- [ ] Z 0.5–0.9 ještě nevyzkoušené na T460 (průvodce: Nápověda → Průvodce, Shift+F1): ostrost písma, Ctrl+PrtSc z jiného okna i ze schovaného Paint-Boye,
       prohnutí šipky prostředním táhlem, panel nahoře, údaje dole u palety, spouštění s Windows, barvy nástrojů,
       nabídka na pravé tlačítko, nová ikona na liště a v Průzkumníku, vejde se panel v jednom sloupci při 125 %
       (simulace v CI říká ano: 17 nástrojů, výška 802 px), plynulost ukazatele v průvodci.
@@ -12,14 +14,21 @@
 
 ## Další kroky (návrhy, neschválené)
 - [ ] Shift+táhnutí u šipky rovnou do oblouku? Teď prohnutí jen prostředním táhlem (konvence Excalidraw) – zeptat se po zkoušce.
-- [ ] Malé symboly z náhradních písem ve Windows (⊕ ⊖ ⊙ ∅) – kreslit je písmem Segoe UI Symbol, aby měly stejnou výšku.
-- [ ] Zmenšený náhled při zoomu < 100 % z mezipaměti (rychlejší překreslení 4K snímků).
+- [ ] Snímek dlouhé stránky s posouváním (lidé ho chtějí nejčastěji; spolehlivě jde jen v části programů).
 - [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
 - [ ] Zkouška příkazu Otevřít složku výstupů (spouští Průzkumníka; v hromadné zkoušce příkazů vynechaný).
-- [ ] Ukládání na svazek bez výměny souboru (FAT na flashce, síťový disk): náhradní cesta je napsaná, zkouška chybí (v CI není kde).
+- [ ] Ukládání na skutečnou flashku a síťový disk (náhradní cesta bez výměny souboru má od 1.0 test, skutečné zařízení v CI není).
+- [ ] Údaje fotky z HEIC (Windows kodek) – neověřeno, zda je předá.
 - [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 1.0.0 (2026-12-25)
+- [x] Nic se nepřepíše omylem: verze `_v02.0`, Uložit přes původní přes Koš, zahozený obrázek jde den vrátit, bezpečný zápis (plný disk, zamčený
+      soubor, síť), vícestránkové a 16bitové soubory, soubor změněný jiným programem, údaje fotky; víc oken si nepřepíše nastavení.
+- [x] Každá funkce k nalezení: Ctrl+F, Nastavení a okno Všechna nastavení. Na lištu ani do panelu nic nepřibylo.
+- [x] Řada Boy: Otevřít v…, `nastroj.json`, Odeslat do; víc obrázků najednou a nové okno.
+- [x] Rychlejší náhled velkých snímků, symboly jedné velikosti (obojí z minulých návrhů).
 
 ## Hotovo v 0.9.1 (2026-12-18)
 - [x] Volby k 0.9: 1a (výřez neuložený hned), 2a (průvodce 2,5 min), 3a (etapa S2, audit 1,00).

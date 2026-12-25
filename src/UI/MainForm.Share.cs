@@ -160,13 +160,13 @@ namespace PaintBoy.UI
             try
             {
                 var b = ImageIO.Load(e.Image, out _);
-                var d = new Doc(b, e.Original != null && File.Exists(e.Original) ? e.Original : null) { Recovered = true };
+                var d = Reopened(b, e.Original);
                 SetDoc(d);
                 Recovery.Remove(e);
                 autosaved = -1;
                 Autosave();
                 UpdateTitle();
-                Status("Obnovená práce z " + e.Time.ToString("d. M. H:mm") + " · Ctrl+S ji uloží" + (d.Path != null ? " přes " + Path.GetFileName(d.Path) : ""));
+                Status("Obnovená práce z " + e.Time.ToString("d. M. H:mm") + " · Ctrl+S ji uloží" + (d.Path != null ? " jako novou verzi vedle " + Path.GetFileName(d.Path) : ""));
             }
             catch (Exception ex) { Dialogs.Ask(this, "Zálohu se nepodařilo otevřít:\n" + ex.Message, "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }

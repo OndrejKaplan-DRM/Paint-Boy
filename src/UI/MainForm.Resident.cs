@@ -66,7 +66,7 @@ namespace PaintBoy.UI
             if (!IsDisposed && Visible) quitting = false;     // Zrušit u otázky na uložení
         }
 
-        /// <summary>Zaškrtnutí „Spouštět s Windows“ v Zkratky → Výstup: zápis do Run a převzetí místa na pozadí.</summary>
+        /// <summary>Zaškrtnutí „Spouštět s Windows“ v Nastavení: zápis do Run a převzetí místa na pozadí.</summary>
         public void ApplyAutostart()
         {
             bool on = Settings.Bool("start.windows");
@@ -77,6 +77,17 @@ namespace PaintBoy.UI
             Status(!on ? "Paint-Boy se už nespouští s Windows"
                  : ok ? $"Paint-Boy se spustí s Windows schovaný; {cmds["globalcapture"].KeyText} půjde hned. Zavření okna ho jen schová, úplně ho ukončí Soubor → Konec."
                  : "Spouštění s Windows se nepodařilo zapsat");
+        }
+
+        // ---- zahozené obrázky: po 24 hodinách pryč (chvíli po startu a pak každou hodinu, ať to platí i při běhu na pozadí) ----
+        System.Windows.Forms.Timer discardTimer;
+
+        void ScheduleDiscardedCleanup()
+        {
+            if (discardTimer != null || opt.SelfTestDir != null || opt.ProbeFile != null) return;
+            discardTimer = new System.Windows.Forms.Timer { Interval = 6000 };
+            discardTimer.Tick += (s, e) => { discardTimer.Interval = 3600 * 1000; ThreadPool.QueueUserWorkItem(_ => Discarded.Clean(DateTime.Now)); };
+            discardTimer.Start();
         }
 
         // ---- úklid složky výstupů ----

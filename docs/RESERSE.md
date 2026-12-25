@@ -46,6 +46,20 @@ Spolehlivost: ★★★★★ oficiální stránka nebo hlášení chyby v proje
 - **Malování** zůstává měřítkem rychlého startu a jednoduchosti; lidé ale chtějí jeho starou podobu bez novinek. ★★★★
 - Srovnávací články 2026 řadí Greenshot jako nejlepší „lehký editor“ a ShareX jako nástroj pro pokročilé. ★★★
 
+## 6. Druhé kolo (2026-12-24): co lidi u nástrojů na snímky chtějí a co je štve
+
+| Stížnost nebo přání | Doklad | Co dělá Paint-Boy 1.0 | Spolehlivost |
+|---|---|---|---|
+| Výstřižky: těžko se používají, chybí úpravy, „obrovský krok zpět“; chtějí šipky, text, ořez, snímek okna i oblasti, klávesu odkudkoli, nic neinstalovat | Microsoft Tech Community 4154721 | šipky, text, ořez, Ctrl+PrtSc odkudkoli, jedno exe bez instalace | ★★★★ |
+| Oznámení Výstřižků přišlo o náhled, ke snímku je to o klik dál | ElevenForum 49872 | výřez se otevře rovnou v okně k úpravě | ★★★ |
+| Rozmazání nestačí na citlivé údaje, chtějí plnou barvu | Greenshot, issue 1763 | výchozí zakrytí je černá; od 1.0 se nepřenáší ani náhled uvnitř fotky, který by zakryté ukázal | ★★★★★ |
+| Greenshot: nejde otevřít víc snímků najednou, krkolomná čísla kroků, chybí razítka a ořez, malé ikony | recenze Capterra | víc obrázků najednou do vlastních oken, čísla s automatickým pořadím, značky, ořez jedním tahem | ★★★★ |
+| Snagit: cena a předplatné (49 zmínek), pomalost (44), pády (33), přeplněné okno (25); chválí se jednoduchost (308) a rychlé popisky (130) | souhrn recenzí G2 | bez předplatného a účtu, start pod 1 s, málo ikon a hledání příkazů | ★★★★ |
+| Skitch a spol.: chtějí nástroj bez předplatného, bez práv správce, místní, přes schránku | DEV, článek o náhradě Skitche | přesně tak | ★★★ |
+| Přepsaný originál a ztracená práce | prověrka řady Boy 2026-12-24 (vlastní testy, ne fórum) | nové verze místo přepsání, Koš, zahozený obrázek jde vrátit | ★★★★★ |
+
+Co z přání Paint-Boy dál nemá: snímek dlouhé stránky s posouváním, video, sdílení odkazem (schválně, aplikace nemá síť).
+
 ## 5. Zdroje
 
 - Zight: How to annotate a screenshot (2025/2026), https://zight.com/blog/how-to-annotate-a-screenshot/
@@ -62,3 +76,8 @@ Spolehlivost: ★★★★★ oficiální stránka nebo hlášení chyby v proje
 - WIRED přes Peakline: Lightshot a veřejné adresy, https://peaklinesoftware.github.io/lightshot-alternative/
 - Depix, https://github.com/beurtschipper/depix ; Bishop Fox: Never use pixelation, https://bishopfox.com/blog/unredacter-tool-never-pixelation
 - Miro komunita: nástroj se vrací na výběr, https://community.miro.com/ideas/arrows-and-lines-just-let-me-draw-4676
+- Druhé kolo (2026-12-24): Microsoft Tech Community, https://techcommunity.microsoft.com/discussions/windows11/better-alternatives-to-snipping-tool-for-windows-11/4154721 ;
+  ElevenForum, https://www.elevenforum.com/t/having-annoying-issue-with-snipping-tool-on-windows-11.49872/ ;
+  Greenshot, https://github.com/greenshot/greenshot/issues/1763 a FEATURE-1264 „Obfuscate tool is not a secure way to hide sensitive information“,
+  https://greenshot.atlassian.net/browse/FEATURE-1264 ; Capterra Greenshot, https://www.capterra.com/p/229399/Greenshot/reviews/ ;
+  G2 Snagit, https://www.g2.com/products/snagit/reviews

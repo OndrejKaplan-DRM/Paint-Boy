@@ -21,6 +21,7 @@ namespace PaintBoy
         sealed class Check { public string Name, Detail; public bool Ok; }
         static readonly List<Check> checks = new List<Check>();
         static readonly Dictionary<string, double> times = new Dictionary<string, double>();
+        static readonly List<string> started = new List<string>();
         static MainForm F;
         static string dir;
 
@@ -31,6 +32,7 @@ namespace PaintBoy
             F = f; dir = outDir;
             Directory.CreateDirectory(dir);
             times["okno_ms"] = Program.Clock.ElapsedMilliseconds;
+            Suite.StartHook = (exe, args) => started.Add(exe + "|" + args);        // „Nové okno“ a „Otevřít v…“ jen zapsat, nic nespouštět
             if (Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_JEN") == "rozlozeni") { LayoutChild(); return; }
             try { Steps(); }
             catch (Exception ex) { Need("výjimka", false, ex.ToString()); }
@@ -62,10 +64,23 @@ namespace PaintBoy
         static void Type(string s) { foreach (char c in s) F.CurrentTool.Char(c); }
         static Doc D => F.Doc;
 
+        /// <summary>Celá zkouška; PAINTBOY_ZKOUSKA_CAST=1 až 5 pustí jen tu část (build.py je v Linuxu pouští najednou, každou na vlastní
+        /// obrazovce). Ve Windows běží vždy celá v jednom okně, tak jako při dlouhé práci.</summary>
         static void Steps()
         {
+            string part = Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_CAST") ?? "";
             var sw = Stopwatch.StartNew();
             Settings.Set("out.dir", Path.Combine(dir, "vystupy"));      // výstupy zkoušky ne do Stažených souborů
+            if (part == "" || part == "1") { Basics(); Steps03(); Steps06(); Steps07(); Steps08(); }
+            if (part == "" || part == "2") { Steps09(); Steps12(); SymbolSheet(); }
+            if (part == "" || part == "3") Steps10();
+            if (part == "" || part == "4" || part == "5") Steps11(part != "5", part != "4");
+            times["cast" + part + "_s"] = Math.Round(sw.Elapsed.TotalSeconds, 1);
+        }
+
+        static void Basics()
+        {
+            var sw = Stopwatch.StartNew();
             Settings.Set("crop.instant", false);                          // starší kroky čekají na Enter; rychlý ořez má vlastní krok
             F.NewBlank(960, 600, Color.White);
             FakeScreen(D.Bmp);
@@ -404,14 +419,6 @@ namespace PaintBoy
             var bad = F.Gallery.Families.SelectMany(f => f.Items).Where(v => Gallery.Icon(v, 24) == null || !F.Tools.Any(t => t.Id == v.Tool)).Select(v => v.Name).ToList();
             Need("galerie: " + F.Gallery.Families.Sum(f => f.Items.Length) + " variant v " + F.Gallery.Families.Count + " rodinách má ikonu a nástroj", bad.Count == 0, string.Join(", ", bad));
 
-            Steps03();
-            Steps06();
-            Steps07();
-            Steps08();
-            Steps09();
-            Steps10();
-            Steps11();
-            SymbolSheet();
         }
 
         /// <summary>Všechny symboly písmem Segoe UI do obrázku a kontrola, které znaky se kreslí jako prázdný čtvereček.</summary>
@@ -455,9 +462,9 @@ namespace PaintBoy
                         float x = 10, yy = y + 22;
                         foreach (var it in items)
                         {
-                            float w = g.MeasureString(it, big, PointF.Empty, Model.Fonts.Format).Width + 12;
+                            float w = Model.Fonts.Width(it, big) + 12;
                             if (x + w > sheet.Width - 10) { x = 10; yy += 34; }
-                            g.DrawString(it, big, missing.Any(it.Contains) ? Brushes.Red : Brushes.Black, x, yy, Model.Fonts.Format);
+                            Model.Fonts.Draw(g, it, big, missing.Any(it.Contains) ? Brushes.Red : Brushes.Black, new PointF(x, yy));
                             x += w;
                         }
                         y = yy + 44;

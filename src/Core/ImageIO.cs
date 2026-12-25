@@ -21,18 +21,22 @@ namespace PaintBoy.Core
         public static bool CanSave(string p) => p != null && new[] { ".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".bmp", ".dib", ".gif", ".tif", ".tiff" }.Contains(Path.GetExtension(p).ToLowerInvariant());
 
         /// <summary>Načte obrázek do 32 bpp (soubor nezůstane otevřený). note: poznámka pro stavový řádek.</summary>
-        public static Bitmap Load(string path, out string note)
+        public static Bitmap Load(string path, out string note) => Load(path, out note, out _, out _);
+
+        /// <summary>Totéž; frames = kolik snímků má soubor (animace, vícestránkový TIFF) – načte se první. info = údaje fotky k zachování.</summary>
+        public static Bitmap Load(string path, out string note, out int frames, out PhotoInfo info)
         {
-            note = null;
+            note = null; frames = 1;
             byte[] data = File.ReadAllBytes(path);
+            info = PhotoInfo.Read(data);
             try
             {
                 using (var ms = new MemoryStream(data))
                 using (var img = Image.FromStream(ms, true, true))
                 {
-                    int frames = 1;
                     try { frames = img.GetFrameCount(new FrameDimension(img.FrameDimensionsList[0])); } catch { }
-                    if (frames > 1) note = $"soubor má {frames} snímků, otevřen první";
+                    if (frames > 1) note = $"soubor má {frames} snímků, otevřen první; původní soubor se nepřepíše";
+                    else if (info.Deep) note = "soubor má 16 bitů na barvu, Paint-Boy pracuje s 8; původní soubor se nepřepíše";
                     var b = ToArgb(img);
                     ApplyExifOrientation(img, b);
                     return b;
@@ -78,10 +82,20 @@ namespace PaintBoy.Core
             catch { }
         }
 
-        /// <summary>Uloží podle přípony. Zapisuje do dočasného souboru a teprve pak nahradí cíl.</summary>
-        public static void Save(Bitmap b, string path, int jpegQuality)
+        /// <summary>Uloží podle přípony. Obraz se nejdřív celý zakóduje v paměti a pak bezpečně vymění na disku (SafeFile). backup: kam odložit
+        /// dosavadní obsah cíle (null = zahodit; tak se přepisuje jen soubor, který Paint-Boy sám založil). info: údaje fotky, které mají zůstat.</summary>
+        public static void Save(Bitmap b, string path, int jpegQuality, string backup = null, PhotoInfo info = null)
         {
-            string ext = Path.GetExtension(path).ToLowerInvariant();
+            var data = Encode(b, Path.GetExtension(path).ToLowerInvariant(), jpegQuality);
+            if (info != null) data = info.Embed(data, b.Width, b.Height);
+            lock (saveGate) SafeFile.Write(path, data, backup);
+        }
+
+        static readonly object saveGate = new object();     // ukládání v pozadí a Ctrl+S do stejného souboru se nesmí potkat
+
+        /// <summary>Obrázek jako obsah souboru daného typu (přípona s tečkou); neznámá přípona = PNG.</summary>
+        public static byte[] Encode(Bitmap b, string ext, int jpegQuality)
+        {
             Bitmap out_ = b; bool own = false;
             ImageFormat fmt; EncoderParameters ep = null; ImageCodecInfo codec = null;
             bool opaque = Raster.IsOpaque(b);
@@ -106,41 +120,17 @@ namespace PaintBoy.Core
             }
             try
             {
-                lock (saveGate) Write(out_, b, path, fmt, codec, ep);
+                Raster.SameDpi(out_, b);
+                using (var ms = new MemoryStream())
+                {
+                    if (codec != null) out_.Save(ms, codec, ep); else out_.Save(ms, fmt);
+                    return ms.ToArray();
+                }
             }
             finally
             {
                 if (own) out_.Dispose();
                 ep?.Dispose();
-            }
-        }
-
-        static readonly object saveGate = new object();     // ukládání v pozadí a Ctrl+S do stejného souboru se nesmí potkat
-
-        static void Write(Bitmap out_, Bitmap b, string path, ImageFormat fmt, ImageCodecInfo codec, EncoderParameters ep)
-        {
-            Raster.SameDpi(out_, b);
-            string dir = Path.GetDirectoryName(Path.GetFullPath(path));
-            string tmp = Path.Combine(dir, "." + Path.GetFileName(path) + ".pbtmp");
-            try
-            {
-                using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
-                {
-                    if (codec != null) out_.Save(fs, codec, ep); else out_.Save(fs, fmt);
-                }
-                if (!File.Exists(path)) File.Move(tmp, path);
-                else
-                    try { File.Replace(tmp, path, null, true); }
-                    catch (IOException)
-                    {   // svazek, který výměnu souboru neumí (některé síťové a výměnné disky): hotový dočasný soubor přes cíl zkopírovat
-                        File.Copy(tmp, path, true);
-                        File.Delete(tmp);
-                    }
-            }
-            catch
-            {   // nepovedené uložení po sobě nesmí nechat dočasný soubor (plný disk, zamčený cíl, cíl je složka)
-                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
-                throw;
             }
         }
 

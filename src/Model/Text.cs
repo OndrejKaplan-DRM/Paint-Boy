@@ -133,12 +133,12 @@ namespace PaintBoy.Model
                 using (var path = new GraphicsPath())
                 {
                     for (int i = 0; i < ls.Count; i++)
-                        if (ls[i].S.Length > 0) path.AddString(ls[i].S, f.FontFamily, (int)f.Style, f.Size, new PointF(Pos.X, Pos.Y + i * lh), Fonts.Format);
+                        if (ls[i].S.Length > 0) Fonts.AddTo(path, ls[i].S, f, new PointF(Pos.X, Pos.Y + i * lh));
                     g.DrawPath(pen, path);
                 }
             using (var br = new SolidBrush(fore))
                 for (int i = 0; i < ls.Count; i++)
-                    if (ls[i].S.Length > 0) g.DrawString(ls[i].S, f, br, new PointF(Pos.X, Pos.Y + i * lh), Fonts.Format);
+                    if (ls[i].S.Length > 0) Fonts.Draw(g, ls[i].S, f, br, new PointF(Pos.X, Pos.Y + i * lh));
         }
 
         // ---- psaní ----
