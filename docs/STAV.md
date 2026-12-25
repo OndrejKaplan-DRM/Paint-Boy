@@ -1,5 +1,22 @@
 # Stav Paint-Boy
 
+## 1.3.0 (2026-12-25)
+
+Ostré okno na monitoru s jiným měřítkem, výřez nad otevřeným dialogem a tisk dlouhých obrázků. Lišta ani panel nástrojů se nezměnily.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 51755268725, commit 2129285) |
+|---|---|---|
+| Testy jádra | 81 prošlo | 81 prošlo |
+| Zkouška ve skutečném okně | 283/283 | 318/318 |
+| Okno na monitoru s jiným měřítkem (`UI/MainForm.Scale.cs`) | přestavba na 150 % a zpět: obrázek, historie, nástroj i rozepsaný text zůstanou, po návratu na bod stejné | skutečné přepnutí obrazovky 100 → 125 %: okno se přestaví jednou, slovo „Hotovo“ 49 → 61 px, obrázek bod na bod, po návratu na bod stejné; okno přenesené ze 100 % na 125 % vypadá jako čerstvě spuštěné |
+| Ctrl+PrtSc nad dialogem | druhý proces převezme výřez | skutečná klávesa, skutečný dialog a skutečné druhé okno; dialog i obrázek zůstanou |
+| Tisk (`Core/PrintLayout.cs`) | rozdělení na stránky a řez v mezeře mezi řádky | tisk do PDF: 1000 × 6000 px na 5 stran, každý pruh právě jednou a stejně vysoký, strany 2 až 3 zvlášť, snímek 1920 × 1080 na jednu stranu v plném rozlišení |
+| Všechna nastavení | 19 přepínačů zaškrtávátkem, popisy celé | totéž |
+| Start do 1000 ms | — | 474–491 ms (dva jiné běhy téhož rána 320–336 a 455–486 ms) |
+| Velikost | — | zip 379 kB |
+
+Neověřeno: dva skutečné monitory vedle sebe (CI má jeden, měřítko se přepíná), dok, skutečná tiskárna, T460.
+
 ## 1.2.0 (2026-12-25)
 
 Psaní textu jako jinde ve Windows a program, který neřekne „hotovo“, když se to nepovedlo. Lišta ani panel nástrojů se nezměnily.
@@ -278,10 +295,11 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 ## Kde začít příště
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
-2. 1.0 až 1.2 vznikly 24. a 25. 12. 2026 samostatně (desáté zadání: „rozhoduj ve všem za mě“). Čeká se na Ondřejovy poznámky ze zkoušky
+2. 1.0 až 1.3 vznikly 24. a 25. 12. 2026 samostatně (desáté zadání: „rozhoduj ve všem za mě“). Čeká se na Ondřejovy poznámky ze zkoušky
    v provozu → `TODO.md` (oddíl Teď), rozhodnutí do deníku. Co jsem rozhodla za něj a může chtít jinak: Ctrl+S u otevřeného souboru zakládá
    `_v02.0` (nastavení `save.version`), zahozený obrázek se drží 24 hodin (`discard.keep`), údaje fotky se přenášejí (`save.info`),
-   zvláštní výřezy jsou v podnabídce, Ctrl+C při psaní bez označení zkopíruje celý obrázek. Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
+   zvláštní výřezy jsou v podnabídce, Ctrl+C při psaní bez označení zkopíruje celý obrázek,
+   výřez nad otevřeným dialogem jde do vlastního okna, dlouhý obrázek se tiskne na víc stran. Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
    Co znamenala volba „4a“ z 2026-12-17, nevíme (předávka měla jen tři otázky).
    Kde co je z 1.0 a 1.1: tabulka v `CLAUDE.md` (řádky Ukládání, Údaje fotky, Hledání příkazů, Řada Boy, Výřezy obrazovky, Nápověda).
    Zkoušky jen pro CI zapínají proměnné `PAINTBOY_PROHLIZEC` (Edge a Chrome), `PAINTBOY_ZMENA_MERITKA=1` (přepne měřítko obrazovky a vrátí ho)

@@ -29,7 +29,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Výřezy obrazovky (okno, stejné místo, odpočet, dlouhá stránka) | `UI/ScreenCapture.cs` (`TruePixels` = body monitorů i při jiném měřítku), `UI/ScrollCapture.cs` (kolečko, čekání na ustálení, `GrabHook`/`WheelHook` pro zkoušky), slepování `Core/Stitch.cs`; vstup `MainForm.HotkeyCapture` |
 | Řada Boy, Odeslat do, víc oken | `App/Suite.cs` (smlouva `nastroj.json`, `StartHook` pro zkoušky), `UI/MainForm.Suite.cs`, `App/SendTo.cs`, `packaging/nastroj.json` |
 | Zmenšený náhled pod 100 %, náhradní symboly | `UI/Preview.cs`, `Model/FontRuns.cs` |
-| Psaní textu (kurzor, označení, slova, Zpět po slovech) | `Model/TextEdit.cs`, klávesy a myš `UI/ObjTools.cs` → `TextTool`; příkazy Zpět, Kopírovat… jdou napřed do rozepsaného textu (`MainForm.Commands.cs` → `Writing`) |
+| Psaní textu (kurzor, označení, slova, Zpět po slovech) | `Model/TextEdit.cs`, klávesy a myš `UI/TextTool.cs`; příkazy Zpět, Kopírovat… jdou napřed do rozepsaného textu (`MainForm.Commands.cs` → `Writing`) |
 | Co se nepovedlo v pozadí | `App/Trouble.cs` (jednou do stavového řádku); schránka v držení jiného programu `ImageIO.ClipboardProblem`, `MainForm.CopyImage` vrací `false` |
 | Otázky a dialogy | `UI/Dialogs.cs`: každé modální okno jen přes `Dialogs.Show` / `Ask` / `Common` (zkouška je nahrazuje `ShowHook`, `AskHook`, `CommonHook`); rozhodnutí o zavření `MainForm.ConfirmClose` |
 | Nápověda F1 | `UI/Help.cs` (řádky ze skutečných příkazů, RTF; v Mono jen holý text) |
@@ -38,7 +38,10 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Objekty (šipka, tvary, text, bublina…) | `src/Model/` |
 | Okno, plátno, nástroje, lišty, dialogy | `src/UI/` |
 | Barvy a ikony | `src/UI/Ui.cs` (`Theme`), `src/UI/Glyphs.cs` (ikony kreslené kódem) |
-| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`) a `SelfTest03`–`17.cs`: 12 hledání, ukládání verzí, Všechna nastavení, řada Boy, náhled a symboly, 09 otázky a dialogy, 10 myš, každý nástroj a varianta galerie, každý příkaz, náhodná práce, 11 průvodce jako proces, dlouhý běh, 4K, rozložení při 125 %, 13–14 jen v CI (prohlížeč, měřítko obrazovky), 15 skutečný pád, v CI síťový disk a Koš, 16 co se nepovedlo (záloha, držená schránka), 17 psaní textu; testy jádra `tests/Tests*.cs` |
+| Měřítko monitoru, velikosti a písma | `UI/Ui.cs` (`Ui.S`, `Ui.Use`, `Ui.List` = seznam na lištu, `BarWidth`), přestavba okna při změně `UI/MainForm.Scale.cs` (`Rescale` → `BuildUi`); nic z lišt a panelů si nedržet mimo `BuildUi` |
+| Tisk | rozdělení na stránky `Core/PrintLayout.cs`, úloha a náhled `UI/MainForm.Share.cs` (`PrintJob`, `PageRoom`) |
+| Výřez při otevřeném dialogu | `MainForm.HotkeyCapture` → `OpenAside`, nové okno `--shot JMÉNO` (předání přes `Discarded.Hand`); „dialog je otevřený“ = `Dialogs.Open > 0` |
+| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`) a `SelfTest03`–`21.cs`: 12 hledání, ukládání verzí, Všechna nastavení, řada Boy, náhled a symboly, 09 otázky a dialogy, 10 myš, každý nástroj a varianta galerie, každý příkaz, náhodná práce, 11 průvodce jako proces, dlouhý běh, 4K, rozložení při 125 %, 13–14 jen v CI (prohlížeč, měřítko obrazovky), 15 skutečný pád, v CI síťový disk a Koš, 16 co se nepovedlo (záloha, držená schránka), 17 psaní textu, 18 jiné měřítko a seznamy na lištách, 19 výřez nad dialogem, 20 tisk (jen Windows, do PDF), 21 výřezy a dlouhá stránka; jeden krok pustí `PAINTBOY_ZKOUSKA_KROK=jméno metody`; testy jádra `tests/Tests*.cs` |
 | Mapa souborů | `docs/MAP.md` (generuje `python build.py --map`; `std.py map` C# nezná) |
 
 ## Stavba a pravidla
@@ -50,7 +53,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 - Živý objekt (šipka, text, bublina…) je v obrázku hned jako krok historie; úpravy krok přepisují (`ObjTool.Redraw`: `Revert` → `Grow` → `Paint`).
   Dvojklik ho znovu otevře jen tehdy, když se oblasti pozdějších kroků nepřekrývají (`History.CanReopen`).
 - `Raster` zamyká vždy **celý** obraz a posun počítá sám (libgdiplus v Mono zapisuje zámek podoblasti na špatné místo).
-- Nový příkaz = řádek v `BuildCommands` + položka v nabídce + lidová slova v `CommandSearch.Synonyms`; nový nástroj = třída v `UI/Tools.cs` nebo `UI/ObjTools.cs` + řádek v `BuildTools` + skupina voleb
+- Nový příkaz = řádek v `BuildCommands` + položka v nabídce + lidová slova v `CommandSearch.Synonyms`; nový nástroj = třída v `UI/Tools.cs` nebo `UI/ObjTools.cs` (psaní `UI/TextTool.cs`) + řádek v `BuildTools` + skupina voleb
   v `OptionsBar.map`; nová nastavitelná hodnota = řádek v `Settings.Schema`.
 - Originál je svatý (Ondřej 2026-12-24: „nesmí si nic omylem přepsat nebo smazat“): Hotovo ukládá jen nový obrázek, Ctrl+S u otevřeného
   souboru zakládá vedle něj verzi `_v02.0` a dál aktualizuje jen soubor, který založil Paint-Boy (`Doc.Own`). Přepsat původní jde jen
@@ -88,6 +91,9 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
   se ve Windows protahuje o krok časovače 15,6 ms (průvodce pak trval déle, než slibovala nabídka).
 - Zkouška nesmí spouštět cizí programy ani sahat na skutečnou nabídku Odeslat do: `Suite.StartHook`, `SendTo.FolderForTests`.
 - Celá zkouška v Linuxu běží v pěti dílech najednou (`PAINTBOY_ZKOUSKA_CAST`, 30–65 s), ve Windows CI v jednom okně.
+- WinForms: během `ShowDialog` je `Form.Enabled` dál true (zakázané je jen okno Windows) → stav dialogu brát z `Dialogs.Open`.
+  `ToolStripItem.Select()` nechá tlačítko zvýrazněné natrvalo → na ukázání použít `Checked`. Seznam na liště má vlastní výchozí písmo
+  a Windows v něm po změně velikosti označí text → jen `Ui.List` a `PlainLists`. Výška a mezery lišt v Mono se s měřítkem nemění.
 - Rozložení při 125 % jde vyzkoušet i na 100 %: `PAINTBOY_ZKOUSKA_MERITKO=1.25` (zvětší `Ui.Scale` a písma; dělá to `SelfTest11.cs`).
 
 ## Standardy

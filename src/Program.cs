@@ -56,6 +56,16 @@ namespace PaintBoy
         {
             get { var v = typeof(Program).Assembly.GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; }
         }
+        /// <summary>Z čeho je tohle exe: zkratka commitu a jeho datum, doplní build.py při sestavení („2129285 z 25. 12. 2026“). Mimo build.py prázdné.</summary>
+        public static string BuildInfo
+        {
+            get
+            {
+                var info = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Program).Assembly)?.InformationalVersion ?? "";
+                var m = System.Text.RegularExpressions.Regex.Match(info, @"\+([0-9a-f]{7,})\.(\d{4})-(\d\d)-(\d\d)$");
+                return m.Success ? $"{m.Groups[1].Value} z {int.Parse(m.Groups[4].Value)}. {int.Parse(m.Groups[3].Value)}. {m.Groups[2].Value}" : "";
+            }
+        }
         public static Options Opt;
         static UI.MainForm form;
         static volatile bool exiting;      // Application.Run skončil: chyby po něm už nikoho neohrožují

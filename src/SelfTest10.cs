@@ -23,7 +23,8 @@ namespace PaintBoy
         static void CMouse(string what, MouseButtons b, PointF img, int clicks = 1, int delta = 0)
         {
             var v = F.Canvas.ToView(img);
-            typeof(Canvas).GetMethod(what, Hidden).Invoke(F.Canvas, new object[] { new MouseEventArgs(b, clicks, (int)Math.Floor(v.X), (int)Math.Floor(v.Y), delta) });
+            typeof(Canvas).GetMethod(what, Hidden).Invoke(F.Canvas, new object[] { new MouseEventArgs(b, clicks, (int)Math.Floor(v.X),
+                (int)Math.Floor(v.Y), delta) });
         }
 
         static void CClick(PointF img, MouseButtons b = MouseButtons.Left) { CMouse("OnMouseDown", b, img); CMouse("OnMouseUp", b, img); }
@@ -54,7 +55,8 @@ namespace PaintBoy
             Use("pencil"); F.SetColor(red, 1);
             F.Canvas.SetZoom(8); Pump();
             CClick(new PointF(10.5f, 10.5f));
-            bool exact = Same(Raster.Pixel(D.Bmp, 10, 10), red) && Same(Raster.Pixel(D.Bmp, 9, 10), Color.White) && Same(Raster.Pixel(D.Bmp, 11, 10), Color.White)
+            bool exact = Same(Raster.Pixel(D.Bmp, 10, 10), red) && Same(Raster.Pixel(D.Bmp, 9, 10), Color.White) &&
+                Same(Raster.Pixel(D.Bmp, 11, 10), Color.White)
                          && Same(Raster.Pixel(D.Bmp, 10, 9), Color.White) && Same(Raster.Pixel(D.Bmp, 10, 11), Color.White);
             Need("myš při zoomu 800 %: klik tužkou obarví přesně jeden pixel pod kurzorem", exact, Raster.Pixel(D.Bmp, 10, 10).ToString());
             CClick(new PointF(20.5f, 10.5f), MouseButtons.Right);
@@ -70,7 +72,8 @@ namespace PaintBoy
             F.Canvas.Reveal(new PointF(2500, 1800)); Pump();
             var vis = F.Canvas.VisibleImage; var iv = F.Canvas.ImageView;
             CClick(new PointF(2500.5f, 1800.5f));
-            Need("myš po posunu pohledu: klik trefí správné místo velkého obrázku", vis.Contains(2500, 1800) && Same(Raster.Pixel(D.Bmp, 2500, 1800), red), vis.ToString());
+            Need("myš po posunu pohledu: klik trefí správné místo velkého obrázku", vis.Contains(2500, 1800) && Same(Raster.Pixel(D.Bmp, 2500, 1800), red),
+                vis.ToString());
             // počátek obrázku na celém pixelu okna i po zoomu kolem kurzoru (jinak se při 100 % kreslí o pixel vedle toho, co je vidět)
             bool whole = iv.X == Math.Round(iv.X) && iv.Y == Math.Round(iv.Y);
             foreach (var z in new[] { 2f, 3f, 1.5f, 1f })
@@ -91,7 +94,8 @@ namespace PaintBoy
             CMouse("OnMouseMove", MouseButtons.Middle, new PointF(at.X - 120, at.Y - 80));
             CMouse("OnMouseUp", MouseButtons.Middle, new PointF(at.X, at.Y));
             var v2 = F.Canvas.VisibleImage;
-            Need("kolečko posune pohled dolů, prostřední tlačítko ho táhne", v1.Y > v0.Y + 20 && Math.Abs(v2.X - v1.X - 120) < 3 && Math.Abs(v2.Y - v1.Y - 80) < 3,
+            Need("kolečko posune pohled dolů, prostřední tlačítko ho táhne", v1.Y > v0.Y + 20 && Math.Abs(v2.X - v1.X - 120) < 3 &&
+                Math.Abs(v2.Y - v1.Y - 80) < 3,
                 $"kolečko {v0.Y:0}→{v1.Y:0}, tah {v1.X:0},{v1.Y:0}→{v2.X:0},{v2.Y:0}");
 
             // pravé tlačítko nad položenou šipkou = nabídka, nástroj klik nedostane; dvojklik otevře text
@@ -152,7 +156,10 @@ namespace PaintBoy
             if (now.Size != orig.Size) return "jiný rozměr " + now.Size;
             var x = Raster.Read(orig, new Rectangle(Point.Empty, orig.Size), out _); var y = Raster.Read(now, new Rectangle(Point.Empty, now.Size), out _);
             int n = 0, l = int.MaxValue, t = int.MaxValue, r = -1, b = -1, w = orig.Width;
-            for (int i = 0; i < x.Length; i++) if (x[i] != y[i]) { n++; l = Math.Min(l, i % w); r = Math.Max(r, i % w); t = Math.Min(t, i / w); b = Math.Max(b, i / w); }
+            for (int i = 0; i < x.Length; i++) if (x[i] != y[i])
+            {
+                n++; l = Math.Min(l, i % w); r = Math.Max(r, i % w); t = Math.Min(t, i / w); b = Math.Max(b, i / w);
+            }
             return n == 0 ? "stejné" : $"{n} px v {l},{t}–{r},{b}";
         }
 
@@ -176,7 +183,11 @@ namespace PaintBoy
             Settings.Set("crop.instant", true);
             var bad = new List<string>(); int done = 0, variants = 0;
             string step = "";
-            void Fail(string where, Exception ex) { var e = ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex; bad.Add($"{where}: {e.GetType().Name} {e.Message}"); }
+            void Fail(string where, Exception ex)
+            {
+                var e = ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex;
+                bad.Add($"{where}: {e.GetType().Name} {e.Message}");
+            }
 
             foreach (var t in F.Tools)
             {
@@ -212,7 +223,8 @@ namespace PaintBoy
                         Gesture(t, new PointF(60, 50), new PointF(200, 150), MouseButtons.Left);
                         if (t is ObjTool ot && ot.Live != null)
                         {
-                            if (!t.Delete() || D.History.Pos != s0 || Raster.Hash(D.Bmp) != h0) bad.Add($"{t.Id}/Del: zůstal krok nebo stopa ({DiffBox(orig, D.Bmp)})");
+                            if (!t.Delete() || D.History.Pos != s0 ||
+                                Raster.Hash(D.Bmp) != h0) bad.Add($"{t.Id}/Del: zůstal krok nebo stopa ({DiffBox(orig, D.Bmp)})");
                         }
                         else Settle();
                     }
@@ -246,14 +258,17 @@ namespace PaintBoy
             }
 
             // nejsilnější čáry a největší velikosti: nic nesmí kreslit mimo oblast, kterou si krok uložil
-            var thick = new (string k, int v)[] { ("width.pencil", 8), ("width.pen", 64), ("width.marker", 96), ("width.highlighter", 96), ("width.eraser", 200), ("width.shape", 64),
-                ("width.arrow", 64), ("width.line", 64), ("width.bubble", 16), ("number.pt", 60), ("stamp.size", 200), ("redact.strength", 64), ("text.size", 60), ("title.size", 90) };
+            var thick = new (string k, int v)[] { ("width.pencil", 8), ("width.pen", 64), ("width.marker", 96), ("width.highlighter", 96),
+                ("width.eraser", 200), ("width.shape", 64),
+                ("width.arrow", 64), ("width.line", 64), ("width.bubble", 16), ("number.pt", 60), ("stamp.size", 200), ("redact.strength", 64),
+                    ("text.size", 60), ("title.size", 90) };
             var keep = thick.ToDictionary(x => x.k, x => Settings.Str(x.k));
             foreach (var (k, v) in thick) Settings.Set(k, v);
             foreach (var t in F.Tools) Variant(t.Id + "/nejsilnější", () => F.SelectTool(t));
             foreach (var kv in keep) Settings.Set(kv.Key, kv.Value);
             foreach (var t in F.Tools.Where(x => x is BrushTool || x is HighlighterTool))       // šikmo, vodorovně, svisle a zpět přes sebe
-                foreach (var (a, b) in new[] { (new PointF(100, 60), new PointF(101, 250)), (new PointF(60, 120), new PointF(400, 121)), (new PointF(350, 260), new PointF(120, 90)) })
+                foreach (var (a, b) in new[] { (new PointF(100, 60), new PointF(101, 250)), (new PointF(60, 120), new PointF(400, 121)),
+                    (new PointF(350, 260), new PointF(120, 90)) })
                     Variant(t.Id + "/směr", () => F.SelectTool(t), a, b);
 
             // všechny varianty z galerie (šipky, čáry, tvary, hvězdy, značky, bubliny, nadpisy, rámečky)
@@ -281,10 +296,13 @@ namespace PaintBoy
 
             Settings.Set("crop.instant", false);
             Need($"každý z {F.Tools.Count} nástrojů: levé a pravé tlačítko, tah přes okraj, klik, Del a obrázek 1 × 1 bez chyby; Zpět vrátí pixely přesně",
-                bad.Count(x => !x.Contains("/nejsilnější") && !x.StartsWith("galerie") && !x.Contains("=") && !x.Contains("/směr")) == 0 && done == F.Tools.Count,
-                string.Join(" · ", bad.Where(x => !x.Contains("/nejsilnější") && !x.StartsWith("galerie") && !x.Contains("=") && !x.Contains("/směr")).Take(12)));
+                bad.Count(x => !x.Contains("/nejsilnější") && !x.StartsWith("galerie") && !x.Contains("=") && !x.Contains("/směr")) == 0 &&
+                    done == F.Tools.Count,
+                string.Join(" · ", bad.Where(x => !x.Contains("/nejsilnější") && !x.StartsWith("galerie") && !x.Contains("=") &&
+                    !x.Contains("/směr")).Take(12)));
             var vbad = bad.Where(x => x.Contains("/nejsilnější") || x.StartsWith("galerie") || x.Contains("=") || x.Contains("/směr")).ToList();
-            Need($"{variants} variant (nejsilnější čáry, směry tahu, celá galerie, režimy zakrytí, textu, tvarů): Zpět vrátí pixely přesně", vbad.Count == 0 && variants > 120,
+            Need($"{variants} variant (nejsilnější čáry, směry tahu, celá galerie, režimy zakrytí, textu, tvarů): Zpět vrátí pixely přesně", vbad.Count == 0 &&
+                variants > 120,
                 string.Join(" · ", vbad.Take(12)));
         }
 
@@ -301,7 +319,8 @@ namespace PaintBoy
                 case 1: Use("select"); Drag(new PointF(40, 30), new PointF(180, 130)); break;                          // výběr
                 case 2: Use("arrow"); Drag(new PointF(30, 150), new PointF(200, 60)); break;                           // živá šipka
                 case 3: Use("text"); Click(new PointF(40, 60)); Type("abc"); break;                                    // rozepsaný text
-                case 4: Use("select"); Drag(new PointF(40, 30), new PointF(180, 130)); Drag(new PointF(100, 80), new PointF(130, 100)); break;   // plovoucí výběr
+                case 4: Use("select"); Drag(new PointF(40, 30), new PointF(180, 130)); Drag(new PointF(100, 80), new PointF(130, 100));
+                break;   // plovoucí výběr
                 default: Use("arrow"); break;
             }
             Pump();
@@ -331,7 +350,8 @@ namespace PaintBoy
                 }
             if (!F.SideShown(true)) F.ToggleSide(true);
             if (!F.SideShown(false)) F.ToggleSide(false);
-            Need($"každý příkaz v pěti stavech (prázdný, výběr, živá šipka, rozepsaný text, plovoucí výběr) bez výjimky ({ran} spuštění)", bad.Count == 0 && ran > 350,
+            Need($"každý příkaz v pěti stavech (prázdný, výběr, živá šipka, rozepsaný text, plovoucí výběr) bez výjimky ({ran} spuštění)",
+                bad.Count == 0 && ran > 350,
                 string.Join(" · ", bad.Take(10)));
         }
 
@@ -340,10 +360,15 @@ namespace PaintBoy
         {
             var rnd = new Random(seed);
             var log = new StringBuilder();
-            string[] cmds = { "undo", "undo", "redo", "restore", "reedit", "duplicate", "cut", "copy", "paste", "selectall", "delete", "cropsel", "trim", "rotr", "rotl", "rot180",
-                              "fliph", "flipv", "invert", "gray", "swap", "zoomin", "zoomout", "fit", "actual", "prevtool", "widthup", "widthdown", "qc1", "qc2", "qc5", "done" };
+            string[] cmds = { "undo", "undo", "redo", "restore", "reedit", "duplicate", "cut", "copy", "paste", "selectall", "delete", "cropsel", "trim",
+                "rotr", "rotl", "rot180",
+                              "fliph", "flipv", "invert", "gray", "swap", "zoomin", "zoomout", "fit", "actual", "prevtool", "widthup", "widthdown", "qc1",
+                                  "qc2", "qc5", "done" };
             F.NewBlank(360, 240, Color.White);
-            using (var g = Graphics.FromImage(D.Bmp)) { g.FillRectangle(Brushes.Gainsboro, 30, 30, 140, 90); g.FillEllipse(Brushes.SteelBlue, 200, 80, 110, 110); }
+            using (var g = Graphics.FromImage(D.Bmp))
+            {
+                g.FillRectangle(Brushes.Gainsboro, 30, 30, 140, 90); g.FillEllipse(Brushes.SteelBlue, 200, 80, 110, 110);
+            }
             D.MarkSaved();
             var doc = F.Doc; ulong base_ = Raster.Hash(D.Bmp); var size = D.Bmp.Size;
             string fail = null; int i = 0;
@@ -385,7 +410,11 @@ namespace PaintBoy
                     if (fail == null && Raster.Hash(D.Bmp) != end) fail = "Znovu nevrátí konečný obrázek";
                 }
             }
-            catch (Exception ex) { var e = ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex; fail = $"krok {i}: {e.GetType().Name} {e.Message} {e.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}"; }
+            catch (Exception ex)
+            {
+                var e = ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex;
+                fail = $"krok {i}: {e.GetType().Name} {e.Message} {e.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}";
+            }
             if (fail != null) File.WriteAllText(Path.Combine(dir, "monkey.log"), log.ToString());
             Need($"náhodná práce ({count} akcí, semínko {seed}): bez výjimky, Zpět všeho vrátí původní obrázek a Znovu konečný", fail == null,
                 (fail ?? "") + (fail != null ? " · posloupnost v monkey.log" : $"{D.History.Steps.Count} kroků"));

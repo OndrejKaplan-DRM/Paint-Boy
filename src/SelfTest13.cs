@@ -39,11 +39,15 @@ namespace PaintBoy
                 foreach (string exe in list.Split(';'))
                 {
                     string name = Path.GetFileNameWithoutExtension(exe); if (!File.Exists(exe)) { times["prohlizec_" + name] = -1; continue; }
-                    using (var p = Process.Start(new ProcessStartInfo(exe, $"--app=\"{new Uri(file).AbsoluteUri}\" --user-data-dir=\"{Path.Combine(tmp, name)}\" --window-position=120,60 --window-size=900,820 --no-first-run --no-default-browser-check --force-device-scale-factor=1 --force-color-profile=srgb") { UseShellExecute = false }))
+                    using (var p = Process.Start(new ProcessStartInfo(exe,
+                        $"--app=\"{new Uri(file).AbsoluteUri}\" --user-data-dir=\"{Path.Combine(tmp, name)}\" --window-position=120,60 --window-size=900,820 --no-first-run --no-default-browser-check --force-device-scale-factor=1 --force-color-profile=srgb") { UseShellExecute = false }))
                         try
                         {
                             IntPtr h = IntPtr.Zero; var sw = Stopwatch.StartNew();
-                            while (h == IntPtr.Zero && sw.ElapsedMilliseconds < 30000) { h = FindWindow(null, "Zkušební dlouhá stránka"); Pump(); Thread.Sleep(100); }
+                            while (h == IntPtr.Zero && sw.ElapsedMilliseconds < 30000)
+                            {
+                                h = FindWindow(null, "Zkušební dlouhá stránka"); Pump(); Thread.Sleep(100);
+                            }
                             if (h == IntPtr.Zero) { times["prohlizec_" + name] = -2; continue; }
                             SetWindowPos(h, (IntPtr)(-1), 120, 60, 900, 820, 0x40);                // navrch, na známé místo
                             for (int i = 0; i < 30; i++) { Pump(); Thread.Sleep(50); }
@@ -55,7 +59,8 @@ namespace PaintBoy
                                 long ms = sw.ElapsedMilliseconds; res.Save(Path.Combine(dir, "dlouha-" + name + ".png"));
                                 string bad = CheckRows(res, rows, step, out int found, out int bubbles);
                                 Need($"dlouhá stránka v prohlížeči {name}: všech {rows} řádků jednou, ve správném pořadí a na pixel správně daleko od sebe, lišta a bublina se neopakují",
-                                    end == ScrollCapture.End.Bottom && bad == "" && found == rows && bubbles == 1, $"{res.Size}, {end}, řádků {found}, bublin {bubbles}, {ms} ms {bad}");
+                                    end == ScrollCapture.End.Bottom && bad == "" && found == rows && bubbles == 1,
+                                        $"{res.Size}, {end}, řádků {found}, bublin {bubbles}, {ms} ms {bad}");
                                 times["prohlizec_" + name] = ms;
                             }
                         }
@@ -74,7 +79,8 @@ namespace PaintBoy
         static string CheckRows(Bitmap b, int rows, int step, out int found, out int bubbles)
         {
             found = 0; bubbles = 0; int x = 40, last = -1, lastY = 0; bool inside = false, inBubble = false; string bad = "";
-            int right = b.Width; while (right > 0 && Raster.Pixel(b, right - 1, b.Height - 60) is var c0 && !(c0.R > 170 && c0.G < 60 && c0.B < 130)) right--;       // pravý kraj bubliny na konci stránky
+            int right = b.Width; while (right > 0 && Raster.Pixel(b, right - 1, b.Height - 60) is var c0 &&
+                !(c0.R > 170 && c0.G < 60 && c0.B < 130)) right--;       // pravý kraj bubliny na konci stránky
             var px = Raster.Read(b, Raster.Bounds(b), out _);
             for (int y = 0; y < b.Height; y++)
             {
@@ -88,7 +94,11 @@ namespace PaintBoy
                     last = n; lastY = y;
                 }
                 inside = mark;
-                if (right > 30) { uint q = px[y * b.Width + right - 30]; bool bub = (q >> 16 & 255) > 170 && (q >> 8 & 255) < 60 && (q & 255) < 130; if (bub && !inBubble) bubbles++; inBubble = bub; }
+                if (right > 30)
+                {
+                    uint q = px[y * b.Width + right - 30]; bool bub = (q >> 16 & 255) > 170 && (q >> 8 & 255) < 60 && (q & 255) < 130;
+                    if (bub && !inBubble) bubbles++; inBubble = bub;
+                }
             }
             return bad;
         }

@@ -32,7 +32,11 @@ namespace PaintBoy.Tests
             {
                 bool threw = false; Bitmap got = null;
                 try { got = ImageIO.Load(P(bad), out _); }
-                catch (Exception e) when (e is IOException || e is InvalidDataException || e is ArgumentException || e is OutOfMemoryException || e is UnauthorizedAccessException) { threw = true; }
+                catch (Exception e) when (e is IOException || e is InvalidDataException || e is ArgumentException || e is OutOfMemoryException ||
+                    e is UnauthorizedAccessException)
+                {
+                    threw = true;
+                }
                 // napůl uložený PNG smí GDI+ přečíst částečně; nesmí ale spadnout jinou výjimkou ani vrátit nesmysl
                 Need(threw || bad == "pulka.png" && got != null && got.Width == 64, bad + ": čekala jsem čistou chybu čtení");
                 got?.Dispose();
@@ -72,8 +76,10 @@ namespace PaintBoy.Tests
         {
             int s = 15, n = 16, count = 256;                                  // mřížka 256 barev: 16 × 16 políček po 15 px, kolem 1 px okraj
             Need(Palette.GridIndex(1, 1, s, n, count) == 0 && Palette.GridIndex(0, 0, s, n, count) == 0, "levý horní roh i jeho okraj = první barva");
-            Need(Palette.GridIndex(1 + 3 * s, 1 + 5 * s, s, n, count) == 5 * n + 3 && Palette.GridIndex(3 * s + s, 5 * s + s, s, n, count) == 5 * n + 3, "políčko 3, 5 od prvního do posledního pixelu");
-            Need(Palette.GridIndex(n * s + 1, 1 + 2 * s, s, n, count) == 2 * n + 15, "pravý okraj patří poslednímu sloupci téže řady (dřív první barva další řady)");
+            Need(Palette.GridIndex(1 + 3 * s, 1 + 5 * s, s, n, count) == 5 * n + 3 && Palette.GridIndex(3 * s + s, 5 * s + s, s, n, count) == 5 * n + 3,
+                "políčko 3, 5 od prvního do posledního pixelu");
+            Need(Palette.GridIndex(n * s + 1, 1 + 2 * s, s, n, count) == 2 * n + 15,
+                "pravý okraj patří poslednímu sloupci téže řady (dřív první barva další řady)");
             Need(Palette.GridIndex(n * s, 16 * s, s, n, count) == 255, "poslední políčko");
             Need(Palette.GridIndex(5, 16 * s + 1, s, n, count) == -1, "pod poslední řadou nic");
             Need(Palette.Colors256().Count == count && Palette.Colors256().Distinct().Count() > 200, "256 barev, většina různých");
@@ -103,11 +109,14 @@ namespace PaintBoy.Tests
                 Need(Settings.Palette().Count == Settings.PaletteSize, "neplatná paleta = výchozí 32 barev");
                 Need(!Settings.Bool("crop.instant") && Settings.Bool("start.windows"), "ano není true; TRUE je true");
                 Need(Settings.Int("out.keep.days") == 0, "záporné dny = 0 (vypnuto)");
-                Need(Output.Name(Settings.Str("out.name"), new DateTime(2026, 1, 2, 3, 4, 5)) == "PaintBoyPic-20260102-030405", "prázdná šablona = výchozí jméno");
+                Need(Output.Name(Settings.Str("out.name"), new DateTime(2026, 1, 2, 3, 4, 5)) == "PaintBoyPic-20260102-030405",
+                    "prázdná šablona = výchozí jméno");
                 Need(Settings.Recent().Count <= 10, "naposledy otevřené");
-                var cmds = new Dictionary<string, Cmd> { ["undo"] = new Cmd { Id = "undo", Default = new[] { System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Z } }, ["copy"] = new Cmd { Id = "copy" } };
+                var cmds = new Dictionary<string, Cmd> { ["undo"] = new Cmd { Id = "undo",
+                    Default = new[] { System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Z } }, ["copy"] = new Cmd { Id = "copy" } };
                 KeyMap.Load(cmds, Settings.Str("keys.map"));                                // nesmí spadnout; platné zůstane, neplatné se přeskočí
-                Need(cmds["copy"].Keys == (System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.C), "platná položka mapy kláves se načte: " + cmds["copy"].KeyText);
+                Need(cmds["copy"].Keys == (System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.C),
+                    "platná položka mapy kláves se načte: " + cmds["copy"].KeyText);
                 Settings.Save();
                 Settings.Load(ini);
                 Need(Settings.Int("width.arrow") == 7 && !File.Exists(ini + ".tmp"), "uložení a nové načtení");
@@ -122,12 +131,14 @@ namespace PaintBoy.Tests
         public static void TestOutputNamesFromOddTemplates()
         {
             var t = new DateTime(2026, 12, 11, 9, 8, 7);
-            foreach (var template in new[] { "..\\..\\Windows\\x{yyyy}", "a/b:c*d?e\"f<g>h|i", "   ", "{}", "{{yyyy}}", "{nesmysl %% \\}", new string('x', 400) + "{yyyyMMdd}", "Žluťoučký kůň {d.M.yyyy H:mm}",
+            foreach (var template in new[] { "..\\..\\Windows\\x{yyyy}", "a/b:c*d?e\"f<g>h|i", "   ", "{}", "{{yyyy}}", "{nesmysl %% \\}",
+                new string('x', 400) + "{yyyyMMdd}", "Žluťoučký kůň {d.M.yyyy H:mm}",
                                               "con", "NUL.{yyyy}", "com1", "lpt9.png", "{yyyyMMdd}", "...", "---", "Foto (kopie) #2 {HHmmss}" })
             {
                 string n = Output.Name(template, t);
                 Need(n.Length > 0 && n.Length <= 130, $"„{template}“: délka {n.Length}");
-                Need(n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !n.Contains("/") && !n.Contains("\\") && !n.Contains(".."), $"„{template}“ → „{n}“: nebezpečné znaky");
+                Need(n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !n.Contains("/") && !n.Contains("\\") && !n.Contains(".."),
+                    $"„{template}“ → „{n}“: nebezpečné znaky");
                 Need(n.All(c => c < 128), $"„{template}“ → „{n}“: jen ASCII");
                 Need(!System.Text.RegularExpressions.Regex.IsMatch(n, @"^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase), $"„{template}“ → „{n}“: jméno zařízení");
                 string p = Path.Combine(Tmp, n + ".png");
@@ -153,7 +164,8 @@ namespace PaintBoy.Tests
                         var clip = Rectangle.Intersect(r, doc.Bounds);
                         if (clip.IsEmpty) continue;
                         var s = h.Begin("krok " + i, "rect", clip);
-                        using (var g = Graphics.FromImage(doc.Bmp)) using (var br = new SolidBrush(Color.FromArgb(255, rnd.Next(256), rnd.Next(256), rnd.Next(256)))) g.FillRectangle(br, clip);
+                        using (var g = Graphics.FromImage(doc.Bmp)) using (var br = new SolidBrush(Color.FromArgb(255, rnd.Next(256), rnd.Next(256),
+                            rnd.Next(256)))) g.FillRectangle(br, clip);
                         doc.Touch(clip);
                         states.RemoveRange(h.Pos, states.Count - h.Pos);
                         states.Add(Raster.Hash(doc.Bmp));

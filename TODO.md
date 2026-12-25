@@ -12,18 +12,24 @@
 - [ ] Barva textu („černě psal, vyšel červený“): Ondřej neví, jestli měl obrys barvou 2; obrys je od 0.4 tenčí. Když se to
       zopakuje, poslat snímek okna i s lištou voleb.
 - [ ] Ověřit ve Windows ručně: psaní do hledání v panelu Zkratky a stisk nové klávesy v panelu, Alt+1…9 bez pípnutí.
-- [ ] Z 0.2 neověřeno na T460: přetažení do Outlooku a Teams, tisk na skutečnou tiskárnu (obnova po pádu se od 1.2 zkouší v CI zabitým procesem).
+- [ ] Z 0.2 neověřeno na T460: přetažení do Outlooku a Teams (obnova po pádu se od 1.2 zkouší v CI zabitým procesem, tisk od 1.3 tiskem do PDF).
 
 ## Další kroky (návrhy, neschválené)
 - [ ] Shift+táhnutí u šipky rovnou do oblouku? Teď prohnutí jen prostředním táhlem (konvence Excalidraw) – zeptat se po zkoušce.
-- [ ] Okno Paint-Boye na druhém monitoru s jiným měřítkem Windows zvětší nebo zmenší (písmo je tam méně ostré). Výřezy jsou od 1.1.1 přesné
-      (`TruePixels`); přepočet celého okna podle monitoru by znamenal přepsat `Ui.S` ve všech lištách.
+- [ ] Dva skutečné monitory s různým měřítkem a T460 v doku (CI má jeden monitor a měřítko přepíná; přestavba okna je od 1.3 v `MainForm.Scale.cs`).
+- [ ] Tisk na skutečnou tiskárnu (CI tiskne do PDF): hlavně okraje a barvy.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
 - [ ] Zkouška příkazu Otevřít složku výstupů (spouští Průzkumníka; v hromadné zkoušce příkazů vynechaný).
 - [ ] Ukládání na skutečnou flashku (síťová složka, FAT32 a exFAT se od 1.1.2 zkouší v CI, výměnný disk tam není).
 - [ ] Údaje fotky z HEIC (Windows kodek) – neověřeno, zda je předá.
 - [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 1.3.0 (2026-12-25)
+- [x] Okno se na monitoru s jiným měřítkem přestaví ve správné velikosti (`UI/MainForm.Scale.cs`, `SelfTest18.cs`, v CI skutečné přepnutí měřítka `SelfTest14.cs`).
+- [x] Ctrl+PrtSc nad otevřeným dialogem otevře výřez ve vlastním okně (`--shot`, `SelfTest19.cs`).
+- [x] Dlouhý obrázek se tiskne na víc stran (`Core/PrintLayout.cs`, v CI skutečný tisk do PDF `SelfTest20.cs`).
+- [x] Všechna nastavení: ano a ne zaškrtávátkem (dřív text „True“), celý popis pod seznamem.
 
 ## Hotovo v 1.2.0 (2026-12-25)
 - [x] Psaní textu jako v editoru: označování, schránka, po slovech, Zpět po slovech, Ctrl+B a Ctrl+I (`Model/TextEdit.cs`, `SelfTest17.cs`).

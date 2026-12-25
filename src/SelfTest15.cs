@@ -20,13 +20,17 @@ namespace PaintBoy
     {
         [StructLayout(LayoutKind.Sequential)] struct BinInfo { public int Size; public long Bytes, Items; }
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHQueryRecycleBin(string root, ref BinInfo info);
-        static long InBin(string disk) { var b = new BinInfo { Size = Marshal.SizeOf(typeof(BinInfo)) }; return SHQueryRecycleBin(disk, ref b) == 0 ? b.Items : 0; }
+        static long InBin(string disk)
+        {
+            var b = new BinInfo { Size = Marshal.SizeOf(typeof(BinInfo)) }; return SHQueryRecycleBin(disk, ref b) == 0 ? b.Items : 0;
+        }
 
         // ---- skutečný pád: zabitý proces, zálohu dělá časovač sám (nejkratší dovolený interval 5 s) ----
         static void CrashParent()
         {
             const string what = "skutečný pád: proces zabitý s neuloženou prací, další spuštění ji nabídne a vrátí do posledního bodu";
-            string sub = Path.Combine(dir, "pad"), box = Path.Combine(sub, "obnova"), ini = Path.Combine(sub, "PaintBoy.ini"), result = Path.Combine(sub, "vysledek.txt");
+            string sub = Path.Combine(dir, "pad"), box = Path.Combine(sub, "obnova"), ini = Path.Combine(sub, "PaintBoy.ini"),
+                result = Path.Combine(sub, "vysledek.txt");
             Process Start(string part)
             {
                 var psi = new ProcessStartInfo(Application.ExecutablePath, $"--selftest \"{sub}\" --settings \"{ini}\"") { UseShellExecute = false };
@@ -40,7 +44,10 @@ namespace PaintBoy
                 var clock = Stopwatch.StartNew(); bool backup = false, killed = false;
                 using (var p = Start("pad"))
                 {
-                    while (!p.HasExited && !backup && clock.Elapsed.TotalSeconds < 40) { Pump(); System.Threading.Thread.Sleep(80); backup = Directory.Exists(box) && Directory.GetFiles(box, "*.png").Length > 0; }
+                    while (!p.HasExited && !backup && clock.Elapsed.TotalSeconds < 40)
+                    {
+                        Pump(); System.Threading.Thread.Sleep(80); backup = Directory.Exists(box) && Directory.GetFiles(box, "*.png").Length > 0;
+                    }
                     if (!p.HasExited) { p.Kill(); killed = p.WaitForExit(10000); }
                 }
                 long after = clock.ElapsedMilliseconds; bool exited;
@@ -66,7 +73,8 @@ namespace PaintBoy
             string asked = ""; Dialogs.AskHook = (text, b) => { asked += text.Split('\n')[0]; return DialogResult.Yes; };
             F.OfferRecovery(); Pump();
             bool same = Raster.Hash(D.Bmp).ToString() == File.ReadAllText(Path.Combine(dir, "hash.txt")), rest = Recovery.Orphans().Count > 0;
-            File.WriteAllText(Path.Combine(dir, "vysledek.txt"), $"{(asked != "" && same && D.Dirty && !rest ? 1 : 0)}\totázka „{asked}“, obraz {(same ? "stejný" : "JINÝ")}, {(D.Dirty ? "neuložený" : "bez hvězdičky")}{(rest ? ", záloha ZŮSTALA" : "")}", Encoding.UTF8);
+            File.WriteAllText(Path.Combine(dir, "vysledek.txt"),
+                $"{(asked != "" && same && D.Dirty && !rest ? 1 : 0)}\totázka „{asked}“, obraz {(same ? "stejný" : "JINÝ")}, {(D.Dirty ? "neuložený" : "bez hvězdičky")}{(rest ? ", záloha ZŮSTALA" : "")}", Encoding.UTF8);
             Dialogs.AskHook = null; F.SkipSavePrompt = true; F.Close();
         }
 
@@ -78,12 +86,16 @@ namespace PaintBoy
         static int ShellAlone(string box)
         {
             string f = Path.Combine(box, "pokus.txt"), disk = Path.GetPathRoot(box); File.WriteAllText(f, "pokus"); long before = InBin(disk);
-            var t = new System.Threading.Thread(() => Tidy.ShellDelete(f + "\0\0")) { IsBackground = true }; t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start();
+            var t = new System.Threading.Thread(() => Tidy.ShellDelete(f + "\0\0")) { IsBackground = true };
+            t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start();
             for (int i = 0; i < 40 && t.IsAlive; i++) { Pump(); System.Threading.Thread.Sleep(100); }
             int res = t.IsAlive ? 2 : File.Exists(f) ? 0 : InBin(disk) > before ? 3 : 1;
             for (int i = 0; i < 20 && t.IsAlive; i++)
             {
-                for (IntPtr h = IntPtr.Zero; (h = FindWindowEx(IntPtr.Zero, h, "#32770", null)) != IntPtr.Zero;) { GetWindowThreadProcessId(h, out uint pid); if (pid == (uint)Process.GetCurrentProcess().Id) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }
+                for (IntPtr h = IntPtr.Zero; (h = FindWindowEx(IntPtr.Zero, h, "#32770", null)) != IntPtr.Zero;)
+                {
+                    GetWindowThreadProcessId(h, out uint pid); if (pid == (uint)Process.GetCurrentProcess().Id) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero);
+                }
                 Pump(); System.Threading.Thread.Sleep(100);
             }
             if (File.Exists(f)) try { File.Delete(f); } catch { }      // úklid zkoušky
@@ -104,9 +116,11 @@ namespace PaintBoy
                 foreach (var (disk, off) in disks)
                 {
                     string box = Path.Combine(disk, "pb-" + Guid.NewGuid().ToString("N").Substring(0, 6)); Directory.CreateDirectory(box);
-                    string file = Path.Combine(box, "smlouva.png"), v2 = Path.Combine(box, "smlouva_v02.0.png"), old = Path.Combine(box, "PaintBoyPic-20250101-101010.png");
+                    string file = Path.Combine(box, "smlouva.png"), v2 = Path.Combine(box, "smlouva_v02.0.png"),
+                        old = Path.Combine(box, "PaintBoyPic-20250101-101010.png");
                     bool unc = disk.StartsWith(@"\\"); var drive = unc ? null : new DriveInfo(disk); bool local = !unc && drive.DriveType == DriveType.Fixed && !off;
-                    string kind = unc ? "síťová složka" : drive.DriveType == DriveType.Network ? "síťový disk s písmenem" : "svazek " + drive.DriveFormat + (off ? " s vypnutým Košem" : "");
+                    string kind = unc ? "síťová složka" : drive.DriveType == DriveType.Network ? "síťový disk s písmenem"
+                        : "svazek " + drive.DriveFormat + (off ? " s vypnutým Košem" : "");
                     string bin = off ? Tidy.BinKey(disk) : null;
                     if (off) using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(bin)) k.SetValue("NukeOnDelete", 1);
                     var bad = new List<string>(); void Must(bool ok, string what) { if (!ok) bad.Add(what); }
@@ -121,7 +135,8 @@ namespace PaintBoy
                     F.Commands["saveover"].Run(); Pump();
                     var kept = Directory.GetFiles(box, "smlouva_puvodni-*.png"); long bin1 = InBin(disk);
                     Must(SameAsFile(file) && FileHash(file) != h0, "přepsání originálu");
-                    Must(local ? kept.Length == 0 && bin1 == bin0 + 1 && F.StatusText.Contains("Koši") : kept.Length == 1 && FileHash(kept[0]) == h0 && F.StatusText.Contains("zůstal jako"), "starý obsah po přepsání");
+                    Must(local ? kept.Length == 0 && bin1 == bin0 + 1 && F.StatusText.Contains("Koši") : kept.Length == 1 && FileHash(kept[0]) == h0 &&
+                        F.StatusText.Contains("zůstal jako"), "starý obsah po přepsání");
                     string status = F.StatusText;
 
                     File.Copy(file, old); File.SetLastWriteTime(old, new DateTime(2025, 1, 1));

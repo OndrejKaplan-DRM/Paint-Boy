@@ -21,19 +21,22 @@ namespace PaintBoy.Tests
         public static void TestSuiteFindsSiblings()
         {
             string root = Folder("rada");
-            Tool(Path.Combine(root, "PDFboy"), "PDFboy.exe", "{\"sada\":1,\"id\":\"pdf-boy\",\"nazev\":\"PDF-boy\",\"verze\":\"0.8.0\",\"okno\":\"PDFboy.exe\",\"cli\":\"PDFboy-cli.exe\",\"budoucnost\":{\"x\":[1,2]}," +
+            Tool(Path.Combine(root, "PDFboy"), "PDFboy.exe",
+                "{\"sada\":1,\"id\":\"pdf-boy\",\"nazev\":\"PDF-boy\",\"verze\":\"0.8.0\",\"okno\":\"PDFboy.exe\",\"cli\":\"PDFboy-cli.exe\",\"budoucnost\":{\"x\":[1,2]}," +
                 "\"slovesa\":[{\"id\":\"otevrit\",\"popis\":\"Otevřít a prohlížet\",\"pripony\":[\".pdf\",\"PNG\"],\"okno\":true,\"argumenty\":[\"{soubor}\"]}," +
                 "{\"id\":\"sloucit\",\"popis\":\"Sloučit\",\"pripony\":[\".png\"],\"okno\":true,\"min\":2,\"argumenty\":[\"--sloucit\",\"{soubory}\"]}," +
                 "{\"id\":\"ocr\",\"popis\":\"Bez okna\",\"pripony\":[\".png\"],\"argumenty\":[\"ocr\",\"{soubor}\"]}]}");
             Tool(Path.Combine(root, "OCRboy-win64", "OCRboy"), "OCRboy.exe");                                   // „Extrahovat vše“ přidá složku navíc
             Tool(Path.Combine(root, "PicsViewer"), "PicsViewer.exe", "tohle není json {{{");                     // poškozený popis: pozná se podle programu
             Tool(Path.Combine(root, "NovyBoy"), "Novy.exe", "{\"sada\":9,\"id\":\"novy-boy\",\"nazev\":\"Nový-boy\",\"okno\":\"Novy.exe\"}");
-            Tool(Path.Combine(root, "ZlyBoy"), "zly.exe", "{\"id\":\"zly\",\"okno\":\"..\\\\..\\\\Windows\\\\cmd.exe\",\"slovesa\":[{\"id\":\"x\",\"okno\":true}]}");
+            Tool(Path.Combine(root, "ZlyBoy"), "zly.exe",
+                "{\"id\":\"zly\",\"okno\":\"..\\\\..\\\\Windows\\\\cmd.exe\",\"slovesa\":[{\"id\":\"x\",\"okno\":true}]}");
             Tool(Path.Combine(root, "PaintBoy-kopie"), "PaintBoy.exe", "{\"id\":\"paint-boy\",\"okno\":\"PaintBoy.exe\"}");
             Tool(Path.Combine(root, "Dovolená"), "hra.exe");
             var t = Suite.Scan(new[] { root });
             Need(string.Join(",", t.Select(x => x.Id)) == "picsviewer,ocr-boy,pdf-boy,novy-boy,zly", "sourozenci: " + string.Join(",", t.Select(x => x.Id)));
-            Need(t[2].Version == "0.8.0" && t[2].Manifest && t[2].Verbs.Count == 3 && t[2].Verbs[0].Exts.SequenceEqual(new[] { ".pdf", ".png" }), "popis PDF-boye");
+            Need(t[2].Version == "0.8.0" && t[2].Manifest && t[2].Verbs.Count == 3 && t[2].Verbs[0].Exts.SequenceEqual(new[] { ".pdf", ".png" }),
+                "popis PDF-boye");
             Need(t[3].Problem != null && t[3].Problem.Contains("aktualizuj"), "novější smlouva se nepoužije a řekne proč");
             Need(t[4].Exe == null && t[4].Problem != null, "popis nesmí ukazovat na program mimo svou složku");
 
@@ -67,7 +70,8 @@ namespace PaintBoy.Tests
             while (dir != null && !File.Exists(Path.Combine(dir, "packaging", "nastroj.json"))) dir = Path.GetDirectoryName(dir);
             Need(dir != null, "packaging/nastroj.json");
             string f = Folder("vlastni");
-            File.WriteAllText(Path.Combine(f, "nastroj.json"), File.ReadAllText(Path.Combine(dir, "packaging", "nastroj.json")).Replace("{verze}", "1.2.3")); File.WriteAllText(Path.Combine(f, "PaintBoy.exe"), "");
+            File.WriteAllText(Path.Combine(f, "nastroj.json"), File.ReadAllText(Path.Combine(dir, "packaging", "nastroj.json")).Replace("{verze}", "1.2.3"));
+            File.WriteAllText(Path.Combine(f, "PaintBoy.exe"), "");
             var t = Suite.Read(f);
             Need(t != null && t.Id == Suite.OwnId && t.Version == "1.2.3" && t.Problem == null && t.Verbs.Count == 1 && t.Verbs[0].Gui, "vlastní popis");
             Need(t.Verbs[0].Exts.All(e => Core.ImageIO.IsImagePath("x" + e)), "jen přípony, které Paint-Boy umí otevřít");
@@ -86,13 +90,16 @@ namespace PaintBoy.Tests
                 Other("width.arrow=7\r\nkeys.map=redo=Ctrl+U\r\nout.dir=C:\\Obr\r\nrecent=b.png|a.png\r\n");      // druhé okno mezitím uložilo své
                 Settings.Set("width.line", 12); Settings.AddRecent("c.png");
                 Settings.Save(); Settings.Load(ini);
-                Need(Settings.Str("keys.map") == "redo=Ctrl+U" && Settings.Str("out.dir") == "C:\\Obr" && Settings.Int("width.arrow") == 7, "nastavení z druhého okna zůstane: " + File.ReadAllText(ini));
-                Need(Settings.Int("width.line") == 12 && string.Join(",", Settings.Recent()) == "c.png,b.png,a.png", "vlastní změna se zapíše, naposledy otevřené se spojí: " + Settings.Str("recent"));
+                Need(Settings.Str("keys.map") == "redo=Ctrl+U" && Settings.Str("out.dir") == "C:\\Obr" && Settings.Int("width.arrow") == 7,
+                    "nastavení z druhého okna zůstane: " + File.ReadAllText(ini));
+                Need(Settings.Int("width.line") == 12 && string.Join(",", Settings.Recent()) == "c.png,b.png,a.png",
+                    "vlastní změna se zapíše, naposledy otevřené se spojí: " + Settings.Str("recent"));
                 Settings.Set("width.line", 12); File.AppendAllText(ini, "# beze změny se nezapisuje\r\n");
                 Settings.Save();
                 Need(File.ReadAllText(ini).Contains("beze změny"), "bez změny se soubor nepřepisuje");
                 Settings.Set("width.arrow", 4); Settings.ClearRecent(); Settings.Save(); Settings.Load(ini);
-                Need(Settings.Int("width.arrow") == 4 && !File.ReadAllText(ini).Contains("width.arrow") && Settings.Recent().Count == 0, "návrat na výchozí a vymazaný seznam se uloží taky");
+                Need(Settings.Int("width.arrow") == 4 && !File.ReadAllText(ini).Contains("width.arrow") && Settings.Recent().Count == 0,
+                    "návrat na výchozí a vymazaný seznam se uloží taky");
                 using (new FileStream(ini, FileMode.Open, FileAccess.Read, FileShare.None))
                 { Settings.Load(ini); Settings.Set("width.pen", 9); Settings.Save(); }                             // soubor zrovna drží jiný program
                 Need(File.ReadAllText(ini).Contains("width.line=12"), "soubor, který nejde přečíst, se nenahradí výchozími hodnotami");
@@ -103,7 +110,8 @@ namespace PaintBoy.Tests
         public static void TestCommandLineFiles()
         {
             var o = Options.Parse(new[] { "a.png", "--settings", "s.ini", "b.png", "c.jpg" });
-            Need(o.File == "a.png" && o.More.SequenceEqual(new[] { "b.png", "c.jpg" }) && o.SettingsPath == "s.ini" && !o.New, "víc souborů na příkazové řádce");
+            Need(o.File == "a.png" && o.More.SequenceEqual(new[] { "b.png", "c.jpg" }) && o.SettingsPath == "s.ini" && !o.New,
+                "víc souborů na příkazové řádce");
             Need(Options.Parse(new[] { "--new" }).New && Options.Parse(new[] { "--new" }).File == null, "--new");
         }
     }

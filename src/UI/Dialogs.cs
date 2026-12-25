@@ -258,7 +258,7 @@ namespace PaintBoy.UI
         public static void About(IWin32Window owner)
         {
             Ask(owner,
-                $"Paint-Boy {Program.Version}\n\nRychlé a jednoduché kreslení ve stylu starého Malování, upravené pro snímky obrazovky: šipky, bubliny, rámečky, čísla kroků, zakrytí.\n\n" +
+                $"Paint-Boy {Program.Version}{(Program.BuildInfo == "" ? "" : $" (sestavení {Program.BuildInfo})")}\n\nRychlé a jednoduché kreslení ve stylu starého Malování, upravené pro snímky obrazovky: šipky, bubliny, rámečky, čísla kroků, zakrytí.\n\n" +
                 "Licence MIT · bez sítě, bez reklam, bez účtu · jedno exe pro .NET Framework 4.8 (Windows 10/11)\n" +
                 "Zadání a zkoušení: Ondřej Kaplan · kód: Kristína (Claude)\nhttps://github.com/OndrejKaplan-DRM/Paint-Boy\n\nNastavení: " + Settings.FilePath,
                 "O aplikaci Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Information);

@@ -16,7 +16,8 @@ namespace PaintBoy
     static partial class SelfTest
     {
         [DllImport("user32.dll")] static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
-        [DllImport("user32.dll")] static extern int QueryDisplayConfig(uint flags, ref uint paths, IntPtr pathArray, ref uint modes, IntPtr modeArray, IntPtr topology);
+        [DllImport("user32.dll")] static extern int QueryDisplayConfig(uint flags, ref uint paths, IntPtr pathArray, ref uint modes, IntPtr modeArray,
+            IntPtr topology);
         [DllImport("user32.dll")] static extern int DisplayConfigGetDeviceInfo(IntPtr packet);
         [DllImport("user32.dll")] static extern int DisplayConfigSetDeviceInfo(IntPtr packet);
         [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
@@ -46,21 +47,38 @@ namespace PaintBoy
             int rc = DisplayScale(-3, 32, ref min, ref now, ref max); int want = now + 1;
             Need("CI: měřítko obrazovky jde zjistit a zvětšit", rc == 0 && want <= max, $"kód {rc}, kroky {min} až {max}, teď {now}");
             if (rc != 0 || want > max) return;
-            bool Wait(Func<bool> ok) { var sw = Stopwatch.StartNew(); while (!ok() && sw.ElapsedMilliseconds < 10000) { Pump(); Thread.Sleep(100); } for (int i = 0; i < 15; i++) { Pump(); Application.RaiseIdle(EventArgs.Empty); Thread.Sleep(100); } return ok(); }
-            F.NewBlank(520, 300, Color.White); Use("arrow"); Drag(new PointF(40, 220), new PointF(300, 60)); F.CurrentTool.Commit(); F.Status(F.CurrentTool.Hint); F.Canvas.SetZoom(1); Pump();
-            float own = Ui.Scale; int built = F.Rescales, letters = TextRenderer.MeasureText("Hotovo", Ui.Bold).Width; var place = F.Bounds; IntPtr aware = IntPtr.Zero;
+            bool Wait(Func<bool> ok)
+            {
+                var sw = Stopwatch.StartNew(); while (!ok() && sw.ElapsedMilliseconds < 10000)
+                {
+                    Pump(); Thread.Sleep(100);
+                }
+                for (int i = 0; i < 15; i++) { Pump(); Application.RaiseIdle(EventArgs.Empty); Thread.Sleep(100); } return ok();
+            }
+            F.NewBlank(520, 300, Color.White); Use("arrow"); Drag(new PointF(40, 220), new PointF(300, 60)); F.CurrentTool.Commit();
+            F.Status(F.CurrentTool.Hint); F.Canvas.SetZoom(1); Pump();
+            float own = Ui.Scale; int built = F.Rescales, letters = TextRenderer.MeasureText("Hotovo", Ui.Bold).Width; var place = F.Bounds;
+            IntPtr aware = IntPtr.Zero;
             var fresh = WindowPixels();
             try
             {
                 rc = DisplayScale(-4, 24, ref want, ref zero, ref zero);
                 bool changed = Wait(() => Ui.Scale != own); float grown = Ui.Scale / own;
-                Need("CI: monitor má jiné měřítko a okno se podle něj samo přestavělo", rc == 0 && changed && F.Rescales == built + 1 && Math.Abs(Ui.Scale - Ui.ScaleOf(F.Handle)) < 0.01f && Math.Abs(F.Width - place.Width * grown) <= 8 && Math.Abs(F.Height - place.Height * grown) <= 8,
+                Need("CI: monitor má jiné měřítko a okno se podle něj samo přestavělo", rc == 0 && changed && F.Rescales == built + 1 &&
+                    Math.Abs(Ui.Scale - Ui.ScaleOf(F.Handle)) < 0.01f && Math.Abs(F.Width - place.Width * grown) <= 8 &&
+                    Math.Abs(F.Height - place.Height * grown) <= 8,
                     $"kód {rc}, měřítko {own} → {Ui.Scale}, monitor {Ui.ScaleOf(F.Handle)}, přestaveb {F.Rescales - built}, okno {place.Size} → {F.Size}");
                 if (!changed) return;
                 int bigger = TextRenderer.MeasureText("Hotovo", Ui.Bold).Width;
-                Need("na monitoru s jiným měřítkem je písmo větší přesně o měřítko a obrázek při 100 % bod na bod", Math.Abs(bigger - letters * grown) <= 2 && F.Canvas.Zoom == 1, $"slovo Hotovo {letters} → {bigger} px, zoom {F.Canvas.Zoom}");
+                Need("na monitoru s jiným měřítkem je písmo větší přesně o měřítko a obrázek při 100 % bod na bod", Math.Abs(bigger - letters * grown) <= 2 &&
+                    F.Canvas.Zoom == 1, $"slovo Hotovo {letters} → {bigger} px, zoom {F.Canvas.Zoom}");
                 F.Location = new Point(0, 0); ShotWindow("okno-jiny-monitor.png"); ListsFit("měřítku jiného monitoru");
-                string shot = ""; Dialogs.ShowHook = d => { d.Show(F); for (int i = 0; i < 4; i++) { Pump(); Thread.Sleep(30); } ShotForm(d, "dialog-jiny-monitor" + shot + ".png"); d.Hide(); return DialogResult.Cancel; };
+                string shot = "";
+                Dialogs.ShowHook = d =>
+                {
+                    d.Show(F); for (int i = 0; i < 4; i++) { Pump(); Thread.Sleep(30); } ShotForm(d, "dialog-jiny-monitor" + shot + ".png"); d.Hide();
+                    return DialogResult.Cancel;
+                };
                 Dialogs.CanvasSize(F, D.Bmp, Color.White);
                 foreach (var id in new[] { "allsettings", "findcmd", "keys" }) { shot = "-" + id; F.Commands[id].Run(); Pump(); }
                 Dialogs.ShowHook = null;
@@ -70,13 +88,24 @@ namespace PaintBoy
                 var at = new Rectangle(211, 157, 641, 403); Form w; Size cover = Size.Empty; Rectangle picked = Rectangle.Empty;
                 using (var pattern = Raster.New(at.Width, at.Height, Color.White))
                 {
-                    var rnd = new Random(5); for (int y = 0; y < at.Height; y++) for (int x = 0; x < at.Width; x++) if (((x ^ y) & 1) == 0 || rnd.Next(7) == 0) pattern.SetPixel(x, y, Color.FromArgb(rnd.Next(256), rnd.Next(256), rnd.Next(256)));
-                    using (new TruePixels()) { w = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, TopMost = true, Bounds = at }; w.Paint += (s, e) => { e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor; e.Graphics.PixelOffsetMode = PixelOffsetMode.Half; e.Graphics.DrawImage(pattern, new Rectangle(Point.Empty, at.Size), 0, 0, at.Width, at.Height, GraphicsUnit.Pixel); }; w.Show(); }
+                    var rnd = new Random(5);
+                    for (int y = 0; y < at.Height; y++) for (int x = 0; x < at.Width; x++) if (((x ^ y) & 1) == 0 || rnd.Next(7) == 0) pattern.SetPixel(x, y,
+                        Color.FromArgb(rnd.Next(256), rnd.Next(256), rnd.Next(256)));
+                    using (new TruePixels())
+                    {
+                        w = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, TopMost = true,
+                            Bounds = at }; w.Paint += (s, e) =>
+                        {
+                            e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor; e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+                            e.Graphics.DrawImage(pattern, new Rectangle(Point.Empty, at.Size), 0, 0, at.Width, at.Height, GraphicsUnit.Pixel);
+                        }; w.Show();
+                    }
                     using (w)
                     {
                         for (int i = 0; i < 10; i++) { Pump(); Thread.Sleep(50); }
                         Size plain; using (var p = ScreenCapture.Grab()) plain = p.Size;                   // takhle velký by byl snímek bez přepnutí
-                        void Mouse(CaptureForm f, string what, int x, int y) => typeof(CaptureForm).GetMethod(what, Hidden).Invoke(f, new object[] { new MouseEventArgs(MouseButtons.Left, 1, x, y, 0) });
+                        void Mouse(CaptureForm f, string what, int x, int y) => typeof(CaptureForm).GetMethod(what, Hidden).Invoke(f,
+                            new object[] { new MouseEventArgs(MouseButtons.Left, 1, x, y, 0) });
                         Dialogs.ShowHook = d =>
                         {
                             var f = (CaptureForm)d; f.Show(); for (int i = 0; i < 6; i++) { Pump(); Thread.Sleep(50); }
@@ -87,8 +116,14 @@ namespace PaintBoy
                         using (var res = ScreenCapture.Take(F, true, false))
                         {
                             int diff = -1;
-                            if (res != null && res.Size == pattern.Size) { diff = 0; for (int y = 0; y < at.Height; y++) for (int x = 0; x < at.Width; x++) if (!Same(Raster.Pixel(res, x, y), Raster.Pixel(pattern, x, y))) diff++; }
-                            Need("výřez na monitoru s jiným měřítkem než program: celá obrazovka v jejích bodech, okno pod myší přesně, nic přepočítaného", cover == before && picked == at && diff == 0,
+                            if (res != null && res.Size == pattern.Size)
+                            {
+                                diff = 0;
+                                for (int y = 0; y < at.Height; y++) for (int x = 0; x < at.Width; x++) if (!Same(Raster.Pixel(res, x, y),
+                                    Raster.Pixel(pattern, x, y))) diff++;
+                            }
+                            Need("výřez na monitoru s jiným měřítkem než program: celá obrazovka v jejích bodech, okno pod myší přesně, nic přepočítaného",
+                                cover == before && picked == at && diff == 0,
                                 $"obrazovka {before}, program vidí {seen}, snímek bez přepnutí {plain}, překryv {cover}, okno {picked}, jiných bodů {diff}");
                         }
                         // totéž skutečným dialogem (ShowDialog a jeho smyčka zpráv), jako když výřez spustí člověk; myš zastoupí časovač
@@ -105,11 +140,13 @@ namespace PaintBoy
                             };
                             hand.Start();
                             using (var res = ScreenCapture.Take(F, true, false))
-                                Need("totéž přes skutečný dialog výřezu", res != null && res.Size == pattern.Size && Raster.Hash(res) == Raster.Hash(pattern) && covered.Size == before, $"{res?.Size}, překryv {covered}");
+                                Need("totéž přes skutečný dialog výřezu", res != null && res.Size == pattern.Size && Raster.Hash(res) == Raster.Hash(pattern) &&
+                                    covered.Size == before, $"{res?.Size}, překryv {covered}");
                         }
                         F.WindowState = state; Pump();
                         using (var again = ScreenCapture.Repeat(F, false))
-                            Need("stejné místo znovu na monitoru s jiným měřítkem", again != null && again.Size == pattern.Size && Raster.Hash(again) == Raster.Hash(pattern), again?.Size.ToString());
+                            Need("stejné místo znovu na monitoru s jiným měřítkem", again != null && again.Size == pattern.Size &&
+                                Raster.Hash(again) == Raster.Hash(pattern), again?.Size.ToString());
                     }
                 }
             }
@@ -120,7 +157,8 @@ namespace PaintBoy
                 F.Bounds = place; F.Status(F.CurrentTool.Hint); F.Canvas.SetZoom(1); Pump();
                 using (fresh) using (var again = WindowPixels())
                 {
-                    string d = Difference(fresh, again); if (d != "") { fresh.Save(System.IO.Path.Combine(dir, "monitor-pred.png")); again.Save(System.IO.Path.Combine(dir, "monitor-po.png")); }
+                    string d = Difference(fresh, again);
+                    if (d != "") { fresh.Save(System.IO.Path.Combine(dir, "monitor-pred.png")); again.Save(System.IO.Path.Combine(dir, "monitor-po.png")); }
                     Need("po návratu na původní měřítko je okno na bod stejné jako předtím", back && d == "", $"měřítko {Ui.Scale}; {d}");
                 }
             }

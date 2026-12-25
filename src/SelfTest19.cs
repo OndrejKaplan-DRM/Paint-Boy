@@ -25,7 +25,8 @@ namespace PaintBoy
             try
             {
                 // skutečný dialog se svou smyčkou zpráv; klávesu a OK zastoupí časovač
-                Dialogs.ShowHook = null; Dialogs.CommonHook = null; Dialogs.AskHook = (text, b) => DialogResult.No;      // otázka by znamenala, že se obrázek mění
+                Dialogs.ShowHook = null; Dialogs.CommonHook = null;
+                Dialogs.AskHook = (text, b) => DialogResult.No;      // otázka by znamenala, že se obrázek mění
                 F.NewBlank(300, 200, Color.White); Scribble(); var doc = D; int step = 0; bool drop = true;
                 using (var hand = new Timer { Interval = 250 })
                 {
@@ -35,7 +36,8 @@ namespace PaintBoy
                         if (d == null) return;
                         if (step++ == 0)
                         {
-                            var data = new DragEventArgs(new DataObject(DataFormats.FileDrop, new[] { Application.ExecutablePath + ".png" }), 0, 0, 0, DragDropEffects.All, DragDropEffects.None);
+                            var data = new DragEventArgs(new DataObject(DataFormats.FileDrop, new[] { Application.ExecutablePath + ".png" }), 0, 0, 0,
+                                DragDropEffects.All, DragDropEffects.None);
                             typeof(MainForm).GetMethod("OnDragEnter", Hidden).Invoke(F, new object[] { data }); drop = data.Effect != DragDropEffects.None;
                             if (IsWin) F.SimulateHotkey(); else F.HotkeyCapture();
                         }
@@ -44,7 +46,8 @@ namespace PaintBoy
                     hand.Start(); F.Commands["resize"].Run(); hand.Stop();
                 }
                 Pump();
-                Need("Ctrl+PrtSc nad otevřeným dialogem: obrázek pod ním zůstane, dialog doběhne na něm a výřez jde do vlastního okna", D == doc && D.Width == 150 && D.Height == 100 && opened.Count == 1 && opened[0].StartsWith("--shot "),
+                Need("Ctrl+PrtSc nad otevřeným dialogem: obrázek pod ním zůstane, dialog doběhne na něm a výřez jde do vlastního okna", D == doc &&
+                    D.Width == 150 && D.Height == 100 && opened.Count == 1 && opened[0].StartsWith("--shot "),
                     $"{(D == doc ? "stejný obrázek" : "JINÝ OBRÁZEK")} {D.Width} × {D.Height}, nových oken {opened.Count} {opened.FirstOrDefault()}");
                 Need("otevřený dialog: soubor přetažený na okno pod ním se nevezme", !drop);
 
@@ -55,15 +58,20 @@ namespace PaintBoy
                 opened.Clear(); F.NewBlank(300, 200, Color.White); Scribble(); doc = D;
                 Dialogs.AskHook = (text, b) => { asked += text.Split('\n')[0] + "|"; F.HotkeyCapture(); return DialogResult.Cancel; };
                 F.HotkeyCapture(); Pump();
-                Need("další Ctrl+PrtSc nad otázkou na uložení se neztratí: druhý výřez má vlastní okno, rozdělaný obrázek zůstal", D == doc && opened.Count == 1 && asked == "Tenhle obrázek ještě není uložený.|" && Discarded.List().Any(e => opened[0].Contains(Path.GetFileName(e.Image))), $"otázky {asked} nových oken {opened.Count}");
+                Need("další Ctrl+PrtSc nad otázkou na uložení se neztratí: druhý výřez má vlastní okno, rozdělaný obrázek zůstal", D == doc &&
+                    opened.Count == 1 && asked == "Tenhle obrázek ještě není uložený.|" &&
+                    Discarded.List().Any(e => opened[0].Contains(Path.GetFileName(e.Image))), $"otázky {asked} nových oken {opened.Count}");
 
                 // další okno nejde spustit: výřez se neztratí a Paint-Boy řekne, kde je
                 asked = ""; Suite.StartHook = (exe, args) => throw new IOException("program nejde spustit");
                 Dialogs.AskHook = (text, b) => { asked = text; return DialogResult.OK; };
                 Dialogs.ShowHook = d => { F.HotkeyCapture(); return DialogResult.Cancel; };
                 F.Commands["resize"].Run(); Pump();
-                bool clip = false; try { using (var c = ImageIO.FromClipboard(out _)) clip = c != null && c.Width == SystemInformation.VirtualScreen.Width; } catch { }      // schránka nejde přečíst: clip zůstane false
-                Need("další okno nejde spustit: výřez je ve schránce a hlášení to řekne", D == doc && asked.Contains("program nejde spustit") && (clip ? asked.Contains("Je ve schránce") : !IsWin), asked.Replace('\n', ' '));
+                bool clip = false;
+                try { using (var c = ImageIO.FromClipboard(out _)) clip = c != null &&
+                    c.Width == SystemInformation.VirtualScreen.Width; } catch { }      // schránka nejde přečíst: clip zůstane false
+                Need("další okno nejde spustit: výřez je ve schránce a hlášení to řekne", D == doc && asked.Contains("program nejde spustit") &&
+                    (clip ? asked.Contains("Je ve schránce") : !IsWin), asked.Replace('\n', ' '));
             }
             finally
             {
@@ -84,7 +92,9 @@ namespace PaintBoy
             psi.EnvironmentVariables["PAINTBOY_ZKOUSKA_JEN"] = "vyrez";
             bool done; using (var p = Process.Start(psi)) done = WaitExit(p, 60);
             var row = File.Exists(result) ? File.ReadAllText(result, Encoding.UTF8).Split('\t') : new[] { "", "druhé okno výsledek nezapsalo" };
-            Need("druhé okno výřez převezme: stejný do posledního bodu, neuložený (zavření se zeptá), dole řekne, co to je, a odložený soubor smaže", done && kept != null && row[0] == want.ToString() && row[1].StartsWith("neuložený") && row[1].Contains("„Výřez obrazovky") && !File.Exists(kept.Image), $"{row[1]}, odložený soubor {(kept == null ? "nebyl" : File.Exists(kept.Image) ? "ZŮSTAL" : "pryč")}");
+            Need("druhé okno výřez převezme: stejný do posledního bodu, neuložený (zavření se zeptá), dole řekne, co to je, a odložený soubor smaže", done &&
+                kept != null && row[0] == want.ToString() && row[1].StartsWith("neuložený") && row[1].Contains("„Výřez obrazovky") && !File.Exists(kept.Image),
+                $"{row[1]}, odložený soubor {(kept == null ? "nebyl" : File.Exists(kept.Image) ? "ZŮSTAL" : "pryč")}");
         }
 
         /// <summary>Druhý proces (PAINTBOY_ZKOUSKA_JEN=vyrez): zapíše, s jakým obrázkem začal.</summary>
@@ -92,7 +102,8 @@ namespace PaintBoy
         {
             bool asks = false; Dialogs.AskHook = (t, b) => { asks = true; return DialogResult.Cancel; };
             F.ConfirmClose(); Dialogs.AskHook = null;
-            File.WriteAllText(Path.Combine(dir, "vysledek.txt"), $"{Raster.Hash(D.Bmp)}\t{(D.Fresh && D.Dirty && asks ? "neuložený" : "JAKO ULOŽENÝ")} {D.Width} × {D.Height}, „{F.StatusText}“", Encoding.UTF8);
+            File.WriteAllText(Path.Combine(dir, "vysledek.txt"),
+                $"{Raster.Hash(D.Bmp)}\t{(D.Fresh && D.Dirty && asks ? "neuložený" : "JAKO ULOŽENÝ")} {D.Width} × {D.Height}, „{F.StatusText}“", Encoding.UTF8);
             F.SkipSavePrompt = true; F.Close();
         }
     }

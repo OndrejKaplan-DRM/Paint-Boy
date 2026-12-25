@@ -49,7 +49,10 @@ namespace PaintBoy
         {
             var asked = new List<string>(); var answer = DialogResult.Cancel; int common = 0; string pick = null;
             Dialogs.AskHook = (text, buttons) => { asked.Add(text); return buttons == MessageBoxButtons.OK ? DialogResult.OK : answer; };
-            Dialogs.CommonHook = d => { common++; if (pick == null) return DialogResult.Cancel; if (d is FileDialog fd) fd.FileName = pick; return DialogResult.OK; };
+            Dialogs.CommonHook = d =>
+            {
+                common++; if (pick == null) return DialogResult.Cancel; if (d is FileDialog fd) fd.FileName = pick; return DialogResult.OK;
+            };
             try
             {
                 Closing(asked, a => answer = a, () => common, p => { pick = p; common = 0; });
@@ -77,14 +80,16 @@ namespace PaintBoy
             answer(DialogResult.Cancel); asked.Clear();
             bool go = F.ConfirmClose();
             Need("zavření s neuloženým obrázkem: otázka říká, kam se uloží; Zrušit nechá vše, jak je",
-                !go && asked.Count == 1 && asked[0].Contains("není uložený") && asked[0].Contains(Output.FolderName) && D.Dirty && Files() == n0, string.Join(" | ", asked));
+                !go && asked.Count == 1 && asked[0].Contains("není uložený") && asked[0].Contains(Output.FolderName) && D.Dirty && Files() == n0,
+                    string.Join(" | ", asked));
             asked.Clear(); F.Close(); Pump();
             Need("křížek okna + Zrušit: okno zůstane otevřené", !F.IsDisposed && F.Visible && asked.Count == 1);
             answer(DialogResult.No); asked.Clear();
             Need("Ne: smí se zavřít a nic se neuloží", F.ConfirmClose() && asked.Count == 1 && Files() == n0);
             answer(DialogResult.Yes); asked.Clear(); pick(null);
             go = F.ConfirmClose();
-            Need("Ano u nového obrázku: uloží do složky výstupů bez dialogu", go && Files() == n0 + 1 && common() == 0 && !D.Dirty && D.AutoNamed && File.Exists(D.Path),
+            Need("Ano u nového obrázku: uloží do složky výstupů bez dialogu", go && Files() == n0 + 1 && common() == 0 && !D.Dirty && D.AutoNamed &&
+                File.Exists(D.Path),
                 $"souborů {n0}→{Files()}, dialogů {common()}, {D.Path}");
             asked.Clear();
             Need("uložený obrázek se při zavření neptá", F.ConfirmClose() && asked.Count == 0);
@@ -97,11 +102,14 @@ namespace PaintBoy
             Scribble();
             answer(DialogResult.No); asked.Clear();
             go = F.ConfirmClose();
-            Need("otevřený soubor + Ne: soubor zůstane beze změny", go && FileHash(file) == h0 && !File.Exists(ver) && asked.Count == 1 && asked[0].Contains("otevreny-09.png"), string.Join(" | ", asked));
+            Need("otevřený soubor + Ne: soubor zůstane beze změny", go && FileHash(file) == h0 && !File.Exists(ver) && asked.Count == 1 &&
+                asked[0].Contains("otevreny-09.png"), string.Join(" | ", asked));
             answer(DialogResult.Yes); asked.Clear();
             go = F.ConfirmClose();
-            Need("otevřený soubor + Ano: otázka řekne jméno nové verze, uloží se vedle a původní zůstane bajt po bajtu", go && FileHash(file) == h0 && File.Exists(ver) && D.Path == ver && SameAsFile(ver) &&
-                !D.Dirty && Leftovers(dir) == 0 && asked.Count == 1 && asked[0].Contains("otevreny-09_v02.0.png"), string.Join(" | ", asked).Replace("\n", " "));
+            Need("otevřený soubor + Ano: otázka řekne jméno nové verze, uloží se vedle a původní zůstane bajt po bajtu", go && FileHash(file) == h0 &&
+                File.Exists(ver) && D.Path == ver && SameAsFile(ver) &&
+                !D.Dirty && Leftovers(dir) == 0 && asked.Count == 1 && asked[0].Contains("otevreny-09_v02.0.png"),
+                    string.Join(" | ", asked).Replace("\n", " "));
 
             // uložení selže (místo souboru je složka): okno se nesmí zavřít a práce nesmí zmizet
             string blocked = Path.Combine(dir, "slozka-09.png");
@@ -111,7 +119,8 @@ namespace PaintBoy
             answer(DialogResult.Yes); asked.Clear();
             go = F.ConfirmClose();
             Need("Ano, ale uložení selže: okno zůstane, hlášení o chybě, obrázek je dál neuložený, žádný dočasný soubor",
-                !go && asked.Any(a => a.Contains("Uložení se nepovedlo")) && D.Dirty && Leftovers(dir) == 0, string.Join(" | ", asked.Select(a => a.Replace("\n", " "))));
+                !go && asked.Any(a => a.Contains("Uložení se nepovedlo")) && D.Dirty && Leftovers(dir) == 0,
+                    string.Join(" | ", asked.Select(a => a.Replace("\n", " "))));
 
             // složka výstupů není dostupná (odpojený disk): Hotovo to musí říct, ne tvrdit „zkopírováno“ jako po úspěchu
             string outKeep = Settings.Str("out.dir");
@@ -120,7 +129,8 @@ namespace PaintBoy
             asked.Clear();
             F.Commands["done"].Run(); Pump();
             string said = F.StatusText;
-            Need("Hotovo s nedostupnou složkou výstupů: řekne, že se uložit nepovedlo, a obrázek zůstane neuložený", said.Contains("NEPOVEDLO") && D.Dirty && D.Path == null, said);
+            Need("Hotovo s nedostupnou složkou výstupů: řekne, že se uložit nepovedlo, a obrázek zůstane neuložený", said.Contains("NEPOVEDLO") && D.Dirty &&
+                D.Path == null, said);
             Settings.Set("out.dir", outKeep);
 
             // formát, který Windows neumí zapsat (ICO, WebP, HEIC): nová verze vedle něj jako PNG, bez dialogu
@@ -128,7 +138,8 @@ namespace PaintBoy
             Scribble();
             answer(DialogResult.Yes); pick(null);
             go = F.ConfirmClose();
-            Need("Ano u formátu, který nejde uložit: nová verze jako PNG vedle něj, bez dialogu", go && common() == 0 && !D.Dirty && D.Path == Path.Combine(dir, "ikona-09_v02.0.png") && File.Exists(D.Path), D.Path + ", dialogů " + common());
+            Need("Ano u formátu, který nejde uložit: nová verze jako PNG vedle něj, bez dialogu", go && common() == 0 && !D.Dirty &&
+                D.Path == Path.Combine(dir, "ikona-09_v02.0.png") && File.Exists(D.Path), D.Path + ", dialogů " + common());
 
             // nový obrázek bez rychlého ukládání: Uložit jako; Zrušit v něm okno nezavře
             Settings.Set("out.quick", false);
@@ -139,7 +150,8 @@ namespace PaintBoy
             string as_ = Path.Combine(dir, "ikona-09-jako");
             pick(as_);
             go = F.ConfirmClose();
-            Need("Uložit jako bez přípony doplní .png a obrázek už není „samo-pojmenovaný“", go && File.Exists(as_ + ".png") && D.Path == as_ + ".png" && !D.AutoNamed && !D.Dirty, D.Path);
+            Need("Uložit jako bez přípony doplní .png a obrázek už není „samo-pojmenovaný“", go && File.Exists(as_ + ".png") && D.Path == as_ + ".png" &&
+                !D.AutoNamed && !D.Dirty, D.Path);
             Settings.Set("out.quick", true);
         }
 
@@ -154,7 +166,8 @@ namespace PaintBoy
             F.Commands["open"].Run(); Pump();
             F.Commands["pastenew"].Run(); Pump();
             bool pasteAsked = ImageIO.ClipboardHasImage();
-            Need("Nový, Otevřít a Vložit jako nový přes neuložený obrázek se ptají; Zrušit nic nezmění", F.Doc == d0 && D.Dirty && asked.Count == (pasteAsked ? 3 : 2), asked.Count + " otázek");
+            Need("Nový, Otevřít a Vložit jako nový přes neuložený obrázek se ptají; Zrušit nic nezmění", F.Doc == d0 && D.Dirty &&
+                asked.Count == (pasteAsked ? 3 : 2), asked.Count + " otázek");
 
             // výřez obrazovky: neuložený hned, i bez úprav
             D.MarkSaved();
@@ -177,9 +190,13 @@ namespace PaintBoy
                 using (var clip = Raster.New(64, 48, Color.Orange)) ImageIO.ToClipboard(clip);
                 F.NewBlank(300, 200, Color.White); D.Scratch = true;
                 F.Commands["paste"].Run(); Pump(); asked.Clear();
-                Need("vložení ze schránky do prázdného obrázku: bez úprav se zavření neptá", D.Width == 64 && F.ConfirmClose() && asked.Count == 0, D.Bmp.Size.ToString());
+                Need("vložení ze schránky do prázdného obrázku: bez úprav se zavření neptá", D.Width == 64 && F.ConfirmClose() && asked.Count == 0,
+                    D.Bmp.Size.ToString());
             }
-            catch (Exception ex) { Need("vložení ze schránky do prázdného obrázku", Environment.OSVersion.Platform != PlatformID.Win32NT, "bez schránky: " + ex.Message); }
+            catch (Exception ex)
+            {
+                Need("vložení ze schránky do prázdného obrázku", Environment.OSVersion.Platform != PlatformID.Win32NT, "bez schránky: " + ex.Message);
+            }
         }
 
         // ---- dialogy: každý ukázat, vyfotit, nastavit a potvrdit ----
@@ -201,16 +218,19 @@ namespace PaintBoy
             {
                 F.Commands["more"].Run(); Pump();
                 var g = Grid(); int s = g != null ? (g.Width - 2) / 16 : 0;
-                Need("256 barev: příkaz otevře mřížku 16 × 16", pal.GridDrop != null && pal.GridDrop.Visible && g != null && s > 0 && g.Height == 16 * s + 2 && cols.Count == 256,
+                Need("256 barev: příkaz otevře mřížku 16 × 16", pal.GridDrop != null && pal.GridDrop.Visible && g != null && s > 0 && g.Height == 16 * s + 2 &&
+                    cols.Count == 256,
                     g == null ? "mřížka chybí" : g.Size + ", políčko " + s);
                 if (g != null)
                 {
                     ShotForm(pal.GridDrop, "dialog-256-barev.png");
                     down.Invoke(g, new object[] { new MouseEventArgs(MouseButtons.Left, 1, 1 + 3 * s + s / 2, 1 + 5 * s + s / 2, 0) }); Pump();
-                    Need("256 barev: levé tlačítko nastaví barvu 1 a mřížku zavře", F.C1.ToArgb() == cols[5 * 16 + 3].ToArgb() && pal.GridDrop == null, Settings.ToHex(F.C1) + " čekám " + Settings.ToHex(cols[5 * 16 + 3]));
+                    Need("256 barev: levé tlačítko nastaví barvu 1 a mřížku zavře", F.C1.ToArgb() == cols[5 * 16 + 3].ToArgb() && pal.GridDrop == null,
+                        Settings.ToHex(F.C1) + " čekám " + Settings.ToHex(cols[5 * 16 + 3]));
                     F.Commands["more"].Run(); Pump(); g = Grid();
                     if (g != null) { down.Invoke(g, new object[] { new MouseEventArgs(MouseButtons.Right, 1, 16 * s + 1, 1 + 2 * s + 2, 0) }); Pump(); }
-                    Need("256 barev: pravé tlačítko nastaví barvu 2; klik na pravý okraj bere poslední sloupec téže řady", g != null && F.C2.ToArgb() == cols[2 * 16 + 15].ToArgb() && pal.GridDrop == null,
+                    Need("256 barev: pravé tlačítko nastaví barvu 2; klik na pravý okraj bere poslední sloupec téže řady", g != null &&
+                        F.C2.ToArgb() == cols[2 * 16 + 15].ToArgb() && pal.GridDrop == null,
                         Settings.ToHex(F.C2) + " čekám " + Settings.ToHex(cols[2 * 16 + 15]));
                 }
 
@@ -220,7 +240,8 @@ namespace PaintBoy
                 Need("Vlastní barva: Zrušit nic nezmění", shown == 1 && F.C1.ToArgb() == before.ToArgb(), shown + " × okno, " + Settings.ToHex(F.C1));
                 Dialogs.CommonHook = d => { shown++; if (d is ColorDialog cd) { cd.Color = want; return DialogResult.OK; } return DialogResult.Cancel; };
                 F.Commands["custom"].Run(); Pump();
-                Need("Vlastní barva: OK nastaví barvu 1 a zapamatuje vlastní barvy okna", shown == 2 && F.C1.ToArgb() == want.ToArgb() && Settings.Str("colors.custom").Split(',').Length == 16,
+                Need("Vlastní barva: OK nastaví barvu 1 a zapamatuje vlastní barvy okna", shown == 2 && F.C1.ToArgb() == want.ToArgb() &&
+                    Settings.Str("colors.custom").Split(',').Length == 16,
                     Settings.ToHex(F.C1) + ", uloženo " + Settings.Str("colors.custom").Split(',').Length + " barev");
             }
             finally
@@ -257,13 +278,18 @@ namespace PaintBoy
             F.Commands["undo"].Run();
 
             Run("canvas", "dialog-platno.png", d => All<Button>(d).First(b => b.Text.StartsWith("Přidat okraj")).PerformClick());
-            Need("dialog Velikost plátna: okraj 20 px kolem, obrázek uprostřed", shown == 1 && D.Width == 440 && D.Height == 340 && Same(Raster.Pixel(D.Bmp, 25, 25), Color.Red) && !Same(Raster.Pixel(D.Bmp, 10, 10), Color.Red),
+            Need("dialog Velikost plátna: okraj 20 px kolem, obrázek uprostřed", shown == 1 && D.Width == 440 && D.Height == 340 &&
+                Same(Raster.Pixel(D.Bmp, 25, 25), Color.Red) && !Same(Raster.Pixel(D.Bmp, 10, 10), Color.Red),
                 D.Bmp.Size + " " + Raster.Pixel(D.Bmp, 25, 25));
             F.Commands["undo"].Run();
 
             int rows = 0;
-            Run("rotangle", "dialog-otoceni.png", d => { Find<NumericUpDown>(d, 0).Value = 90; rows = All<Button>(d).Where(b => b.Text.EndsWith("°")).Select(b => b.Top).Distinct().Count(); });
-            Need("dialog Otočit o úhel: 90° prohodí rozměry, rychlá tlačítka jsou v jedné řadě", shown == 1 && D.Width == 300 && D.Height == 400 && rows == 1, D.Bmp.Size + $" řad {rows}");
+            Run("rotangle", "dialog-otoceni.png", d =>
+            {
+                Find<NumericUpDown>(d, 0).Value = 90; rows = All<Button>(d).Where(b => b.Text.EndsWith("°")).Select(b => b.Top).Distinct().Count();
+            });
+            Need("dialog Otočit o úhel: 90° prohodí rozměry, rychlá tlačítka jsou v jedné řadě", shown == 1 && D.Width == 300 && D.Height == 400 && rows == 1,
+                D.Bmp.Size + $" řad {rows}");
             F.Commands["undo"].Run();
             Need("po dialozích a Zpět je obrázek zase 400 × 300 a čistý", D.Width == 400 && D.Height == 300 && !D.Dirty, D.Bmp.Size + " " + D.Dirty);
 
@@ -282,15 +308,18 @@ namespace PaintBoy
                 h.Query = "xyzq"; Pump(); nothing = h.Body;
                 h.Query = ""; Pump();
             });
-            var missing = F.Tools.Where(t => !help.Contains(t.Name)).Select(t => t.Name).Concat(new[] { "Hotovo", "Průvodce (" + Tutorial.Minutes }.Where(x => !help.Contains(x))).ToList();
+            var missing = F.Tools.Where(t => !help.Contains(t.Name)).Select(t => t.Name).Concat(new[] { "Hotovo",
+                "Průvodce (" + Tutorial.Minutes }.Where(x => !help.Contains(x))).ToList();
             Need("nápověda F1 jmenuje všechny nástroje, Hotovo a průvodce", shown == 1 && missing.Count == 0, string.Join(", ", missing));
             Need("nápověda se zalamuje na šířku okna (nic není uříznuté)", lineWidth > 0 && lineWidth < width, $"text končí na {lineWidth} z {width} px");
-            Need("hledání v nápovědě nechá jen řádky k věci", found.Contains("Zakrytí") && !found.Contains("Kapátko") && found.Length < help.Length / 5 && nothing.Contains("není"),
+            Need("hledání v nápovědě nechá jen řádky k věci", found.Contains("Zakrytí") && !found.Contains("Kapátko") && found.Length < help.Length / 5 &&
+                nothing.Contains("není"),
                 $"{found.Length} z {help.Length} znaků · {nothing.Trim()}");
 
             asked.Clear();
             F.Commands["about"].Run(); Pump();
-            Need("O aplikaci: verze a bez sítě", asked.Count == 1 && asked[0].Contains(Program.Version) && asked[0].Contains("bez sítě"), asked.FirstOrDefault()?.Split('\n')[0]);
+            Need("O aplikaci: verze, z čeho je sestavená, a bez sítě", asked.Count == 1 && asked[0].Contains(Program.Version) &&
+                asked[0].Contains("(sestavení ") && asked[0].Contains("bez sítě"), asked.FirstOrDefault()?.Split('\n')[0]);
             Dialogs.ShowHook = null;
         }
 
@@ -298,18 +327,22 @@ namespace PaintBoy
         static void CaptureOverlay()
         {
             void Mouse(CaptureForm f, string what, MouseButtons b, int x, int y) =>
-                typeof(CaptureForm).GetMethod(what, BindingFlags.NonPublic | BindingFlags.Instance).Invoke(f, new object[] { new MouseEventArgs(b, 1, x, y, 0) });
+                typeof(CaptureForm).GetMethod(what, BindingFlags.NonPublic | BindingFlags.Instance).Invoke(f,
+                    new object[] { new MouseEventArgs(b, 1, x, y, 0) });
             using (var shot = Raster.New(400, 300, Color.White))
             {
                 using (var f = new CaptureForm(shot))
                 {
-                    Mouse(f, "OnMouseDown", MouseButtons.Left, 30, 40); Mouse(f, "OnMouseMove", MouseButtons.Left, 80, 70); Mouse(f, "OnMouseMove", MouseButtons.Left, 230, 160);
+                    Mouse(f, "OnMouseDown", MouseButtons.Left, 30, 40); Mouse(f, "OnMouseMove", MouseButtons.Left, 80, 70);
+                    Mouse(f, "OnMouseMove", MouseButtons.Left, 230, 160);
                     Mouse(f, "OnMouseUp", MouseButtons.Left, 230, 160);
-                    Need("výřez: táhnutí myší dá přesný obdélník", f.DialogResult == DialogResult.OK && f.Result == new Rectangle(30, 40, 200, 120), f.Result.ToString());
+                    Need("výřez: táhnutí myší dá přesný obdélník", f.DialogResult == DialogResult.OK && f.Result == new Rectangle(30, 40, 200, 120),
+                        f.Result.ToString());
                 }
                 using (var f = new CaptureForm(shot))
                 {
-                    Mouse(f, "OnMouseDown", MouseButtons.Left, 230, 160); Mouse(f, "OnMouseMove", MouseButtons.Left, 30, 40); Mouse(f, "OnMouseUp", MouseButtons.Left, 30, 40);
+                    Mouse(f, "OnMouseDown", MouseButtons.Left, 230, 160); Mouse(f, "OnMouseMove", MouseButtons.Left, 30, 40);
+                    Mouse(f, "OnMouseUp", MouseButtons.Left, 30, 40);
                     Need("výřez: táhnutí zprava doleva dá stejný obdélník", f.Result == new Rectangle(30, 40, 200, 120), f.Result.ToString());
                 }
                 using (var f = new CaptureForm(shot))
@@ -319,7 +352,8 @@ namespace PaintBoy
                 }
                 using (var f = new CaptureForm(shot))
                 {
-                    typeof(CaptureForm).GetMethod("OnKeyDown", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(f, new object[] { new KeyEventArgs(Keys.Enter) });
+                    typeof(CaptureForm).GetMethod("OnKeyDown", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(f,
+                        new object[] { new KeyEventArgs(Keys.Enter) });
                     Need("výřez: Enter vezme všechno", f.DialogResult == DialogResult.OK && f.Result == new Rectangle(0, 0, 400, 300), f.Result.ToString());
                 }
             }
