@@ -27,7 +27,7 @@ namespace PaintBoy.UI
 
         static Font Make(string name, float pt, FontStyle st)
         {
-            try { var f = new Font(name, pt, st); if (f.Name == name || Environment.OSVersion.Platform != PlatformID.Win32NT) return f; } catch { }
+            try { var f = new Font(name, pt, st); if (f.Name == name || Environment.OSVersion.Platform != PlatformID.Win32NT) return f; } catch { }      // písmo chybí, zkusí se další v pořadí
             return new Font(SystemFonts.MessageBoxFont.FontFamily, pt, st);
         }
 

@@ -192,7 +192,7 @@ namespace PaintBoy.Core
                 }
                 if (IsTiffAt(img, 0) && img[0] == 'I') return AppendToTiff(img, w, h);
             }
-            catch { }
+            catch { }      // údaje fotky se nepodařilo složit: obrázek se uloží bez nich
             return img;
         }
 

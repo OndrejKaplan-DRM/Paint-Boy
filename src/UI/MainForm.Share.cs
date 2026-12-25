@@ -92,7 +92,7 @@ namespace PaintBoy.UI
                     foreach (var d in Directory.GetDirectories(root))
                         if (Directory.GetCreationTime(d) < DateTime.Now.AddDays(-1)) Directory.Delete(d, true);
             }
-            catch { }
+            catch { }      // staré dočasné soubory uklidí příští tažení
             string dir = Path.Combine(root, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
             Directory.CreateDirectory(dir);
             string name = string.Concat((Path.GetFileNameWithoutExtension(title ?? "") ?? "").Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
@@ -138,7 +138,7 @@ namespace PaintBoy.UI
         /// <summary>Zapíše zálohu, když je obrázek neuložený a od minula změněný (ne uprostřed tahu myší).</summary>
         public bool Autosave()
         {
-            if (doc == null || !doc.Dirty || doc.Version == autosaved) return false;
+            if (doc == null || !doc.Dirty || doc.Version == autosaved && !Recovery.Failed) return false;
             if (MouseButtons != MouseButtons.None || (tool?.Busy ?? false)) return false;
             if (!Recovery.SaveAsync(Raster.Copy(doc.Bmp, doc.Bounds), doc.Path, doc.Title)) return false;
             autosaved = doc.Version;

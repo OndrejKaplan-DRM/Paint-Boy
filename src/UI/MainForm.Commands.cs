@@ -53,8 +53,8 @@ namespace PaintBoy.UI
             Add("Úpravy", "restore", "Obnovit zahozené kroky", "history", Keys.None, RestoreBranch, () => doc.History.HasAbandoned);
             Add("Úpravy", "reedit", "Upravit poslední objekt", "text", Keys.F2, ReeditCmd);
             Add("Úpravy", "cut", "Vyjmout", "cut", Keys.Control | Keys.X, CutCmd, () => HasSel);
-            Add("Úpravy", "copy", "Kopírovat (bez výběru celý obrázek)", "copy", Keys.Control | Keys.C, CopyCmd);
-            Add("Úpravy", "copyall", "Kopírovat celý obrázek", "copy", Keys.Control | Keys.Shift | Keys.C, () => { tool?.Commit(); CopyImage(Raster.Copy(doc.Bmp, doc.Bounds), "celý obrázek"); });
+            Add("Úpravy", "copy", "Kopírovat (bez výběru celý obrázek)", "copy", Keys.Control | Keys.C, () => CopyCmd());
+            Add("Úpravy", "copyall", "Kopírovat celý obrázek", "copy", Keys.Control | Keys.Shift | Keys.C, () => { tool?.Commit(); CopyImage(doc.Bmp, "celý obrázek"); });
             Add("Úpravy", "paste", "Vložit", "paste", Keys.Control | Keys.V, PasteCmd);
             Add("Úpravy", "pastenew", "Vložit jako nový obrázek", "paste", Keys.Control | Keys.Shift | Keys.V, PasteNewCmd);
             Add("Úpravy", "selectall", "Vybrat vše", "select", Keys.Control | Keys.A, () => { SelectTool("select"); Sel.SelectAll(); });
@@ -396,25 +396,25 @@ namespace PaintBoy.UI
             Status("Není co upravit: poslední objekt je překrytý dalším krokem nebo žádný není");
         }
 
-        void CopyCmd()
+        bool CopyCmd()
         {
             var b = Sel?.CopyContent();
-            if (b != null) { CopyImage(b, "výběr"); return; }
+            if (b != null) using (b) return CopyImage(b, "výběr");
             tool?.Commit();
-            CopyImage(Raster.Copy(doc.Bmp, doc.Bounds), "celý obrázek");
+            return CopyImage(doc.Bmp, "celý obrázek");
         }
 
-        void CopyImage(Bitmap b, string what)
+        /// <summary>False = schránku drží jiný program a je v ní pořád to, co předtím; kdo volá, nesmí tvrdit, že je zkopírováno.</summary>
+        bool CopyImage(Bitmap b, string what)
         {
-            try { ImageIO.ToClipboard(b); Status($"Zkopírován {what} ({b.Width} × {b.Height}) – vlož ho kamkoli Ctrl+V"); clipHasImage = true; RememberClip(); }
-            catch (Exception) { Status("Schránku teď používá jiný program, zkus to znovu"); }
+            try { ImageIO.ToClipboard(b); Status($"Zkopírován {what} ({b.Width} × {b.Height}) – vlož ho kamkoli Ctrl+V"); clipHasImage = true; RememberClip(); return true; }
+            catch (Exception) { Status("NEZKOPÍROVÁNO: schránku právě drží jiný program, zkus to za chvíli znovu"); return false; }
         }
 
         void CutCmd()
         {
             if (!HasSel) return;
-            CopyCmd();
-            Sel.Delete();
+            if (CopyCmd()) Sel.Delete();                // bez kopie se nic nemaže
         }
 
         void PasteCmd()
@@ -422,8 +422,9 @@ namespace PaintBoy.UI
             var b = ImageIO.FromClipboard(out _);
             if (b == null)
             {
-                if (tool is TextTool tt && tt.Editing && Clipboard.ContainsText()) { tt.InsertText(Clipboard.GetText()); return; }
-                Status("Ve schránce není obrázek"); return;
+                string why = ImageIO.ClipboardProblem;
+                if (tool is TextTool tt && tt.Editing && ImageIO.ClipboardText() is string text) { tt.InsertText(text); return; }
+                Status(why); return;
             }
             tool?.Commit();
             if (doc.Scratch && doc.Untouched) { SetDoc(new Doc(b)); Status($"Vloženo ze schránky {b.Width} × {b.Height}"); return; }
@@ -443,7 +444,7 @@ namespace PaintBoy.UI
         void PasteNewCmd()
         {
             var b = ImageIO.FromClipboard(out _);
-            if (b == null) { Status("Ve schránce není obrázek"); return; }
+            if (b == null) { Status(ImageIO.ClipboardProblem); return; }
             if (!(doc.Scratch && doc.Untouched) && !AskSave()) { b.Dispose(); return; }
             SetDoc(new Doc(b));
             Status($"Nový obrázek ze schránky {b.Width} × {b.Height}");

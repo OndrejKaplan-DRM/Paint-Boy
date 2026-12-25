@@ -107,7 +107,7 @@ namespace PaintBoy
         {
             if (exiting)
             {   // okno je už zavřené a obraz uložený nebo zahozený: pozdní chybu (úklid knihoven při konci) jen zapsat, žádné okno
-                try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "PaintBoy-chyby.log"), DateTime.Now + " (při ukončení)\n" + ex + "\n\n"); } catch { }
+                try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "PaintBoy-chyby.log"), DateTime.Now + " (při ukončení)\n" + ex + "\n\n"); } catch { }      // chybu při konci už není komu hlásit
                 return;
             }
             string saved = null;
@@ -119,10 +119,10 @@ namespace PaintBoy
             catch { saved = null; }
             string msg = "Paint-Boy narazil na chybu:\n\n" + ex?.Message +
                          (saved != null ? "\n\nRozdělaný obrázek je uložený ve složce obnovy a Paint-Boy ti ho při příštím spuštění nabídne:\n" + saved : "") + "\n\n" + ex?.StackTrace;
-            try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "PaintBoy-chyby.log"), DateTime.Now + "\n" + ex + "\n\n"); } catch { }
+            try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "PaintBoy-chyby.log"), DateTime.Now + "\n" + ex + "\n\n"); } catch { }      // chybu i tak ukáže okno níž
             if (Opt?.SelfTestDir != null || Opt?.ProbeFile != null)
             {
-                try { Directory.CreateDirectory(Opt.SelfTestDir ?? Path.GetTempPath()); File.WriteAllText(Path.Combine(Opt.SelfTestDir ?? Path.GetTempPath(), "crash.txt"), ex?.ToString()); } catch { }
+                try { Directory.CreateDirectory(Opt.SelfTestDir ?? Path.GetTempPath()); File.WriteAllText(Path.Combine(Opt.SelfTestDir ?? Path.GetTempPath(), "crash.txt"), ex?.ToString()); } catch { }      // zkouška pozná pád i podle návratového kódu
                 Environment.Exit(3);
             }
             MessageBox.Show(msg, "Paint-Boy – chyba", MessageBoxButtons.OK, MessageBoxIcon.Error);

@@ -20,7 +20,7 @@ namespace PaintBoy.UI
             if (doc == null || palette == null) return;
             if (!ReferenceEquals(infoDoc, doc)) { infoDoc = doc; infoColors = -1; infoAlpha = false; infoVersion = -1; }
             long bytes = -1;
-            if (doc.Path != null) try { var fi = new FileInfo(doc.Path); if (fi.Exists) bytes = fi.Length; } catch { }
+            if (doc.Path != null) try { var fi = new FileInfo(doc.Path); if (fi.Exists) bytes = fi.Length; } catch { }      // odpojený disk: údaj o velikosti se neukáže
             palette.SetInfo(ImageInfo.Size(doc, infoColors, infoAlpha), ImageInfo.File(doc, bytes), doc.Path ?? Output.Dir);
             if (infoVersion == doc.Version) return;
             if (infoTimer == null)

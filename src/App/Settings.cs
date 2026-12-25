@@ -188,9 +188,9 @@ namespace PaintBoy.App
                 foreach (var d in Schema)
                     if (now.TryGetValue(d.Key, out var v) && v != d.Default) sb.Append(d.Key).Append('=').Append(v).Append("\r\n");
                 Core.SafeFile.Write(FilePath, new UTF8Encoding(false).GetBytes(sb.ToString()), flush: false);
-                touched.Clear();
+                touched.Clear(); Trouble.Over("nastavení");
             }
-            catch { /* nastavení nesmí shodit program */ }
+            catch (Exception ex) { Trouble.Say("nastavení", $"Nastavení se zatím nepodařilo uložit, zkusí se to znovu při zavření: {ex.Message}"); }     // program tím nespadne
         }
 
         public static string Str(string key)

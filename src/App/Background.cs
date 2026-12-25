@@ -77,9 +77,9 @@ namespace PaintBoy.App
 
         public static void Release()
         {
-            try { wait?.Unregister(null); } catch { }
+            try { wait?.Unregister(null); } catch { }      // konec programu, Windows po něm uklidí samy
             wait = null;
-            try { mutex?.ReleaseMutex(); } catch { }
+            try { mutex?.ReleaseMutex(); } catch { }      // zámek drží jiné vlákno nebo už je volný; s koncem procesu zmizí
             mutex?.Dispose(); mutex = null;
             showEvent?.Dispose(); showEvent = null;
         }

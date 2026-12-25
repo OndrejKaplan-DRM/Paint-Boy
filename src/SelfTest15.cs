@@ -86,7 +86,7 @@ namespace PaintBoy
                 for (IntPtr h = IntPtr.Zero; (h = FindWindowEx(IntPtr.Zero, h, "#32770", null)) != IntPtr.Zero;) { GetWindowThreadProcessId(h, out uint pid); if (pid == (uint)Process.GetCurrentProcess().Id) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }
                 Pump(); System.Threading.Thread.Sleep(100);
             }
-            if (File.Exists(f)) try { File.Delete(f); } catch { }
+            if (File.Exists(f)) try { File.Delete(f); } catch { }      // úklid zkoušky
             return res;
         }
 
@@ -133,7 +133,7 @@ namespace PaintBoy
                         $"{(bad.Count > 0 ? "CHYBÍ: " + string.Join(", ", bad) + " · " : "")}Koš {bin0} → {bin1} → {bin2} · {status} · {string.Join(", ", files)}{(asked.Count > 0 ? " · otázky: " + string.Join(" | ", asked) : "")}");
                     if (off) using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(bin, true)) k.DeleteValue("NukeOnDelete", false);
                     F.NewBlank(100, 80, Color.White); D.MarkSaved();
-                    try { Directory.Delete(box, true); } catch { }
+                    try { Directory.Delete(box, true); } catch { }      // úklid zkoušky
                 }
             }
             finally { Dialogs.AskHook = null; Settings.Set("out.name", name); Settings.Set("out.keep.days", days); Settings.Set("out.keep.count", count); }

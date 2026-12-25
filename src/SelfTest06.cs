@@ -86,10 +86,11 @@ namespace PaintBoy
             }
         }
 
+        /// <summary>Čeká nejvýš čtyři vteřiny, až podmínka platí; po splnění ji už znovu nevolá.</summary>
         static bool WaitFor(Func<bool> cond)
         {
-            for (int i = 0; i < 60 && !cond(); i++) { Thread.Sleep(50); Pump(); }
-            return cond();
+            for (int i = 0; i < 100; i++) { if (cond()) return true; Pump(); Thread.Sleep(40); }
+            return false;
         }
 
         /// <summary>Úklid: staré obrázky Paint-Boye do Koše (ve Windows), cizí soubor zůstane; jinde se nemaže nic.</summary>
@@ -106,7 +107,7 @@ namespace PaintBoy
                 Need("úklid: staré obrázky Paint-Boye do Koše, nový a cizí soubor zůstanou", n == 4 && ours.All(p => !File.Exists(p)) && File.Exists(foreign) && File.Exists(fresh), n.ToString());
             else
                 Need("úklid mimo Windows nic nemaže (Koš jen ve Windows)", n == -1 && ours.All(File.Exists));
-            try { Directory.Delete(dir, true); } catch { }
+            try { Directory.Delete(dir, true); } catch { }      // úklid zkoušky
         }
     }
 }

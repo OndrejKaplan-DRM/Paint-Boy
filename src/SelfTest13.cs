@@ -62,12 +62,12 @@ namespace PaintBoy
                         finally
                         {
                             var w = FindWindow(null, "Zkušební dlouhá stránka"); if (w != IntPtr.Zero) PostMessage(w, 0x10, IntPtr.Zero, IntPtr.Zero);
-                            if (!p.WaitForExit(6000)) try { p.Kill(); } catch { }
+                            if (!p.WaitForExit(6000)) try { p.Kill(); } catch { }      // proces mezitím skončil sám
                             Thread.Sleep(500);
                         }
                 }
             }
-            finally { F.WindowState = state; F.Activate(); Pump(); try { Directory.Delete(tmp, true); } catch { } }
+            finally { F.WindowState = state; F.Activate(); Pump(); try { Directory.Delete(tmp, true); } catch { } }      // úklid zkoušky
         }
 
         /// <summary>Barevná značka na začátku každého řádku nese jeho číslo: sloupec značek musí dát 0, 1, 2 … s přesným rozestupem.</summary>

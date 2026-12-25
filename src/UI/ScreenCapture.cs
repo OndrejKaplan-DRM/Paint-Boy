@@ -168,7 +168,7 @@ namespace PaintBoy.UI
 
         public TruePixels()
         {
-            try { old = SetThreadDpiAwarenessContext((IntPtr)(-4)); if (old == IntPtr.Zero) old = SetThreadDpiAwarenessContext((IntPtr)(-3)); } catch { }
+            try { old = SetThreadDpiAwarenessContext((IntPtr)(-4)); if (old == IntPtr.Zero) old = SetThreadDpiAwarenessContext((IntPtr)(-3)); } catch { }      // Windows starší než 10 (1607): bez přepnutí
         }
 
         public void Dispose() { if (old != IntPtr.Zero) SetThreadDpiAwarenessContext(old); }

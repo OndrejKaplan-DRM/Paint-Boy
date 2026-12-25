@@ -28,7 +28,8 @@ namespace PaintBoy.UI
 
         /// <summary>O co by soubor přišel, kdyby se přes něj uložil otevřený obrázek; null = o nic.</summary>
         string LossIfOver(string path) =>
-            doc.Frames > 1 ? $"Soubor má {doc.Frames} snímků a Paint-Boy otevřel jen první. Přepsáním by se ostatní ztratily."
+            doc.Frames == 0 ? "Soubor při otevření zálohy nešel přečíst, takže není jisté, o co by přišel."
+            : doc.Frames > 1 ? $"Soubor má {doc.Frames} snímků a Paint-Boy otevřel jen první. Přepsáním by se ostatní ztratily."
             : doc.Info?.Deep == true ? "Soubor má 16 bitů na barvu a Paint-Boy ukládá 8. Přepsáním by ztratil jemné odstíny."
             : !ImageIO.CanSave(path) ? $"Do formátu {Path.GetExtension(path)} Windows zapisovat neumí." : null;
 
@@ -135,16 +136,17 @@ namespace PaintBoy.UI
                 bool mine = doc.Own && SamePath(path, doc.Path) && doc.Stamp.Matches(path);
                 string backup = File.Exists(path) && !mine
                     ? Output.NextPath(Path.GetDirectoryName(Path.GetFullPath(path)), $"{Path.GetFileNameWithoutExtension(path)}_puvodni-{DateTime.Now:yyyyMMdd-HHmmss}", Path.GetExtension(path)) : null;
-                ImageIO.Save(doc.Bmp, path, Settings.Int("jpeg.quality"), backup, Settings.Bool("save.info") ? doc.Info : null);
-                string old = null;
-                if (backup != null && File.Exists(backup)) old = Tidy.Recycle(new[] { backup }) && !File.Exists(backup) ? "původní obsah je v Koši" : "původní obsah zůstal jako " + Path.GetFileName(backup);
+                string note = ImageIO.Save(doc.Bmp, path, Settings.Int("jpeg.quality"), backup, Settings.Bool("save.info") ? doc.Info : null)
+                    ? null : $"bez údajů fotky (datum, přístroj), {Path.GetExtension(path).TrimStart('.').ToUpperInvariant()} je neudrží";
+                if (backup != null && File.Exists(backup))
+                    note = (Tidy.Recycle(new[] { backup }) && !File.Exists(backup) ? "původní obsah je v Koši" : "původní obsah zůstal jako " + Path.GetFileName(backup)) + (note != null ? " · " + note : "");
                 doc.Path = path; doc.Own = true; doc.Stamp = FileStamp.Of(path); doc.MarkSaved(); doc.Scratch = false;
                 Recovery.Discard(); autosaved = doc.Version; outSaved = doc.Version;
                 Settings.AddRecent(path);
                 UpdateTitle();
-                Status($"Uloženo: {Path.GetFileName(path)} ({new FileInfo(path).Length / 1024.0:0.#} kB)" + (old != null ? " · " + old : ""));
+                Status($"Uloženo: {Path.GetFileName(path)} ({new FileInfo(path).Length / 1024.0:0.#} kB)" + (note != null ? " · " + note : ""));
                 stSave.Text = "✓ Uloženo"; stSave.ToolTipText = path + " · klik otevře složku";
-                canvas.Toast(toast ?? "✓ Uloženo: " + (doc.AutoNamed ? Output.FolderName + "\\" : "") + Path.GetFileName(path) + (old != null ? " · " + old : ""));
+                canvas.Toast(toast ?? "✓ Uloženo: " + (doc.AutoNamed ? Output.FolderName + "\\" : "") + Path.GetFileName(path) + (note != null ? " · " + note : ""));
                 return true;
             }
             catch (Exception ex)
@@ -177,7 +179,7 @@ namespace PaintBoy.UI
             else if (SavesOver) q = $"Uložit změny přes soubor „{doc.Title}“? {OldGoes(doc.Path)}";
             else
             {
-                string next = null; try { next = Path.GetFileName(VersionPath()); } catch { }
+                string next = null; try { next = Path.GetFileName(VersionPath()); } catch { }      // otázka se položí bez jména nové verze
                 q = $"Uložit úpravy obrázku „{doc.Title}“?\n\nAno = nová verze{(next != null ? " „" + next + "“" : "")}, původní soubor zůstane, jak je.";
             }
             return q + (Discarded.On ? $"\nNe = zahodit ({Discarded.Hours} hodin půjde vrátit: Soubor → Vrátit zahozený obrázek)." : "\nNe = zahodit.");
@@ -208,7 +210,7 @@ namespace PaintBoy.UI
         {
             if (original == null || !File.Exists(original)) return new Doc(b) { Recovered = true };
             int frames = 1; PhotoInfo info = null;
-            try { ImageIO.Load(original, out _, out frames, out info).Dispose(); } catch { }
+            try { ImageIO.Load(original, out _, out frames, out info).Dispose(); } catch { frames = 0; }      // nejde přečíst: přepsat ho pak nejde (LossIfOver)
             return new Doc(b, original) { Recovered = true, Frames = frames, Info = info };
         }
 

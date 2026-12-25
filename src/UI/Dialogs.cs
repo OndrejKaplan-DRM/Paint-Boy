@@ -237,7 +237,7 @@ namespace PaintBoy.UI
                 d.Row("Paměť", new Label { Text = $"{doc.Width * (long)doc.Height * 4 / 1048576.0:0.0} MB, historie {doc.History.Bytes / 1048576.0:0.0} MB", AutoSize = true });
                 if (doc.Path != null)
                 {
-                    long len = 0; try { len = new System.IO.FileInfo(doc.Path).Length; } catch { }
+                    long len = 0; try { len = new System.IO.FileInfo(doc.Path).Length; } catch { }      // soubor mezitím zmizel, velikost se neukáže
                     d.Row("Soubor", new Label { Text = doc.Path + $" ({len / 1024.0:0.#} kB)", AutoSize = true, MaximumSize = new Size(Ui.S(320), 0) });
                 }
                 if (Show(d, owner) != DialogResult.OK) return null;

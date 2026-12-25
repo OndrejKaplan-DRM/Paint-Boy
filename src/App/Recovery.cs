@@ -22,6 +22,8 @@ namespace PaintBoy.App
 
         public static string Dir { get; private set; }
         public static string Id { get; private set; }
+        /// <summary>Poslední záloha se nezapsala; další pokus přijde i bez nové změny obrázku.</summary>
+        public static bool Failed { get; private set; }
         static FileStream lockFile;
         static readonly object gate = new object();
         static int busy;
@@ -69,9 +71,15 @@ namespace PaintBoy.App
                     if (meta != lastMeta || !File.Exists(File_(".txt"))) Core.SafeFile.Write(File_(".txt"), new UTF8Encoding(false).GetBytes(meta));
                     lastMeta = meta;
                     using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); Core.SafeFile.Write(File_(".png"), ms.ToArray()); }
+                    Failed = false; Trouble.Over("záloha");
                     return true;
                 }
-                catch { return false; }
+                catch (Exception ex)
+                {
+                    Failed = true;
+                    Trouble.Say("záloha", $"Průběžná záloha se nedaří zapsat, raději práci ulož (Ctrl+S): {ex.Message}");
+                    return false;
+                }
             }
         }
 
@@ -89,7 +97,7 @@ namespace PaintBoy.App
             for (int i = 0; i < 50 && Volatile.Read(ref busy) != 0; i++) Thread.Sleep(40);
             Discard();
             lock (gate) { lockFile?.Dispose(); lockFile = null; TryDelete(File_(".lock")); }
-            try { if (Directory.Exists(Dir) && !Directory.EnumerateFileSystemEntries(Dir).Any()) Directory.Delete(Dir); } catch { }
+            try { if (Directory.Exists(Dir) && !Directory.EnumerateFileSystemEntries(Dir).Any()) Directory.Delete(Dir); } catch { }      // prázdná složka nikomu nevadí
         }
 
         /// <summary>Záznamy instancí, které skončily bez úklidu (pád, vypnutý počítač); nejnovější první.</summary>
@@ -110,7 +118,7 @@ namespace PaintBoy.App
                         if (line.StartsWith("title=")) e.Title = line.Substring(6).Trim();
                     }
                 }
-                catch { }
+                catch { }      // popis nejde přečíst: záloha se nabídne beze jména
                 if (string.IsNullOrEmpty(e.Original)) e.Original = null;
                 res.Add(e);
             }
@@ -130,6 +138,6 @@ namespace PaintBoy.App
             catch { return false; }
         }
 
-        static void TryDelete(string path) { try { if (File.Exists(path)) File.Delete(path); } catch { } }
+        static void TryDelete(string path) { try { if (File.Exists(path)) File.Delete(path); } catch { } }      // zamčený soubor uklidí příští start
     }
 }
