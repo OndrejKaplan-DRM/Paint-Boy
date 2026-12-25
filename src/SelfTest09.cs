@@ -261,8 +261,9 @@ namespace PaintBoy
                 D.Bmp.Size + " " + Raster.Pixel(D.Bmp, 25, 25));
             F.Commands["undo"].Run();
 
-            Run("rotangle", "dialog-otoceni.png", d => Find<NumericUpDown>(d, 0).Value = 90);
-            Need("dialog Otočit o úhel: 90° prohodí rozměry", shown == 1 && D.Width == 300 && D.Height == 400, D.Bmp.Size.ToString());
+            int rows = 0;
+            Run("rotangle", "dialog-otoceni.png", d => { Find<NumericUpDown>(d, 0).Value = 90; rows = All<Button>(d).Where(b => b.Text.EndsWith("°")).Select(b => b.Top).Distinct().Count(); });
+            Need("dialog Otočit o úhel: 90° prohodí rozměry, rychlá tlačítka jsou v jedné řadě", shown == 1 && D.Width == 300 && D.Height == 400 && rows == 1, D.Bmp.Size + $" řad {rows}");
             F.Commands["undo"].Run();
             Need("po dialozích a Zpět je obrázek zase 400 × 300 a čistý", D.Width == 400 && D.Height == 300 && !D.Dirty, D.Bmp.Size + " " + D.Dirty);
 

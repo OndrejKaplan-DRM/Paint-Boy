@@ -55,9 +55,13 @@ namespace PaintBoy.UI
         /// <summary>Stejné místo obrazovky jako minule, bez výběru. Null = místo už na žádném monitoru není.</summary>
         public static Bitmap Repeat(Form owner, bool hideOwner)
         {
-            var vs = SystemInformation.VirtualScreen; var r = Rectangle.Intersect(Last, vs);
-            if (r.Width < 1 || r.Height < 1) return null;
-            r.Offset(-vs.X, -vs.Y);
+            Rectangle r;
+            using (new TruePixels())
+            {
+                var vs = SystemInformation.VirtualScreen; r = Rectangle.Intersect(Last, vs);
+                if (r.Width < 1 || r.Height < 1) return null;
+                r.Offset(-vs.X, -vs.Y);
+            }
             return WithScreen(owner, hideOwner, 0, null, (shot, w) => Raster.Copy(shot, r));
         }
 
@@ -83,9 +87,12 @@ namespace PaintBoy.UI
             try
             {
                 if (hide) { owner.Hide(); Application.DoEvents(); if (delay == 0) Thread.Sleep(260); }
-                if (delay > 0 && !Countdown.Wait(delay)) return null;
-                var list = windows?.Invoke();                       // dřív než překryvné okno, ať není samo v seznamu
-                using (var shot = Grab()) return pick(shot, list);
+                using (new TruePixels())                                // až po schování okna: to patří do měřítka programu
+                {
+                    if (delay > 0 && !Countdown.Wait(delay)) return null;
+                    var list = windows?.Invoke();                       // dřív než překryvné okno, ať není samo v seznamu
+                    using (var shot = Grab()) return pick(shot, list);
+                }
             }
             finally { if (hide) { owner.Show(); owner.WindowState = state; owner.Activate(); } }
         }
@@ -149,6 +156,22 @@ namespace PaintBoy.UI
             [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] public static extern int DwmInt(IntPtr h, int a, out int v, int n);
             [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] public static extern int DwmRect(IntPtr h, int a, out R v, int n);
         }
+    }
+
+    /// <summary>Po dobu výřezu počítá vlákno ve skutečných bodech každého monitoru. Program jinak běží v měřítku, které platilo při
+    /// přihlášení, a monitor s jiným měřítkem (notebook 125 % + monitor 100 %, dokování) by mu Windows přepočítaly: snímek by byl
+    /// rozmazaný a jinak velký a okno pod myší by nesedělo. Starší Windows než 10 (1607) to neumějí, tam se nic nemění.</summary>
+    sealed class TruePixels : IDisposable
+    {
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+        readonly IntPtr old;
+
+        public TruePixels()
+        {
+            try { old = SetThreadDpiAwarenessContext((IntPtr)(-4)); if (old == IntPtr.Zero) old = SetThreadDpiAwarenessContext((IntPtr)(-3)); } catch { }
+        }
+
+        public void Dispose() { if (old != IntPtr.Zero) SetThreadDpiAwarenessContext(old); }
     }
 
     /// <summary>Odpočet před výřezem: malé okénko dole v rohu, které nebere zaměření, takže otevřená nabídka zůstane otevřená. Klik na něj výřez zruší.</summary>

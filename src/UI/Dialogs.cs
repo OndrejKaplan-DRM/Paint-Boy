@@ -186,20 +186,20 @@ namespace PaintBoy.UI
 
         public static (double angle, bool expand)? RotateAngle(IWin32Window owner, Bitmap bmp, bool selection)
         {
-            using (var d = new Dlg(selection ? "Otočit výběr o úhel" : "Otočit obrázek o úhel", 220))
+            using (var d = new Dlg(selection ? "Otočit výběr o úhel" : "Otočit obrázek o úhel", 260))
             {
                 var ang = d.Row("Úhel (°, + doprava)", Num(-360, 360, 0, 1));
                 ang.Increment = 0.5m;
-                var quick = new FlowLayoutPanel { AutoSize = true, Width = Ui.S(220) };
+                var quick = new FlowLayoutPanel { AutoSize = true, Width = Ui.S(260) };
                 foreach (var v in new[] { -90, -15, -1, 1, 15, 90 })
                 {
-                    var b = new Button { Text = (v > 0 ? "+" : "") + v + "°", AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(1) };
+                    var b = new Button { Text = (v > 0 ? "+" : "") + v + "°", Size = Ui.Sz(41, 25), Margin = new Padding(1) };
                     b.Click += (s, e) => ang.Value = Math.Max(-360, Math.Min(360, ang.Value + v));
                     quick.Controls.Add(b);
                 }
                 d.Row("", quick);
                 var expand = d.Row("", new CheckBox { Text = "Zvětšit plátno, aby se nic neořízlo", Checked = true, AutoSize = true, Enabled = !selection });
-                var preview = d.Row("Náhled", new Panel { Width = Ui.S(220), Height = Ui.S(150), BackColor = Theme.Desk });
+                var preview = d.Row("Náhled", new Panel { Width = Ui.S(260), Height = Ui.S(150), BackColor = Theme.Desk });
                 using (var thumb = Raster.Resize(bmp, Math.Max(1, Math.Min(bmp.Width, 200)), Math.Max(1, (int)(Math.Min(bmp.Width, 200) * (double)bmp.Height / bmp.Width)), true))
                 {
                     preview.Paint += (s, e) =>
