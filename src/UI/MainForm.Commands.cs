@@ -126,6 +126,12 @@ namespace PaintBoy.UI
             return b;
         }
 
+        /// <summary>Málo používané varianty nástrojů v podnabídkách: celá nabídka Nástroje se tak na T460 (1080 px při 125 %) vejde pod lištu.</summary>
+        static readonly (string name, string[] ids)[] MoreTools =
+        {
+            ("Další šipky a čáry", new[] { "arrowcurve", "arrowwave", "curve", "wave" }), ("Další tvary", new[] { "polygon", "shape" }), ("Další značky", new[] { "warn", "question" }),
+        };
+
         void BuildMenu()
         {
             menu.Renderer = Renderer;
@@ -154,18 +160,30 @@ namespace PaintBoy.UI
             Top("&Obrázek", "cropsel", "trim", "-", "resize", "canvas", "border", "-", "rotr", "rotl", "rot180", "rotangle", "fliph", "flipv", "-", "invert", "gray");
             var tm = ToolsMenu = new ToolStripMenuItem("&Nástroje");
             var listed = toolGroups.SelectMany(g => g).ToList();
-            foreach (var g in toolGroups.Select(x => (IEnumerable<Tool>)x).Concat(new[] { tools.Where(t => !listed.Contains(t)) }))
+            foreach (var g in toolGroups.Select(x => (IEnumerable<Tool>)x).Concat(new[] { tools.Where(t => !listed.Contains(t)) }).Where(x => x.Any()))
             {
                 if (tm.DropDownItems.Count > 0) tm.DropDownItems.Add(new ToolStripSeparator());
+                ToolStripMenuItem more = null;
                 foreach (var t in g)
                 {
                     var tt = t; var c = cmds["t." + t.Id];
                     var mi = new ToolStripMenuItem(t.Name, t.Image(Ui.S(18)), (s, e) => SelectTool(tt)) { ShortcutKeyDisplayString = c.KeyText, Tag = c };
                     c.Items.Add(mi);
-                    tm.DropDownItems.Add(mi);
+                    var family = MoreTools.FirstOrDefault(f => f.ids.Contains(t.Id));
+                    if (family.ids == null) { tm.DropDownItems.Add(mi); continue; }
+                    if (more == null) more = new ToolStripMenuItem(family.name) { Image = t.Image(Ui.S(18)) };
+                    more.DropDownItems.Add(mi);
                 }
+                if (more != null) tm.DropDownItems.Add(more);
             }
-            tm.DropDownOpening += (s, e) => { foreach (var mi in tm.DropDownItems.OfType<ToolStripMenuItem>()) mi.Checked = mi.Text == tool?.Name; };
+            tm.DropDownOpening += (s, e) =>
+            {
+                foreach (var mi in tm.DropDownItems.OfType<ToolStripMenuItem>())
+                {
+                    foreach (var sub in mi.DropDownItems.OfType<ToolStripMenuItem>()) sub.Checked = sub.Text == tool?.Name;
+                    mi.Checked = mi.Text == tool?.Name || mi.DropDownItems.OfType<ToolStripMenuItem>().Any(x => x.Checked);
+                }
+            };
             menu.Items.Add(tm);
             Top("&Barvy", "swap", "more", "custom", "-", "palreset");
             Top("&Zobrazení", "zoomin", "zoomout", "fit", "actual", "-", "history", "gallery");

@@ -75,6 +75,7 @@ namespace PaintBoy
             if (part == "" || part == "2") { Steps09(); Steps12(); SymbolSheet(); }
             if (part == "" || part == "3") Steps10();
             if (part == "" || part == "4" || part == "5") Steps11(part != "5", part != "4");
+            MixedScale();                                                  // jen v CI a až nakonec: přepíná měřítko obrazovky
             times["cast" + part + "_s"] = Math.Round(sw.Elapsed.TotalSeconds, 1);
         }
 

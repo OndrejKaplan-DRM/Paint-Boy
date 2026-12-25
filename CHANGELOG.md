@@ -1,5 +1,18 @@
 # Změny
 
+## 1.1.1 – 2026-12-25
+
+- **Nápověda (F1) je čitelná a jde v ní hledat.** Dřív byly dlouhé řádky uříznuté u pravého okraje a muselo se posouvat do stran.
+  Text se teď zalamuje na šířku okna, klávesy mají vlastní sloupec, nadpisy jsou vidět a pole nahoře nechá jen řádky k tomu,
+  co hledáš (i lidovými slovy). Esc smaže hledání a pak okno zavře; dřív Esc nedělal nic.
+- **Ostrý výřez i na monitoru s jiným měřítkem** (třeba notebook 125 % a vedle monitor 100 %, nebo po připojení k doku). Windows by
+  programu takový monitor přepočítaly, takže by snímek byl rozmazaný, jinak velký a zvýrazněné okno by nesedělo. Výřez teď počítá
+  ve skutečných bodech každého monitoru; platí i pro stejné místo znovu, dlouhou stránku a celou obrazovku.
+- **Snímek celé obrazovky se otevře tak, že je vidět celý.** Dřív měl vždycky zbytečný svislý posuvník a uříznutá spodní táhla.
+- **Nabídka Nástroje je kratší:** na T460 byla vyšší než místo pod lištou. Méně používané nástroje jsou v podnabídkách
+  Další šipky a čáry, Další tvary a Další značky; klávesy, panel, galerie i hledání příkazů zůstaly.
+- Otočit o úhel: rychlá tlačítka jsou v jedné řadě.
+
 ## 1.1.0 – 2026-12-25
 
 Druhá část nočního zadání: co lidem na nástrojích na snímky chybí (docs/RESERSE.md, oddíl 6). Lišta se nemění, všechno je v nabídkách.

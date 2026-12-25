@@ -16,13 +16,17 @@
 
 ## Další kroky (návrhy, neschválené)
 - [ ] Shift+táhnutí u šipky rovnou do oblouku? Teď prohnutí jen prostředním táhlem (konvence Excalidraw) – zeptat se po zkoušce.
-- [ ] Per-monitor DPI (dva monitory s jiným měřítkem); teď systémové DPI.
+- [ ] Okno Paint-Boye na druhém monitoru s jiným měřítkem Windows zvětší nebo zmenší (písmo je tam méně ostré). Výřezy jsou od 1.1.1 přesné
+      (`TruePixels`); přepočet celého okna podle monitoru by znamenal přepsat `Ui.S` ve všech lištách.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
 - [ ] Zkouška příkazu Otevřít složku výstupů (spouští Průzkumníka; v hromadné zkoušce příkazů vynechaný).
 - [ ] Ukládání na skutečnou flashku a síťový disk (náhradní cesta bez výměny souboru má od 1.0 test, skutečné zařízení v CI není).
 - [ ] Údaje fotky z HEIC (Windows kodek) – neověřeno, zda je předá.
 - [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 1.1.1 (2026-12-25)
+- [x] Nápověda F1 se zalamuje a jde v ní hledat (`UI/Help.cs`), přesný výřez na monitoru s jiným měřítkem, na velikost okna bez posuvníku, kratší nabídka Nástroje.
 
 ## Hotovo v 1.1.0 (2026-12-25)
 - [x] Výřez dlouhé stránky (`Core/Stitch.cs`, `UI/ScrollCapture.cs`), výřez okna klikem, stejné místo znovu, výřez se zpožděním.

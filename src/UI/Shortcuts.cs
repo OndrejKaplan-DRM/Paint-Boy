@@ -62,7 +62,8 @@ namespace PaintBoy.UI
         }
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, string l);
-        static void Cue(TextBox t, string text)
+        /// <summary>Šedý text v prázdném poli (jen Windows).</summary>
+        internal static void Cue(TextBox t, string text)
         {
             if (Environment.OSVersion.Platform != PlatformID.Win32NT) return;
             t.HandleCreated += (s, e) => { try { SendMessage(t.Handle, 0x1501, (IntPtr)1, text); } catch { } };   // EM_SETCUEBANNER

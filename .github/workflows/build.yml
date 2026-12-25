@@ -45,7 +45,8 @@ jobs:
           ls -la dist/PaintBoy dist/PaintBoy-win.zip > out/velikost.txt
       - name: zkouška ve skutečném okně
         shell: pwsh
-        env:   # výřez dlouhé stránky se zkouší i ve skutečných prohlížečích (jen tady, běžná zkouška cizí programy nespouští)
+        env:   # jen tady: skutečné prohlížeče u dlouhé stránky a přepnutí měřítka obrazovky (běžná zkouška cizí programy ani systém nemění)
+          PAINTBOY_ZMENA_MERITKA: '1'
           PAINTBOY_PROHLIZEC: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe;C:\Program Files\Google\Chrome\Application\chrome.exe'
         run: |
           $out = Join-Path $PWD 'out\selftest'

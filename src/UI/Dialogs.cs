@@ -1,4 +1,4 @@
-// Dialogy: nový obrázek, velikost obrázku, velikost plátna s náhledem ořezu, otočení o úhel, vlastnosti (DPI), nápověda.
+// Dialogy: nový obrázek, velikost obrázku, velikost plátna s náhledem ořezu, otočení o úhel, vlastnosti (DPI), rámeček; nápověda je v Help.cs.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -186,20 +186,20 @@ namespace PaintBoy.UI
 
         public static (double angle, bool expand)? RotateAngle(IWin32Window owner, Bitmap bmp, bool selection)
         {
-            using (var d = new Dlg(selection ? "Otočit výběr o úhel" : "Otočit obrázek o úhel", 220))
+            using (var d = new Dlg(selection ? "Otočit výběr o úhel" : "Otočit obrázek o úhel", 260))
             {
                 var ang = d.Row("Úhel (°, + doprava)", Num(-360, 360, 0, 1));
                 ang.Increment = 0.5m;
-                var quick = new FlowLayoutPanel { AutoSize = true, Width = Ui.S(220) };
+                var quick = new FlowLayoutPanel { AutoSize = true, Width = Ui.S(260) };
                 foreach (var v in new[] { -90, -15, -1, 1, 15, 90 })
                 {
-                    var b = new Button { Text = (v > 0 ? "+" : "") + v + "°", AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(1) };
+                    var b = new Button { Text = (v > 0 ? "+" : "") + v + "°", Size = Ui.Sz(41, 25), Margin = new Padding(1) };
                     b.Click += (s, e) => ang.Value = Math.Max(-360, Math.Min(360, ang.Value + v));
                     quick.Controls.Add(b);
                 }
                 d.Row("", quick);
                 var expand = d.Row("", new CheckBox { Text = "Zvětšit plátno, aby se nic neořízlo", Checked = true, AutoSize = true, Enabled = !selection });
-                var preview = d.Row("Náhled", new Panel { Width = Ui.S(220), Height = Ui.S(150), BackColor = Theme.Desk });
+                var preview = d.Row("Náhled", new Panel { Width = Ui.S(260), Height = Ui.S(150), BackColor = Theme.Desk });
                 using (var thumb = Raster.Resize(bmp, Math.Max(1, Math.Min(bmp.Width, 200)), Math.Max(1, (int)(Math.Min(bmp.Width, 200) * (double)bmp.Height / bmp.Width)), true))
                 {
                     preview.Paint += (s, e) =>
@@ -247,49 +247,7 @@ namespace PaintBoy.UI
 
         public static void Help(MainForm f)
         {
-            string K(string id) => f.Commands.TryGetValue(id, out var c) && c.Keys != Keys.None ? c.KeyText : "–";
-            var lines = new List<string> { "PAINT-BOY – rychlé kreslení a popisky do snímků obrazovky", "",
-                $"Nejrychlejší cesta: Win+Shift+S (výstřižek Windows) → Paint-Boy (obrázek ze schránky se vloží sám) → ořez ({K("t.crop")}) → šipka ({K("t.arrow")}), bublina ({K("t.bubble")}) → Hotovo ({K("done")}): zkopíruje a uloží.",
-                $"Hotovo ({K("done")}) a Ctrl+S uloží nový obrázek do Stažené soubory\\{Output.FolderName} jako PaintBoyPic-datum.png bez dialogu; při zavření se Paint-Boy vždy zeptá.",
-                $"Otevřený soubor se nikdy nepřepíše sám: {K("save")} uloží vedle něj novou verzi (foto_v02.0.png). Přepsat ho jde jen příkazem Soubor → Uložit přes původní…, starý obsah pak je v Koši. Zahozený obrázek vrátí Soubor → Vrátit zahozený obrázek (24 hodin).",
-                $"Nevíš, kde co je? {K("findcmd")} a napiš, co chceš udělat (rozmazat, zmenšit, razítko…). Nastavení: {K("settings")}, úplně všechny hodnoty: Soubor → Všechna nastavení…",
-                $"Výřez odkudkoli: {K("globalcapture")} z jakéhokoli okna; klik vezme okno pod myší, tažení oblast. {K("capturelast")} vezme znovu stejné místo, Soubor → Další výřezy: dlouhá stránka (sama se posouvá a složí), se zpožděním (stihneš otevřít nabídku). Se spouštěním s Windows ({K("settings")}) běží Paint-Boy schovaný; zavření okna ho jen schová, úplně ho ukončí Soubor → Konec.",
-                $"Víc obrázků najednou: Otevřít, přetažení do okna nebo Odeslat do v Průzkumníku; každý má vlastní okno, prázdné otevře {K("newwin")}. Soubor → Otevřít v… předá obrázek PicsVieweru, OCR-boyi nebo PDF-boyi ze složky vedle.",
-                $"Klávesy si změníš v záložce Zkratky nahoře ({K("shortcuts")}). Průvodce ({Tutorial.Minutes}, pět typických případů): Nápověda → Průvodce ({K("tutorial")}).", "",
-                "NÁSTROJE (písmeno = klávesa)" };
-            foreach (var t in f.Tools) lines.Add($"  {f.ToolKeyText(t),-8} {t.Name} – {t.Hint}");
-            lines.Add(""); lines.Add("PŘÍKAZY");
-            foreach (var g in f.Commands.Values.Where(c => c.Tool == null).GroupBy(c => c.Group))
-            {
-                lines.Add("  " + g.Key);
-                foreach (var c in g) lines.Add($"    {c.KeyText,-16} {c.Text}" + (c.Bound.Count > 1 ? " (také " + string.Join(", ", c.Bound.Skip(1).Select(Cmd.KeyName)) + ")" : ""));
-            }
-            lines.AddRange(new[] { "", "MYŠ A KLÁVESY",
-                "  Levé tlačítko = barva 1, pravé = barva 2 (u gumy naopak). Každý nástroj si pamatuje svou barvu 1 (šipka, rámeček, text…).",
-                "  Pravé tlačítko na nakresleném objektu (u výběru a nástrojů objektů): Upravit, Kopie vedle, Do popředí, Smazat.",
-                "  Ctrl+kolečko = zoom, kolečko = posun, Shift+kolečko = posun do stran, mezerník+táhnutí nebo prostřední tlačítko = posun.",
-                $"  {K("widthdown")} a {K("widthup")} = tenčí a silnější čára, Alt+1…9 = rychlé barvy (1 červená, 2 černá, 3 bílá, 4 žlutá, 5 zelená, 6 modrá), Tab = předchozí nástroj.",
-                "  Shift = vodorovně, svisle, po 15°, čtverec a kruh. Ctrl+D = kopie výběru nebo objektu kousek vedle.",
-                "  Esc položí objekt nebo zruší výběr, Enter položí, Del smaže, šipky posunou o 1 px (Shift 10 px).",
-                "  Dvojklik na text, bublinu, šipku nebo tvar ho otevře k úpravě (když přes něj nic dalšího nekreslíš).",
-                "  Táhla vpravo a dole od obrázku mění velikost plátna (šrafované se odřízne).",
-                "  Historie (F8): klik na krok vrátí obrázek do toho stavu; když po návratu zpět nakreslíš něco nového, staré kroky jdou obnovit.",
-                "  Galerie vpravo (F9): klik na rodinu použije naposledy zvolený tvar, šipka ▾ ukáže všechny (prohnuté šipky, mnohoúhelníky, nadpisy…).",
-                "  Šipka a čára: prostřední táhlo je prohne do oblouku (zpátky na přímku = zase rovná); u zvlněné táhlo nad vlnou mění výšku vln.",
-                "  Dole u palety: rozměr, DPI, velikost při tisku, počet barev, jméno a složka; klik na 1. řádek = vlastnosti, na 2. = otevře složku.",
-                "  Výběr a laso: díra po přesunu se vyplní barvou okolí (v liště jde přepnout na barvu 2).",
-                "  Mazání jedné barvy: guma v režimu „Jen barvu 1“, nebo výplň v režimu „Všude“ (nahradí barvu v celém obrázku).",
-                "  Tlačítko se šipkou ze rámečku na liště chyť a táhni do Outlooku, Teams nebo složky: přenese obrázek jako PNG.",
-                "  Rozdělaná práce se průběžně zálohuje; po pádu ji Paint-Boy při dalším spuštění nabídne.",
-                "", "Zakrytí: černé pole je bezpečné. Pixelace a rozmazání se u textu dají zpětně uhodnout (Depix).",
-                "", "Nastavení: " + Settings.FilePath + (Settings.Portable ? " (přenosně vedle programu)" : "") });
-            using (var d = new Form { Text = "Paint-Boy – nápověda", Size = Ui.Sz(900, 640), StartPosition = FormStartPosition.CenterParent, Font = Ui.Font, ShowInTaskbar = false })
-            {
-                var box = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Both, WordWrap = false, Font = new Font("Consolas", 9.5f), Text = string.Join("\r\n", lines), BackColor = Theme.Paper };
-                d.Controls.Add(box);
-                d.Shown += (s, e) => box.Select(0, 0);
-                Show(d, f);
-            }
+            using (var d = new HelpForm(f)) Show(d, f);
         }
 
         public static void About(IWin32Window owner)

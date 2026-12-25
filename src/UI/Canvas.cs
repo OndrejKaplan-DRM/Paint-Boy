@@ -66,7 +66,7 @@ namespace PaintBoy.UI
             Doc.Resized += OnDocResized;
             FitOrActual();
             // dlouhá stránka by celá byla nečitelný proužek: otevře se na šířku okna, od začátku (celou ji ukáže Na velikost okna)
-            float wide = Math.Min(1f, (ClientSize.Width - Ui.S(16) * 2) / (float)Doc.Width);
+            float wide = Math.Min(1f, (ClientSize.Width - SystemInformation.VerticalScrollBarWidth - Margin_ * 2 - 1) / (float)Doc.Width);
             if (Doc.Height > Doc.Width * 2 && Zoom < 0.5f && wide > Zoom * 1.5f) { Zoom = Math.Max(Steps[0], wide); scrollX = scrollY = 0; Relayout(); Invalidate(); ViewChanged?.Invoke(); }
         }
 
@@ -154,7 +154,7 @@ namespace PaintBoy.UI
         public float FitZoom()
         {
             if (Doc == null) return 1;
-            int m = Ui.S(16) * 2;
+            int m = Margin_ * 2 + 1;            // stejný okraj jako Relayout, jinak by „na velikost okna“ mělo zbytečný posuvník a uříznutá táhla
             float z = Math.Min((ClientSize.Width - m) / (float)Doc.Width, (ClientSize.Height - m) / (float)Doc.Height);
             return Math.Max(Steps[0], Math.Min(1f, z));
         }

@@ -1,5 +1,23 @@
 # Stav Paint-Boy
 
+## 1.1.1 (2026-12-25)
+
+Opravy, které našel pohled na snímky z Windows a dosud neověřené věci z noci. Lišta ani panel nástrojů se nezměnily.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 51713301897, commit 7628b9e) |
+|---|---|---|
+| Testy jádra | 69 prošlo | 69 prošlo |
+| Zkouška ve skutečném okně | 252/252 | 270/270 |
+| Nápověda F1 (`UI/Help.cs`) | holý text (Mono RichTextBox s více písmy padá) | zalomená na šířku okna, hledání nechá jen řádky k věci |
+| Výřez, když má monitor jiné měřítko než program | — | obrazovka na chvíli přepnutá na 125 %: bez opravy snímek 1536 × 864, s ní 1920 × 1080, okno pod myší přesně a žádný jiný bod; i skutečným dialogem a pro stejné místo znovu |
+| Snímek celé obrazovky na T460 (napodobených 125 %) | bez posuvníků | bez posuvníků, táhla celá |
+| Nabídka Nástroje při napodobených 125 % | — | 790 px z 973 volných (dřív skoro přes celou obrazovku) |
+| Start do 1000 ms | — | 365–393 ms (dva jiné běhy téže noci 454–482 ms) |
+| Velikost | — | exe 788 kB, zip 350 kB |
+
+Neověřeno: dva skutečné monitory vedle sebe (CI má jeden, měřítko se jen přepíná); dlouhá stránka ve Wordu, Outlooku, PDF-boyi, přes
+vzdálenou plochu a při skutečných 125 % na T460. Okno Paint-Boye samo se na monitoru s jiným měřítkem dál jen zvětší nebo zmenší (TODO).
+
 ## 1.1.0 (2026-12-25)
 
 Druhá část desátého zadání: výřezy obrazovky (dlouhá stránka, okno klikem, stejné místo znovu, se zpožděním) a rámeček kolem obrázku.
@@ -227,7 +245,8 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
    `_v02.0` (nastavení `save.version`), zahozený obrázek se drží 24 hodin (`discard.keep`), údaje fotky se přenášejí (`save.info`),
    zvláštní výřezy jsou v podnabídce. Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
    Co znamenala volba „4a“ z 2026-12-17, nevíme (předávka měla jen tři otázky).
-   Kde co je z 1.0 a 1.1: tabulka v `CLAUDE.md` (řádky Ukládání, Údaje fotky, Hledání příkazů, Řada Boy, Výřezy obrazovky).
+   Kde co je z 1.0 a 1.1: tabulka v `CLAUDE.md` (řádky Ukládání, Údaje fotky, Hledání příkazů, Řada Boy, Výřezy obrazovky, Nápověda).
+   Zkoušky jen pro CI zapínají proměnné `PAINTBOY_PROHLIZEC` (Edge a Chrome) a `PAINTBOY_ZMENA_MERITKA=1` (přepne měřítko obrazovky a vrátí ho).
 3. Kde co je z 0.9:
    - otázky a dialogy: `UI/Dialogs.cs` (`Show`, `Ask`, `Common` a jejich náhrady pro zkoušku), zavírání `MainForm.ConfirmClose`
      a `AskSave`, neuložený výřez `Doc.Fresh` (`Core/History.cs`), hlášení Hotovo `MainForm.Quick.cs` → `DoneCmd`;
