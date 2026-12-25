@@ -142,7 +142,7 @@ namespace PaintBoy
             ulong ha = FileHash(att);
             F.Open(att, false); Scribble();
             Need("příloha z dočasné složky: úpravy jdou do složky výstupů, příloha zůstane", F.Save() && Path.GetDirectoryName(D.Path) == Output.Dir && FileHash(att) == ha && File.Exists(D.Path), D.Path + " (výstupy " + testRoot + ")");
-            try { File.Delete(att); File.Delete(D.Path); } catch { }
+            try { File.Delete(att); File.Delete(D.Path); } catch { }      // úklid zkoušky
         }
 
         static void Scribble2() { Use("pencil"); Drag(new PointF(15, 50), new PointF(75, 20)); Pump(); }

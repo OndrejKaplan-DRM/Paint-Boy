@@ -131,7 +131,7 @@ namespace PaintBoy.UI
         void UnregisterHotkeys()
         {
             if (!IsHandleCreated || Environment.OSVersion.Platform != PlatformID.Win32NT) return;
-            for (int i = 0; i < globalIds.Length; i++) try { UnregisterHotKey(Handle, HotId + i); } catch { }
+            for (int i = 0; i < globalIds.Length; i++) try { UnregisterHotKey(Handle, HotId + i); } catch { }      // okno se zavírá, klávesu Windows uvolní samy
         }
 
         /// <summary>Zkouška: pošle oknu stejnou zprávu, jakou pošle Windows po stisku klávesy.</summary>
@@ -166,7 +166,9 @@ namespace PaintBoy.UI
                 ShowFromBackground();                    // i ze schovaného běhu na pozadí
                 if (!(doc.Scratch && doc.Untouched) && !AskSave())
                 {
-                    ImageIO.ToClipboard(shot); clipHasImage = true; RememberClip();
+                    while (!CopyImage(shot, "výřez"))
+                        if (Dialogs.Ask(this, "Výřez se nepodařilo dát do schránky, drží ji jiný program.\n\nZnovu = zkusit to ještě jednou\nZrušit = výřez zahodit" + (Discarded.On ? " (den jde vrátit: Soubor → Vrátit zahozený obrázek)" : ""),
+                                "Paint-Boy", MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning) != DialogResult.Retry) { Discarded.Keep(shot, null, "Výřez obrazovky"); return; }
                     Status($"Výřez {shot.Width} × {shot.Height} je ve schránce – Ctrl+V ho vloží");
                     shot.Dispose();
                     return;
@@ -183,16 +185,19 @@ namespace PaintBoy.UI
         {
             if (tool is CropTool ct && ct.HasRect) ct.Apply();
             tool?.Commit();
-            CopyImage(Raster.Copy(doc.Bmp, doc.Bounds), "celý obrázek");
+            bool copied = CopyImage(doc.Bmp, "celý obrázek");
             bool own = (doc.Path == null || doc.AutoNamed) && !(doc.Scratch && doc.Untouched);       // obrázek, který má Hotovo samo uložit
             string saved = own && OutSaveNow() ? doc.Path : null;
             bool failed = own && saved == null;
-            string msg = saved != null ? $"Zkopírováno a uloženo: {Output.FolderName}\\{Path.GetFileName(saved)}"
+            string msg = !copied ? "NEZKOPÍROVÁNO – schránku drží jiný program a je v ní něco staršího. Zkus Ctrl+C za chvíli"
+                           + (saved != null ? $" · uloženo: {Output.FolderName}\\{Path.GetFileName(saved)}" : failed ? " · ULOŽIT SE TAKY NEPOVEDLO" : "")
+                       : saved != null ? $"Zkopírováno a uloženo: {Output.FolderName}\\{Path.GetFileName(saved)}"
                        : failed ? "Zkopírováno do schránky, ale ULOŽIT SE NEPOVEDLO – složka výstupů není dostupná (Ctrl+S uloží jinam)"
                        : "Zkopírováno do schránky" + (doc.Path != null ? (doc.Own ? " · soubor aktualizuje Ctrl+S" : " · Ctrl+S uloží novou verzi, původní soubor zůstane") : "");
-            Status("Hotovo: " + msg);
-            canvas.Toast((failed ? "⚠ " : "✓ ") + msg);
-            if (Settings.Bool("done.minimize") && opt.SelfTestDir == null) WindowState = FormWindowState.Minimized;
+            bool ok = copied && !failed;
+            Status((ok ? "Hotovo: " : "") + msg);
+            canvas.Toast((ok ? "✓ " : "⚠ ") + msg);
+            if (ok && Settings.Bool("done.minimize") && opt.SelfTestDir == null) WindowState = FormWindowState.Minimized;
         }
 
         // ---- Ctrl+D ----

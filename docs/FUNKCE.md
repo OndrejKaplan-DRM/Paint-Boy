@@ -40,7 +40,7 @@ Snímek obrazovky → šipka a text → do mailu nebo Teams během pár vteřin:
 3. Vlevo nahoře **Šipka** (A; prostřední táhlo ji prohne), **Číslo v kruhu**, **Zvýrazňovač**, **Obdélník** (R), **Text** (T);
    barva 1 je výchozí červená (jinak Alt+1). **Popisek**
    (Shift+B, galerie Bubliny) = rámeček kolem místa a vedle bublina s textem, jejíž ocas míří k rámečku.
-4. **Hotovo** (Ctrl+Enter, tlačítko na liště): položí rozdělaný objekt (i text), zkopíruje celý obrázek do schránky a nový
+4. **Hotovo** (Ctrl+Enter, tlačítko na liště; když schránku drží jiný program, napíše NEZKOPÍROVÁNO a obrázek aspoň uloží): položí rozdělaný objekt (i text), zkopíruje celý obrázek do schránky a nový
    obrázek uloží; vpravo dole se na 2 s ukáže „✓ Zkopírováno a uloženo“. Pak Ctrl+V v Outlooku nebo Teams.
 
 ## Výstupy: složka PaintBoyOut
@@ -149,7 +149,7 @@ U tužky, gumy, výplně a kapátka je pravé tlačítko dál barva 2.
 | H | Zvýrazňovač | šikmá plochá špička, text pod ním zůstane čitelný, tah se nezdvojuje; vlastní barva (5 předvoleb) |
 | G | Guma | maže barvou 2; režim **Jen barvu 1** smaže jen barvu 1 a podobné odstíny (tolerance) |
 | F | Výplň | souvislá plocha s tolerancí; režim **Všude** nahradí barvu v celém obrázku |
-| T | Text | 10 písem, tučně, kurzíva, podklad nebo obrys pro čitelnost, symboly Ω, horní a dolní index (x² x₂: H₂O, m²); táhnutím šířka řádku; klik vedle text jen položí |
+| T | Text | 10 písem, tučně (Ctrl+B), kurzíva (Ctrl+I), označování a schránka jako v editoru (1.2), podklad nebo obrys pro čitelnost, symboly Ω, horní a dolní index (x² x₂: H₂O, m²); táhnutím šířka řádku; klik vedle text jen položí |
 | Shift+T | Nadpis | výrazný styl: plakát, neon, razítko, komiks, duha, 3D, páska, obrys; barva 1 = písmo, barva 2 = obrys |
 | B | Bublina | klik = kam ukazuje, táhnutí = kde je; velikost podle textu, zalamuje; zaoblená, ovál, obdélník, myšlenka |
 | Shift+B | Popisek | táhni rámeček kolem místa; bublina se přidá vpravo (kde není místo, vlevo, pod, nad) a rovnou se píše; ocas míří k rámečku; táhla rámečku i bubliny |
@@ -201,6 +201,19 @@ Výplň v režimu **Všude** nahradí klepnutou barvu v celém obrázku jedním 
 Ω v liště textu, bubliny a nadpisu nebo Ctrl+Shift+O: záložky **Řecká, Matematika, Fyzika a jednotky, Chemie, Lékařství,
 Šipky, Indexy, Značky** a **Naposledy** (24 posledních). Delší zápisy (SpO₂, mmol/l, ×10⁻³, SO₄²⁻) se vloží celé.
 Co zvolené písmo nemá (⊕ ⊖ ✓ → a další), se od 1.0 kreslí písmem Segoe UI Symbol, zmenšeným na výšku velkých písmen a na stejné lince.
+
+## Psaní textu (1.2)
+
+Platí pro Text, Bublinu, Popisek i Nadpis, dokud se píše. Bez označení a mimo psaní mají klávesy svůj obvyklý význam.
+
+| Co | Jak |
+|---|---|
+| Označit | tažení myší, dvojklik slovo, Shift+šipky, Shift+Home a End, Ctrl+A všechno; psaní, Backspace, Delete a vložení označené nahradí |
+| Schránka | Ctrl+C, Ctrl+X, Ctrl+V (z Wordu a Excelu vezme text, ne obrázek); Ctrl+C **bez označení** text položí a zkopíruje celý obrázek |
+| Po slovech | Ctrl+šipky, Ctrl+Shift+šipky, Ctrl+Backspace, Ctrl+Delete; Ctrl+Home a End na začátek a konec |
+| Zpět a Znovu | Ctrl+Z a Ctrl+Y po slovech; prázdný text se dalším Ctrl+Z jen zavře; po položení vrací Ctrl+Z celý text najednou |
+| Písmo | Ctrl+B tučně, Ctrl+I kurzíva (platí pro celý text a pro příští) |
+| Pravé tlačítko | Vyjmout, Kopírovat, Vložit, Označit všechen text a pod čárou kopie a smazání objektu |
 
 ## Bez vrstev, ale upravitelné
 

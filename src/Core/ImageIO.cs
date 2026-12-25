@@ -34,7 +34,7 @@ namespace PaintBoy.Core
                 using (var ms = new MemoryStream(data))
                 using (var img = Image.FromStream(ms, true, true))
                 {
-                    try { frames = img.GetFrameCount(new FrameDimension(img.FrameDimensionsList[0])); } catch { }
+                    try { frames = img.GetFrameCount(new FrameDimension(img.FrameDimensionsList[0])); } catch { }      // formát bez snímků = jeden obraz
                     if (frames > 1) note = $"soubor má {frames} snímků, otevřen první; původní soubor se nepřepíše";
                     else if (info.Deep) note = "soubor má 16 bitů na barvu, Paint-Boy pracuje s 8; původní soubor se nepřepíše";
                     var b = ToArgb(img);
@@ -79,16 +79,19 @@ namespace PaintBoy.Core
                 };
                 if (t != RotateFlipType.RotateNoneFlipNone) b.RotateFlip(t);
             }
-            catch { }
+            catch { }      // poškozený údaj o otočení: obrázek zůstane, jak je
         }
 
         /// <summary>Uloží podle přípony. Obraz se nejdřív celý zakóduje v paměti a pak bezpečně vymění na disku (SafeFile). backup: kam odložit
-        /// dosavadní obsah cíle (null = zahodit; tak se přepisuje jen soubor, který Paint-Boy sám založil). info: údaje fotky, které mají zůstat.</summary>
-        public static void Save(Bitmap b, string path, int jpegQuality, string backup = null, PhotoInfo info = null)
+        /// dosavadní obsah cíle (null = zahodit; tak se přepisuje jen soubor, který Paint-Boy sám založil). info: údaje fotky, které mají zůstat.
+        /// Vrací false, když údaje fotky měly zůstat a v souboru nejsou (BMP a GIF je neumí, poškozené se nedají složit).</summary>
+        public static bool Save(Bitmap b, string path, int jpegQuality, string backup = null, PhotoInfo info = null)
         {
             var data = Encode(b, Path.GetExtension(path).ToLowerInvariant(), jpegQuality);
-            if (info != null) data = info.Embed(data, b.Width, b.Height);
+            bool infoKept = true;
+            if (info != null && info.Any) { var with = info.Embed(data, b.Width, b.Height); infoKept = with.Length > data.Length; data = with; }
             lock (saveGate) SafeFile.Write(path, data, backup);
+            return infoKept;
         }
 
         static readonly object saveGate = new object();     // ukládání v pozadí a Ctrl+S do stejného souboru se nesmí potkat
@@ -134,33 +137,53 @@ namespace PaintBoy.Core
             }
         }
 
-        /// <summary>Obrázek ze schránky: PNG (zachová průhlednost), bitmapa, nebo zkopírovaný soubor.</summary>
+        /// <summary>Proč se naposled nic nevložilo: prázdno, schránku drží jiný program, nebo obrázek nejde přečíst.</summary>
+        public static string ClipboardProblem { get; private set; }
+        const string Held = "Schránku právě drží jiný program – zkus to za chvíli znovu";
+
+        /// <summary>Obrázek ze schránky: PNG (zachová průhlednost), bitmapa, nebo zkopírovaný soubor. Null = důvod je v ClipboardProblem.</summary>
         public static Bitmap FromClipboard(out string source)
         {
-            source = null;
+            source = null; ClipboardProblem = "Ve schránce není obrázek";
             IDataObject d;
-            try { d = Clipboard.GetDataObject(); } catch { return null; }
+            try { d = Clipboard.GetDataObject(); }                       // Windows to samy zkoušejí jednu sekundu
+            catch { ClipboardProblem = Held; return null; }
             if (d == null) return null;
             try
             {
                 if (d.GetDataPresent("PNG") && d.GetData("PNG") is MemoryStream ms)
                     using (var img = Image.FromStream(ms)) { source = "PNG"; return ToArgb(img); }
             }
-            catch { }
+            catch (Exception ex) { ClipboardProblem = "Obrázek ze schránky se nepodařilo přečíst: " + ex.Message; }
             try
             {
                 if (Clipboard.ContainsImage())
                     using (var img = Clipboard.GetImage()) if (img != null) { source = "obrázek"; return ToArgb(img); }
             }
-            catch { }
+            catch (Exception ex) { ClipboardProblem = "Obrázek ze schránky se nepodařilo přečíst: " + ex.Message; }
             try
             {
                 if (Clipboard.ContainsFileDropList())
                     foreach (string f in Clipboard.GetFileDropList())
                         if (IsImagePath(f) && File.Exists(f)) { source = Path.GetFileName(f); return Load(f, out _); }
             }
-            catch { }
+            catch (Exception ex) { ClipboardProblem = "Obrázek ze schránky se nepodařilo přečíst: " + ex.Message; }
             return null;
+        }
+
+        /// <summary>Text ze schránky; null = žádný tam není nebo ji drží jiný program (důvod je v ClipboardProblem).</summary>
+        public static string ClipboardText()
+        {
+            ClipboardProblem = "Ve schránce není text";
+            try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; }
+            catch { ClipboardProblem = Held; return null; }
+        }
+
+        /// <summary>Dá text do schránky; false = drží ji jiný program a zůstalo v ní, co tam bylo.</summary>
+        public static bool TextToClipboard(string s)
+        {
+            try { Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, s), true, 6, 120); return true; }
+            catch { return false; }      // volající to řekne ve stavovém řádku
         }
 
         public static bool ClipboardHasImage()
@@ -173,7 +196,7 @@ namespace PaintBoy.Core
                 if (Clipboard.ContainsFileDropList())
                     foreach (string f in Clipboard.GetFileDropList()) if (IsImagePath(f)) return true;
             }
-            catch { }
+            catch { }      // schránku drží jiný program; důvod řekne až FromClipboard při vložení
             return false;
         }
 
@@ -187,6 +210,7 @@ namespace PaintBoy.Core
             b.Save(ms, ImageFormat.Png);
             data.SetData("PNG", false, ms);
             Clipboard.SetDataObject(data, true, 6, 120);
+            if (Environment.OSVersion.Platform == PlatformID.Win32NT) { flat.Dispose(); ms.Dispose(); }      // Windows už mají vlastní kopii; velký snímek by jinak zůstal v paměti
         }
     }
 

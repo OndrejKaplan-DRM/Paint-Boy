@@ -1,4 +1,4 @@
-// Text a bublina: rozložení řádků se zalomením, kurzor, podklad a obrys, bublina podle velikosti textu.
+// Text a bublina: rozložení řádků se zalomením, podklad a obrys, bublina podle velikosti textu. Psaní a označování je v TextEdit.cs.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace PaintBoy.Model
 {
-    class TextObj : Obj
+    partial class TextObj : Obj
     {
         public PointF Pos;                  // levý horní roh textu
         public string Text = "";
@@ -17,8 +17,6 @@ namespace PaintBoy.Model
         public bool Bold, Italic;
         public int Back;                    // 0 bez, 1 podklad barvou 2, 2 obrys písmen barvou 2
         public float Wrap;                  // šířka zalomení v px (0 = jen Enter)
-        public int Caret;
-        public bool Editing;
 
         public float Px => SizePt * 96f / 72f;
         public Font Font => Fonts.Get(FontName, Px, Bold, Italic);
@@ -141,7 +139,7 @@ namespace PaintBoy.Model
                     if (ls[i].S.Length > 0) Fonts.Draw(g, ls[i].S, f, br, new PointF(Pos.X, Pos.Y + i * lh));
         }
 
-        // ---- psaní ----
+        // ---- kurzor ----
         int LineOf(int caret)
         {
             var ls = Layout();
@@ -180,32 +178,6 @@ namespace PaintBoy.Model
 
         bool LineEndsWrapped(Line l) => l.Start + l.S.Length < Text.Length && Text[l.Start + l.S.Length] != '\n';
 
-        public void Insert(string s)
-        {
-            s = (s ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Replace('\t', ' ');
-            Caret = Math.Max(0, Math.Min(Text.Length, Caret));
-            Text = Text.Insert(Caret, s);
-            Caret += s.Length;
-        }
-
-        public void Backspace() { if (Caret > 0) { Text = Text.Remove(Caret - 1, 1); Caret--; } }
-        public void DeleteChar() { if (Caret < Text.Length) Text = Text.Remove(Caret, 1); }
-        public void CaretBy(int d) => Caret = Math.Max(0, Math.Min(Text.Length, Caret + d));
-
-        public void CaretHomeEnd(bool end)
-        {
-            var ls = Layout(); var l = ls[LineOf(Caret)];
-            Caret = end ? l.Start + (LineEndsWrapped(l) ? l.S.TrimEnd().Length : l.S.Length) : l.Start;
-        }
-
-        public void CaretLine(int d)
-        {
-            var ls = Layout(); int k = LineOf(Caret), t = k + d;
-            if (t < 0 || t >= ls.Count) { Caret = t < 0 ? 0 : Text.Length; return; }
-            float x = CaretRect().X - Pos.X;
-            Caret = ls[t].Start + IndexAtX(ls[t], x);
-        }
-
         public override bool Hit(PointF p) => RectangleF.Inflate(Frame(), HitTol, HitTol).Contains(p);
 
         /// <summary>Rámeček a táhla s odstupem od písmen, ať při psaní nic nepřekrývá text (Ondřej 2026-12-10).</summary>
@@ -226,7 +198,7 @@ namespace PaintBoy.Model
         }
 
         public override void Move(float dx, float dy) => Pos = new PointF(Pos.X + dx, Pos.Y + dy);
-        public override Obj Clone() { var o = (TextObj)base.Clone(); o.Editing = false; o.layoutKey = null; return o; }
+        public override Obj Clone() { var o = (TextObj)base.Clone(); o.layoutKey = null; o.EndEditing(); return o; }
     }
 
     class BubbleObj : TextObj

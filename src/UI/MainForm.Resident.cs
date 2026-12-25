@@ -35,7 +35,7 @@ namespace PaintBoy.UI
 
         void ListenForShow()
         {
-            if (Resident.Owner) Resident.Listen(() => { try { BeginInvoke(new Action(ShowFromBackground)); } catch { } });
+            if (Resident.Owner) Resident.Listen(() => { try { BeginInvoke(new Action(ShowFromBackground)); } catch { } });      // okno se zrovna zavírá
         }
 
         /// <summary>Ukáže okno (z pozadí, ze zmenšení na liště) a dá ho dopředu.</summary>
@@ -110,8 +110,8 @@ namespace PaintBoy.UI
             var t = new Thread(() =>
             {
                 int n = 0;
-                try { n = Tidy.Run(dir, DateTime.Now, keep); } catch { }
-                if (n > 0) try { BeginInvoke(new Action(() => Status($"Úklid {Output.FolderName}: {n} starých obrázků v Koši (nad {Settings.Int("out.keep.count")} souborů nebo starší než {Settings.Int("out.keep.days")} dní)"))); } catch { }
+                try { n = Tidy.Run(dir, DateTime.Now, keep); } catch { }      // úklid je služba navíc, zkusí se zase zítra
+                if (n > 0) try { BeginInvoke(new Action(() => Status($"Úklid {Output.FolderName}: {n} starých obrázků v Koši (nad {Settings.Int("out.keep.count")} souborů nebo starší než {Settings.Int("out.keep.days")} dní)"))); } catch { }      // okno se zrovna zavírá
             }) { IsBackground = true };
             t.SetApartmentState(ApartmentState.STA);
             t.Start();

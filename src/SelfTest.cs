@@ -33,7 +33,12 @@ namespace PaintBoy
             Directory.CreateDirectory(dir);
             times["okno_ms"] = Program.Clock.ElapsedMilliseconds;
             Suite.StartHook = (exe, args) => started.Add(exe + "|" + args);        // „Nové okno“ a „Otevřít v…“ jen zapsat, nic nespouštět
-            if (Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_JEN") == "rozlozeni") { LayoutChild(); return; }
+            switch (Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_JEN"))   // druhé procesy zkoušky
+            {
+                case "rozlozeni": LayoutChild(); return;
+                case "pad": CrashChild(); return;
+                case "obnova": RecoverChild(); return;
+            }
             try { Steps(); }
             catch (Exception ex) { Need("výjimka", false, ex.ToString()); }
             Write();
@@ -72,7 +77,7 @@ namespace PaintBoy
             var sw = Stopwatch.StartNew();
             Settings.Set("out.dir", Path.Combine(dir, "vystupy"));      // výstupy zkoušky ne do Stažených souborů
             if (part == "" || part == "1") { Basics(); Steps03(); Steps06(); Steps07(); Steps08(); }
-            if (part == "" || part == "2") { Steps09(); Steps12(); SymbolSheet(); }
+            if (part == "" || part == "2") { Steps09(); Steps12(); Troubles(); WritingText(); SymbolSheet(); }
             if (part == "" || part == "3") Steps10();
             if (part == "" || part == "4" || part == "5") Steps11(part != "5", part != "4");
             OtherDisks();                                                  // jen v CI: síťový disk, FAT32, exFAT

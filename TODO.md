@@ -12,7 +12,7 @@
 - [ ] Barva textu („černě psal, vyšel červený“): Ondřej neví, jestli měl obrys barvou 2; obrys je od 0.4 tenčí. Když se to
       zopakuje, poslat snímek okna i s lištou voleb.
 - [ ] Ověřit ve Windows ručně: psaní do hledání v panelu Zkratky a stisk nové klávesy v panelu, Alt+1…9 bez pípnutí.
-- [ ] Z 0.2 neověřeno na T460: obnova po skutečném pádu, přetažení do Outlooku a Teams, tisk na skutečnou tiskárnu.
+- [ ] Z 0.2 neověřeno na T460: přetažení do Outlooku a Teams, tisk na skutečnou tiskárnu (obnova po pádu se od 1.2 zkouší v CI zabitým procesem).
 
 ## Další kroky (návrhy, neschválené)
 - [ ] Shift+táhnutí u šipky rovnou do oblouku? Teď prohnutí jen prostředním táhlem (konvence Excalidraw) – zeptat se po zkoušce.
@@ -24,6 +24,11 @@
 - [ ] Údaje fotky z HEIC (Windows kodek) – neověřeno, zda je předá.
 - [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 1.2.0 (2026-12-25)
+- [x] Psaní textu jako v editoru: označování, schránka, po slovech, Zpět po slovech, Ctrl+B a Ctrl+I (`Model/TextEdit.cs`, `SelfTest17.cs`).
+- [x] Hotovo, Vyjmout a výřez neřeknou „zkopírováno“, když schránku drží jiný program; potíže v pozadí hlásí stavový řádek (`App/Trouble.cs`, `SelfTest16.cs`).
+- [x] Zkouška skutečného pádu (zabitý proces) i ve Windows, osm scénářů ztráty dat podle STANDARDS 1.4 (`project.json` → `std.data_safety`).
 
 ## Hotovo v 1.1.2 (2026-12-25)
 - [x] Síťový disk, flashka a vypnutý Koš: přepsaný obsah zůstane vedle, úklid tam nic nemaže (`Tidy.HasBin`, zkouška `SelfTest15.cs`).

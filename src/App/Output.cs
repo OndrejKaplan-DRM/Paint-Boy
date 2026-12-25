@@ -29,7 +29,7 @@ namespace PaintBoy.App
                     if (SHGetKnownFolderPath(DownloadsId, 0, IntPtr.Zero, out var p) == 0)
                         try { var s = Marshal.PtrToStringUni(p); if (!string.IsNullOrEmpty(s)) return s; } finally { Marshal.FreeCoTaskMem(p); }
                 }
-                catch { }
+                catch { }      // Windows složku neřekly, použije se domovská
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (string.IsNullOrEmpty(home)) home = Environment.GetEnvironmentVariable("HOME");
             if (string.IsNullOrEmpty(home)) home = Path.GetTempPath();
@@ -88,7 +88,7 @@ namespace PaintBoy.App
                 foreach (var part in new[] { "\\INetCache\\", "\\Content.Outlook\\", "\\Temporary Internet Files\\" })
                     if (p.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0) return true;
             }
-            catch { }
+            catch { }      // nesmyslná cesta není dočasná složka
             return false;
         }
 
@@ -110,7 +110,7 @@ namespace PaintBoy.App
         /// <summary>Nová cesta ve výstupní složce (složku vytvoří).</summary>
         public static string NewPath(DateTime t) => NextPath(Ensure(), Name(Settings.Str("out.name"), t), Ext());
 
-        /// <summary>Otevře složku v Průzkumníkovi; je-li dán soubor, označí ho.</summary>
+        /// <summary>Otevře složku v Průzkumníkovi; je-li dán soubor, označí ho. Když to nejde (odpojený disk, práva), řekne proč.</summary>
         public static void Reveal(string path)
         {
             try
@@ -122,7 +122,7 @@ namespace PaintBoy.App
                 if (Windows) Process.Start("explorer.exe", "\"" + dir + "\"");
                 else Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true });
             }
-            catch { }
+            catch (Exception ex) { Trouble.Show?.Invoke($"Složku se nepodařilo otevřít: {ex.Message}"); }
         }
     }
 }

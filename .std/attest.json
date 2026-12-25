@@ -12,5 +12,12 @@
     },
     "date": "2026-12-11",
     "note": "src/SelfTest11.cs LongRun: 30 kol typické práce (výřez, šipka, rámeček, text, čísla, zvýrazňovač, zakrytí, Zpět/Znovu, nabídky, Hotovo); Windows CI běh 48739081413 (2026-12-11): paměť procesu 54 → 55 MB, GDI 107 → 107, USER 142 → 141, spravovaná 1,4 → 1,7 MB"
+  },
+  "F6": {
+    "value": {
+      "start_ms": 329.0
+    },
+    "date": "2026-12-25",
+    "note": "Windows CI 51714935535: pět startů hotového exe 305–329 ms do prvního vykreslení (jiné běhy téže noci do 482 ms); mez 1000 ms"
   }
 }

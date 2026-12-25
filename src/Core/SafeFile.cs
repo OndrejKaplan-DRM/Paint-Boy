@@ -74,6 +74,6 @@ namespace PaintBoy.Core
             return p;
         }
 
-        public static void TryDelete(string path) { try { if (File.Exists(path)) File.Delete(path); } catch { } }
+        public static void TryDelete(string path) { try { if (File.Exists(path)) File.Delete(path); } catch { } }      // dočasný soubor drží jiný program, obsah je v bezpečí jinde
     }
 }

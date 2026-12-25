@@ -26,7 +26,7 @@ namespace PaintBoy
         {
             if (first) TutorialProcess();
             if (second) { LongRun(); BigImage(); }
-            if (first) LayoutParent();
+            if (first) { LayoutParent(); CrashParent(); }
             F.NewBlank(400, 300, Color.White); D.MarkSaved(); F.Canvas.SetZoom(1); Use("arrow");
         }
 
@@ -37,7 +37,7 @@ namespace PaintBoy
             var sw = Stopwatch.StartNew();
             while (!p.HasExited && sw.Elapsed.TotalSeconds < seconds) { Pump(); System.Threading.Thread.Sleep(80); }
             if (p.HasExited) return true;
-            try { p.Kill(); } catch { }
+            try { p.Kill(); } catch { }      // proces mezitím skončil sám
             return false;
         }
 
@@ -48,7 +48,7 @@ namespace PaintBoy
             int Files() => Directory.Exists(outDir) ? Directory.GetFiles(outDir).Length : 0;
             HashSet<string> Temp() => new HashSet<string>(Directory.GetFiles(temp, "PaintBoy-pruvodce-*"));
             ulong clip0 = 0; bool clip = false;
-            try { using (var c = Raster.New(48, 32, Color.MediumPurple)) ImageIO.ToClipboard(c); using (var back = ImageIO.FromClipboard(out _)) if (back != null) { clip0 = Raster.Hash(back); clip = true; } } catch { }
+            try { using (var c = Raster.New(48, 32, Color.MediumPurple)) ImageIO.ToClipboard(c); using (var back = ImageIO.FromClipboard(out _)) if (back != null) { clip0 = Raster.Hash(back); clip = true; } } catch { }      // schránku drží jiný program: tahle část se nezkouší (clip = false)
             F.NewBlank(300, 200, Color.White); Scribble();
             var doc0 = F.Doc; ulong pix0 = Raster.Hash(D.Bmp);
             Settings.Save();                                    // příkaz ukládá nastavení sám; porovnává se stav těsně před ním
@@ -75,7 +75,7 @@ namespace PaintBoy
                 if (marker != null) File.Delete(marker);
                 var left = Temp().Except(before).ToList();
                 bool clipSame = !clip;
-                if (clip) try { using (var back = ImageIO.FromClipboard(out _)) clipSame = back != null && Raster.Hash(back) == clip0; } catch { }
+                if (clip) try { using (var back = ImageIO.FromClipboard(out _)) clipSame = back != null && Raster.Hash(back) == clip0; } catch { }      // schránka nejde přečíst = clipSame zůstane false a zkouška padne
                 string tutOut = Path.Combine(temp, "PaintBoy-pruvodce");
                 int inTutOut = Directory.Exists(tutOut) ? Directory.GetFiles(tutOut).Length : 0;
                 Need("průvodce po sobě nic nenechá: dočasné nastavení smazané, složka výstupů, nastavení, schránka i rozdělaný obrázek beze změny",

@@ -95,10 +95,9 @@ namespace PaintBoy.UI
         void OpenOthers(List<string> rest)
         {
             if (rest.Count == 0) return;
-            int n = 0;
-            foreach (var p in rest.Take(MaxWindows - 1)) try { NewWindow(p); n++; } catch { }
-            int left = rest.Count - n;
-            Status($"Otevřeno: {doc.Title} a {n} {(n == 1 ? "další obrázek" : n < 5 ? "další obrázky" : "dalších obrázků")} ve vlastních oknech" + (left > 0 ? $"; {left} už ne (nejvýš {MaxWindows} najednou)" : ""));
+            int n = 0, left = Math.Max(0, rest.Count - (MaxWindows - 1)); string why = "";
+            foreach (var p in rest.Take(MaxWindows - 1)) try { NewWindow(p); n++; } catch (Exception ex) { why = $"; {Path.GetFileName(p)} se nepodařilo otevřít: {ex.Message}"; }
+            Status($"Otevřeno: {doc.Title} a {n} {(n == 1 ? "další obrázek" : n < 5 ? "další obrázky" : "dalších obrázků")} ve vlastních oknech" + (left > 0 ? $"; {left} už ne (nejvýš {MaxWindows} najednou)" : "") + why);
         }
     }
 }

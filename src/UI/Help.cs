@@ -83,6 +83,7 @@ namespace PaintBoy.UI
             Row("Alt+1…9", "Rychlé barvy: 1 červená, 2 černá, 3 bílá, 4 žlutá, 5 zelená, 6 modrá.");
             Row("Shift při tažení", $"Vodorovně, svisle, po 15°, čtverec a kruh. {K("duplicate")} = kopie výběru nebo objektu kousek vedle.");
             Row("Esc, Enter, Del", "Esc položí objekt nebo zruší výběr, Enter položí, Del smaže, šipky posunou o 1 px (Shift 10 px).");
+            Row("Psaní textu", $"Označ tažením myší, dvojklikem slovo, Shift+šipkami nebo {K("selectall")} všechno; {K("copy")}, {K("cut")} a {K("paste")} pak platí pro text, {K("undo")} vrací po slovech, Ctrl+šipky skáčou a Ctrl+Backspace maže po slovech, {K("bold")} tučně, {K("italic")} kurzíva. {K("copy")} bez označení text položí a zkopíruje celý obrázek.", "oznacit vybrat pismeno slovo kurzor");
             Row("Dvojklik", "Na text, bublinu, šipku nebo tvar ho otevře k úpravě (když přes něj nic dalšího nekreslíš).");
             Row("Okraj obrázku", "Táhla vpravo a dole od obrázku mění velikost plátna (šrafované se odřízne).");
             Row("Historie", "Klik na krok vrátí obrázek do toho stavu; když po návratu zpět nakreslíš něco nového, staré kroky jdou obnovit.");

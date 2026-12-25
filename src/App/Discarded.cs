@@ -56,7 +56,7 @@ namespace PaintBoy.App
         }
 
         /// <summary>Počká na rozepsané odložení (konec programu).</summary>
-        public static void Wait(int ms = 8000) { try { writing?.Wait(ms); } catch { } writing = null; }
+        public static void Wait(int ms = 8000) { try { writing?.Wait(ms); } catch { } writing = null; }      // výsledek zápisu řeší sám zápis, tady se jen čeká
 
         /// <summary>Co jde vrátit, nejnovější první.</summary>
         public static List<Entry> List()
@@ -79,7 +79,7 @@ namespace PaintBoy.App
                         if (k == "size") { var p = v.Split('x'); if (p.Length == 2) { int.TryParse(p[0], out e.Width); int.TryParse(p[1], out e.Height); } }
                     }
                 }
-                catch { }
+                catch { }      // poškozený popis: obrázek se nabídne bez něj
                 res.Add(e);
             }
             return res;
@@ -100,9 +100,9 @@ namespace PaintBoy.App
                 foreach (var tmp in Directory.GetFiles(Dir, "*.tmp")) if (File.GetLastWriteTime(tmp) < now.AddMinutes(-5)) TryDelete(tmp);
                 if (!Directory.EnumerateFileSystemEntries(Dir).Any()) Directory.Delete(Dir);
             }
-            catch { }
+            catch { }      // úklid starých odložených obrázků počká na příště
         }
 
-        static void TryDelete(string path) { try { if (File.Exists(path)) File.Delete(path); } catch { } }
+        static void TryDelete(string path) { try { if (File.Exists(path)) File.Delete(path); } catch { } }      // zamčený soubor uklidí příští start
     }
 }

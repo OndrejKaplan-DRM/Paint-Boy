@@ -30,7 +30,7 @@ namespace PaintBoy.Tests
                 try { m.Invoke(null, null); ok++; Console.WriteLine("ok   " + m.Name); }
                 catch (TargetInvocationException e) { bad++; Console.WriteLine("CHYBA " + m.Name + ": " + e.InnerException?.Message + (args.Contains("-v") ? "\n" + e.InnerException?.StackTrace : "")); }
             }
-            try { Directory.Delete(tmp, true); } catch { }
+            try { Directory.Delete(tmp, true); } catch { }      // úklid zkoušky
             Console.WriteLine($"\n{ok} prošlo, {bad} selhalo");
             return bad == 0 ? 0 : 1;
         }

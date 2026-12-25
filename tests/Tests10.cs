@@ -70,8 +70,8 @@ namespace PaintBoy.Tests
         public static void TestTemporaryFolders()
         {
             Need(Output.IsTemporary(Path.Combine(Path.GetTempPath(), "obrazek.png")) && Output.IsTemporary(Path.Combine(Path.GetTempPath(), "7zO123", "x.png")), "složka TEMP i podsložka");
-            Need(Output.IsTemporary(@"C:\Users\x\AppData\Local\Microsoft\Windows\INetCache\Content.Outlook\ABC12345\image001.png"), "příloha otevřená z Outlooku");
-            Need(!Output.IsTemporary(@"C:\Users\x\Downloads\sken.png") && !Output.IsTemporary(@"D:\Temporary\sken.png"), "běžná složka není dočasná");
+            Need(Output.IsTemporary(@"C:\Profil\x\AppData\Local\Microsoft\Windows\INetCache\Content.Outlook\ABC12345\image001.png"), "příloha otevřená z Outlooku");
+            Need(!Output.IsTemporary(@"C:\Profil\x\Downloads\sken.png") && !Output.IsTemporary(@"D:\Temporary\sken.png"), "běžná složka není dočasná");
         }
 
         public static void TestDiscardedImages()

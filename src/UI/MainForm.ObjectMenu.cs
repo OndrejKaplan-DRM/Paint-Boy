@@ -15,7 +15,7 @@ namespace PaintBoy.UI
         public sealed class ObjAction
         {
             public string Id, Text, Icon, Keys, Why;
-            public bool Enabled;
+            public bool Enabled, Line;                      // Line = nad položkou je čára
             public Action Run;
         }
 
@@ -50,10 +50,16 @@ namespace PaintBoy.UI
             string dup = cmds["duplicate"].KeyText;
             if (tool is ObjTool ot && ot.Live != null && ot.Live.Hit(p))
             {
-                var o = ot.Live;
-                list.Add(new ObjAction { Id = "dup", Text = "Kopie vedle", Icon = "duplicate", Keys = dup, Enabled = true, Run = () => { ot.DuplicateLive(); Status("Kopie – táhni ji na místo"); } });
+                var o = ot.Live; bool marked = Writing?.HasTextSelection == true;
+                if (Writing != null)
+                {
+                    void Text(string id, string text, bool on) => list.Add(new ObjAction { Id = "text-" + id, Text = text, Icon = cmds[id].Icon, Keys = cmds[id].KeyText, Enabled = on, Why = on ? null : "nejdřív text označ (tažením myší nebo Shift+šipky)", Run = cmds[id].Run });
+                    Text("cut", "Vyjmout text", marked); Text("copy", "Kopírovat text", marked); Text("paste", "Vložit text", true); Text("selectall", "Označit všechen text", true);
+                }
+                list.Add(new ObjAction { Id = "dup", Text = "Kopie vedle", Icon = "duplicate", Keys = dup, Enabled = true, Line = Writing != null, Run = () => { ot.DuplicateLive(); Status("Kopie – táhni ji na místo"); } });
                 list.Add(new ObjAction { Id = "front", Text = "Do popředí", Icon = "front", Enabled = false, Why = "rozdělaný objekt je navrchu" });
-                list.Add(new ObjAction { Id = "delete", Text = "Smazat", Icon = "cancel", Keys = "Del", Enabled = true, Run = () => { ot.Delete(); Status($"Smazáno: {o.Kind.ToLowerInvariant()}"); } });
+                list.Add(new ObjAction { Id = "delete", Line = true, Text = marked ? "Smazat označený text" : "Smazat", Icon = "cancel", Keys = "Del", Enabled = true,
+                    Run = () => { ot.Delete(); Status(marked ? "Označený text smazán · Ctrl+Z ho vrátí" : $"Smazáno: {o.Kind.ToLowerInvariant()}"); } });
                 return list;
             }
             var s = ObjectStepAt(p);
@@ -66,7 +72,7 @@ namespace PaintBoy.UI
             list.Add(new ObjAction { Id = "front", Text = "Do popředí", Icon = "front", Enabled = canFront,
                 Why = !covered ? "už je navrchu" : obj is Model.SpotlightObj ? "zvýraznění oblasti by ztmavilo dvakrát" : null,
                 Run = () => CopyObject(obj, 0, true) });
-            list.Add(new ObjAction { Id = "delete", Text = "Smazat", Icon = "cancel", Keys = "Del", Enabled = reopen, Why = reopen ? null : "přes objekt se už kreslilo – vrátí ho Ctrl+Z",
+            list.Add(new ObjAction { Id = "delete", Line = true, Text = "Smazat", Icon = "cancel", Keys = "Del", Enabled = reopen, Why = reopen ? null : "přes objekt se už kreslilo – vrátí ho Ctrl+Z",
                 Run = () => { if (ReopenStep(s) && tool is ObjTool t2) { t2.Delete(); Status($"Smazáno: {obj.Kind.ToLowerInvariant()}"); } } });
             return list;
         }
@@ -98,7 +104,7 @@ namespace PaintBoy.UI
                 var it = new ToolStripMenuItem(a.Text, Glyphs.Get(a.Icon, Ui.S(16))) { Enabled = a.Enabled, ShortcutKeyDisplayString = a.Keys, ToolTipText = a.Why };
                 var act = a;
                 it.Click += (s, e) => { act.Run?.Invoke(); canvas.Invalidate(); RefreshCommands(); };
-                if (a.Id == "delete") m.Items.Add(new ToolStripSeparator());
+                if (a.Line) m.Items.Add(new ToolStripSeparator());
                 m.Items.Add(it);
             }
             m.Closed += (s, e) => { if (LastObjectMenu == m) LastObjectMenu = null; BeginInvoke(new Action(m.Dispose)); };

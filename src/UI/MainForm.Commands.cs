@@ -30,6 +30,8 @@ namespace PaintBoy.UI
 
         SelectTool Sel => tool as SelectTool;
         bool HasSel => Sel != null && Sel.HasSelection;
+        /// <summary>Právě psaný text (i v bublině, popisku a nadpisu); null = nepíše se.</summary>
+        TextTool Writing => tool is TextTool t && t.Editing ? t : null;
 
         void BuildCommands()
         {
@@ -49,15 +51,15 @@ namespace PaintBoy.UI
             Add("Soubor", "exit", "Konec", null, Keys.None, QuitCmd);   // i na pozadí; X okna při běhu na pozadí jen schová
 
             Add("Úpravy", "undo", "Zpět", "undo", Keys.Control | Keys.Z, Undo, () => doc.History.CanUndo || LiveObject);
-            Add("Úpravy", "redo", "Znovu", "redo", Keys.Control | Keys.Y, Redo, () => doc.History.CanRedo, keys2: Keys.Control | Keys.Shift | Keys.Z);
+            Add("Úpravy", "redo", "Znovu", "redo", Keys.Control | Keys.Y, Redo, () => doc.History.CanRedo || Writing?.CanRedoText == true, keys2: Keys.Control | Keys.Shift | Keys.Z);
             Add("Úpravy", "restore", "Obnovit zahozené kroky", "history", Keys.None, RestoreBranch, () => doc.History.HasAbandoned);
             Add("Úpravy", "reedit", "Upravit poslední objekt", "text", Keys.F2, ReeditCmd);
-            Add("Úpravy", "cut", "Vyjmout", "cut", Keys.Control | Keys.X, CutCmd, () => HasSel);
-            Add("Úpravy", "copy", "Kopírovat (bez výběru celý obrázek)", "copy", Keys.Control | Keys.C, CopyCmd);
-            Add("Úpravy", "copyall", "Kopírovat celý obrázek", "copy", Keys.Control | Keys.Shift | Keys.C, () => { tool?.Commit(); CopyImage(Raster.Copy(doc.Bmp, doc.Bounds), "celý obrázek"); });
+            Add("Úpravy", "cut", "Vyjmout", "cut", Keys.Control | Keys.X, CutCmd, () => HasSel || Writing?.HasTextSelection == true);
+            Add("Úpravy", "copy", "Kopírovat (bez výběru celý obrázek)", "copy", Keys.Control | Keys.C, () => CopyCmd());
+            Add("Úpravy", "copyall", "Kopírovat celý obrázek", "copy", Keys.Control | Keys.Shift | Keys.C, () => { tool?.Commit(); CopyImage(doc.Bmp, "celý obrázek"); });
             Add("Úpravy", "paste", "Vložit", "paste", Keys.Control | Keys.V, PasteCmd);
             Add("Úpravy", "pastenew", "Vložit jako nový obrázek", "paste", Keys.Control | Keys.Shift | Keys.V, PasteNewCmd);
-            Add("Úpravy", "selectall", "Vybrat vše", "select", Keys.Control | Keys.A, () => { SelectTool("select"); Sel.SelectAll(); });
+            Add("Úpravy", "selectall", "Vybrat vše", "select", Keys.Control | Keys.A, () => { if (Writing != null) Writing.SelectAllText(); else { SelectTool("select"); Sel.SelectAll(); } });
             Add("Úpravy", "delete", "Smazat výběr nebo objekt", "cancel", Keys.None, () => tool?.Delete());
 
             Add("Obrázek", "cropsel", "Oříznout (podle výběru, jinak táhni)", "crop", Keys.Control | Keys.Shift | Keys.X, CropSelCmd);
@@ -77,6 +79,8 @@ namespace PaintBoy.UI
             Add("Barvy", "swap", "Prohodit barvu 1 a 2", "swap", Keys.None, SwapColors);
             Add("Barvy", "more", "Další barvy (256)…", "colors", Keys.None, () => palette.ShowGrid());
             Add("Úpravy", "symbol", "Vložit symbol…", "symbol", Keys.Control | Keys.Shift | Keys.O, SymbolCmd);
+            Add("Úpravy", "bold", "Tučné písmo", "bold", Keys.Control | Keys.B, () => ToggleFont("text.bold", "tučné"), check: () => Settings.Bool("text.bold"));
+            Add("Úpravy", "italic", "Kurzíva", "italic", Keys.Control | Keys.I, () => ToggleFont("text.italic", "kurzíva"), check: () => Settings.Bool("text.italic"));
             Add("Barvy", "custom", "Vlastní barva…", null, Keys.None, () => palette.PickCustom(1));
             Add("Barvy", "palreset", "Výchozí paleta", null, Keys.None, PaletteResetCmd);
 
@@ -368,13 +372,20 @@ namespace PaintBoy.UI
             dd.Show(canvas, at);
         }
 
+        /// <summary>Při psaní vrací po slovech; prázdný rozepsaný text jen zavře. Jinak vrátí poslední krok obrázku.</summary>
         void Undo()
         {
+            if (Writing?.UndoText() == true) return;
+            if (tool is ObjTool ot && ot.Live?.IsEmpty == true) { ot.Cancel(); return; }
             tool?.Commit();
             doc.History.Undo();
         }
 
-        void Redo() { tool?.Commit(); doc.History.Redo(); }
+        void Redo()
+        {
+            if (Writing?.UndoText(redo: true) == true) return;
+            tool?.Commit(); doc.History.Redo();
+        }
 
         void RestoreBranch()
         {
@@ -396,35 +407,47 @@ namespace PaintBoy.UI
             Status("Není co upravit: poslední objekt je překrytý dalším krokem nebo žádný není");
         }
 
-        void CopyCmd()
+        void ToggleFont(string key, string name)
         {
-            var b = Sel?.CopyContent();
-            if (b != null) { CopyImage(b, "výběr"); return; }
-            tool?.Commit();
-            CopyImage(Raster.Copy(doc.Bmp, doc.Bounds), "celý obrázek");
+            bool on = !Settings.Bool(key);
+            Settings.Set(key, on); tool?.OptionsChanged(); RefreshOptions();
+            Status($"Písmo textu a bublin: {name} {(on ? "zapnuto" : "vypnuto")}");
         }
 
-        void CopyImage(Bitmap b, string what)
+        bool CopyCmd()
         {
-            try { ImageIO.ToClipboard(b); Status($"Zkopírován {what} ({b.Width} × {b.Height}) – vlož ho kamkoli Ctrl+V"); clipHasImage = true; RememberClip(); }
-            catch (Exception) { Status("Schránku teď používá jiný program, zkus to znovu"); }
+            if (Writing?.HasTextSelection == true)
+            {
+                string s = Writing.SelectedText;
+                bool ok = ImageIO.TextToClipboard(s);
+                Status(ok ? $"Zkopírován text ({s.Length} {(s.Length == 1 ? "znak" : s.Length < 5 ? "znaky" : "znaků")}) · celý obrázek zkopíruje {cmds["copyall"].KeyText}" : NotCopied);
+                return ok;
+            }
+            var b = Sel?.CopyContent();
+            if (b != null) using (b) return CopyImage(b, "výběr");
+            tool?.Commit();
+            return CopyImage(doc.Bmp, "celý obrázek");
         }
+
+        /// <summary>False = schránku drží jiný program a je v ní pořád to, co předtím; kdo volá, nesmí tvrdit, že je zkopírováno.</summary>
+        bool CopyImage(Bitmap b, string what)
+        {
+            try { ImageIO.ToClipboard(b); Status($"Zkopírován {what} ({b.Width} × {b.Height}) – vlož ho kamkoli Ctrl+V"); clipHasImage = true; RememberClip(); return true; }
+            catch (Exception) { Status(NotCopied); return false; }
+        }
+        const string NotCopied = "NEZKOPÍROVÁNO: schránku právě drží jiný program, zkus to za chvíli znovu";
 
         void CutCmd()
         {
-            if (!HasSel) return;
-            CopyCmd();
-            Sel.Delete();
+            if (!HasSel && Writing?.HasTextSelection != true) return;
+            if (CopyCmd()) tool.Delete();               // bez kopie se nic nemaže
         }
 
         void PasteCmd()
         {
+            if (Writing != null && ImageIO.ClipboardText() is string text) { Writing.InsertText(text); return; }      // Word a Excel dávají do schránky text i obrázek
             var b = ImageIO.FromClipboard(out _);
-            if (b == null)
-            {
-                if (tool is TextTool tt && tt.Editing && Clipboard.ContainsText()) { tt.InsertText(Clipboard.GetText()); return; }
-                Status("Ve schránce není obrázek"); return;
-            }
+            if (b == null) { Status(ImageIO.ClipboardProblem); return; }
             tool?.Commit();
             if (doc.Scratch && doc.Untouched) { SetDoc(new Doc(b)); Status($"Vloženo ze schránky {b.Width} × {b.Height}"); return; }
             if (b.Width > doc.Width || b.Height > doc.Height)
@@ -443,7 +466,7 @@ namespace PaintBoy.UI
         void PasteNewCmd()
         {
             var b = ImageIO.FromClipboard(out _);
-            if (b == null) { Status("Ve schránce není obrázek"); return; }
+            if (b == null) { Status(ImageIO.ClipboardProblem); return; }
             if (!(doc.Scratch && doc.Untouched) && !AskSave()) { b.Dispose(); return; }
             SetDoc(new Doc(b));
             Status($"Nový obrázek ze schránky {b.Width} × {b.Height}");

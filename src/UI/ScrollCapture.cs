@@ -141,7 +141,7 @@ namespace PaintBoy.UI
             Location = new Point(x, r.Y - Height - gap >= m.Y ? r.Y - Height - gap : r.Bottom + gap + Height <= m.Bottom ? r.Bottom + gap : m.Y + gap);
             Show();
             // Windows 10 2004+ umí okno ze snímků vynechat; jinde se přes fotografovanou oblast neukáže
-            bool hidden = false; if (Environment.OSVersion.Platform == PlatformID.Win32NT) try { hidden = SetWindowDisplayAffinity(Handle, 0x11); } catch { }
+            bool hidden = false; if (Environment.OSVersion.Platform == PlatformID.Win32NT) try { hidden = SetWindowDisplayAffinity(Handle, 0x11); } catch { }      // starší Windows: pruh se před snímkem schová
             if (!hidden && Bounds.IntersectsWith(r)) Hide();
             Application.DoEvents();
         }

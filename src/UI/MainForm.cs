@@ -51,7 +51,7 @@ namespace PaintBoy.UI
             KeyPreview = true;
             AllowDrop = true;
             BackColor = Theme.Chrome;
-            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }      // okno zůstane s obecnou ikonou
             Program.Mark("ikona okna");
             c1 = Settings.Col("color.1"); c2 = Settings.Col("color.2");
             SuspendLayout();
@@ -95,6 +95,7 @@ namespace PaintBoy.UI
             canvas.ObjectMenu = ObjectMenu;
             canvas.ViewChanged += () => { stZoom.Text = $"{Math.Round(canvas.Zoom * 100)} %"; opts.SyncZoom(canvas.Zoom); };
             canvas.CanvasResizeRequested += sz => ResizeCanvas(sz.Width, sz.Height, ContentAlignment.TopLeft, "Velikost plátna");
+            Trouble.Show = text => { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(() => Status(text))); } catch (InvalidOperationException) { } };   // okno se zrovna zavírá
             Recovery.Init(Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? Path.GetTempPath(), "obnova"));
             RestoreWindow();
             StartDoc();
@@ -346,11 +347,7 @@ namespace PaintBoy.UI
             if (editing && (mods == Keys.None || mods == Keys.Shift || keyData == (Keys.Control | Keys.Enter) && bound == null))
                 return base.ProcessCmdKey(ref msg, keyData);
             if (editing && (mods & (Keys.Control | Keys.Alt)) == (Keys.Control | Keys.Alt)) return base.ProcessCmdKey(ref msg, keyData);   // AltGr píše @ { } €
-            if (editing && mods == Keys.Control && (key == Keys.V || key == Keys.C || key == Keys.X || key == Keys.A))
-            {
-                if (key == Keys.V && Clipboard.ContainsText() && tool is TextTool tt) { tt.InsertText(Clipboard.GetText()); return true; }
-                if (key != Keys.V) return true;
-            }
+            if (editing && TextTool.Moves(key)) return base.ProcessCmdKey(ref msg, keyData);                                                // Ctrl+šipky, Ctrl+Backspace…
             if (typing && (mods == Keys.None || mods == Keys.Shift) && key != Keys.Escape && !(key >= Keys.F1 && key <= Keys.F24)) return base.ProcessCmdKey(ref msg, keyData);
             // česká a slovenská klávesnice: „+“ je na klávese 1, takže Ctrl+„+“ přijde jako Ctrl+1
             if (keyData == (Keys.Control | Keys.D1) && bound == null && CzechLayout() && cmds["zoomin"].Bound.Contains(Keys.Control | Keys.Oemplus)) { cmds["zoomin"].Run(); return true; }
@@ -432,7 +429,7 @@ namespace PaintBoy.UI
                 {
                     Application.Idle -= once;
                     Program.Mark("první vykreslení");
-                    try { File.WriteAllText(opt.ProbeFile, Program.Clock.ElapsedMilliseconds + "\n" + Program.Marks); } catch { }
+                    try { File.WriteAllText(opt.ProbeFile, Program.Clock.ElapsedMilliseconds + "\n" + Program.Marks); } catch { }      // měření startu, chybějící soubor pozná build.py
                     Close();
                 };
                 Application.Idle += once;
@@ -483,7 +480,7 @@ namespace PaintBoy.UI
         /// zavření. V Mono je jinak uvolňuje až finalizér v náhodném pořadí a shodí tím ukončení (NullReference v DoubleBuffer).</summary>
         void FreeDropDowns()
         {
-            foreach (var dd in new[] { shortcutsDrop, opts?.SymbolDrop }) try { dd?.Dispose(); } catch { }
+            foreach (var dd in new[] { shortcutsDrop, opts?.SymbolDrop }) try { dd?.Dispose(); } catch { }      // konec programu
             shortcutsDrop = null;
         }
 
