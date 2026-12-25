@@ -325,6 +325,7 @@ namespace PaintBoy.UI
         void OnIdle(object s, EventArgs e)
         {
             if (doc == null) return;
+            PlainLists();
             if (tool is SelectTool st && st.HasSelection) { var r = st.Region; stSel.Text = $"▭ {r.Width} × {r.Height}"; }
             else if (tool is CropTool ct && ct.HasRect) { var r = ct.Rect; stSel.Text = $"✂ {r.Width} × {r.Height}"; }
             else stSel.Text = "";

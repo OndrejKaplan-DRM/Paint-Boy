@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Drawing.Printing;
 using System.IO;
 using System.Linq;
@@ -37,25 +36,24 @@ namespace PaintBoy
             try
             {
                 Dialogs.AskHook = (t, b) => { asked += t; return DialogResult.OK; };
-                (string status, int pages, long size, double ms) Print(string name, Action<PrinterSettings> more = null)
+                (string status, int pages, int wide, long size, double ms) Print(string name, Action<PrinterSettings> more = null)
                 {
                     string file = Path.Combine(dir, name); File.Delete(file);
                     Dialogs.CommonHook = d => { var p = ((PrintDialog)d).PrinterSettings; p.PrinterName = pdf; p.PrintToFile = true; p.PrintFileName = file; more?.Invoke(p); return DialogResult.OK; };
                     var sw = Stopwatch.StartNew(); F.Commands["print"].Run(); double ms = sw.Elapsed.TotalMilliseconds; string status = F.StatusText;
                     long size = -1; for (int i = 0; i < 100; i++) { Pump(); System.Threading.Thread.Sleep(200); long now = File.Exists(file) ? new FileInfo(file).Length : 0; if (now > 0 && now == size) break; size = now; }
-                    int n = 0; try { n = Regex.Matches(Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(file)), @"/Type\s*/Page\b").Count; } catch (IOException) { n = -1; }
-                    return (status, n, size, ms);
+                    string raw = ""; try { raw = Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(file)); } catch (IOException) { /* soubor ještě drží tiskárna: počet stran vyjde 0 a zkouška padne */ }
+                    return (status, Regex.Matches(raw, @"/Type\s*/Page\b").Count, Regex.Matches(raw, @"/Width\s+(\d+)").Cast<Match>().Select(m => int.Parse(m.Groups[1].Value)).DefaultIfEmpty().Max(), size, ms);
                 }
                 // dlouhá stránka
                 F.SetDoc(new Doc(Stripes(1000, 150))); var a = Print("tisk-dlouhy.pdf");
-                Need("tisk dlouhé stránky: rozdělí se na víc stran A4", asked == "" && a.pages >= 4 && a.size > 2000 && a.status.Contains($"({a.pages} stran"), $"{a.status}; v souboru {a.pages} stran, {a.size / 1024} kB, {a.ms:0} ms {asked}");
+                Need("tisk dlouhé stránky: rozdělí se na víc stran", asked == "" && a.pages >= 4 && a.size > 2000 && a.status.Contains($"({a.pages} stran"), $"{a.status}; v souboru {a.pages} stran, {a.size / 1024} kB, {a.ms:0} ms {asked}");
                 var some = Print("tisk-strana2.pdf", p => { p.PrintRange = PrintRange.SomePages; p.FromPage = 2; p.ToPage = 3; });
                 Need("tisk vybraných stran 2 až 3", some.pages == 2 && some.status.Contains("(2 strany)"), $"{some.status}; v souboru {some.pages}");
                 // běžný snímek obrazovky
                 F.SetDoc(new Doc(Raster.New(1920, 1080, Color.White))); FakeScreen(D.Bmp);
-                foreach (var m in new[] { InterpolationMode.HighQualityBicubic, InterpolationMode.NearestNeighbor, InterpolationMode.Default })
-                { MainForm.PrintMode = m; var r = Print($"tisk-snimek-{m}.pdf"); Need($"tisk snímku 1920 × 1080 na jednu stranu na šířku ({m})", r.pages == 1 && r.size > 2000 && !r.status.Contains("stran"), $"{r.status}; stran {r.pages}, {r.size / 1024} kB, {r.ms:0} ms"); }
-                MainForm.PrintMode = InterpolationMode.HighQualityBicubic;
+                var shot = Print("tisk-snimek.pdf");
+                Need("tisk snímku 1920 × 1080 na jednu stranu na šířku, bez ztráty bodů", shot.pages == 1 && shot.size > 2000 && !shot.status.Contains("stran") && shot.wide == 1920, $"{shot.status}; stran {shot.pages}, šířka obrázku v souboru {shot.wide}, {shot.size / 1024} kB, {shot.ms:0} ms");
                 PrintedPages(pdf);
                 Dialogs.ShowHook = d => { d.Show(F); for (int i = 0; i < 20; i++) { Pump(); System.Threading.Thread.Sleep(50); } ShotForm(d, "nahled-tisku.png"); d.Hide(); return DialogResult.Cancel; };
                 F.SetDoc(new Doc(Stripes(1000, 150))); F.Commands["preview"].Run(); Pump();
@@ -85,6 +83,10 @@ namespace PaintBoy
                         }
                     }
             }
+            // na švu dvou pruhů vyjde řádek smíchané barvy, která může připomínat jiný pruh: jednotlivé řádky se nepočítají, půlky pruhu z konce a začátku stránky patří k sobě
+            var bars = new List<(int i, int rows)>();
+            foreach (var s in seen.Where(s => s.rows > 2)) if (bars.Count > 0 && bars[bars.Count - 1].i == s.i) bars[bars.Count - 1] = (s.i, bars[bars.Count - 1].rows + s.rows); else bars.Add(s);
+            seen = bars;
             bool order = seen.Count == n && seen.Select((s, k) => s.i == k).All(ok => ok); int least = seen.Count == 0 ? 0 : seen.Min(s => s.rows), most = seen.Count == 0 ? 0 : seen.Max(s => s.rows);
             Need("na papíře je každý kus dlouhé stránky právě jednou, ve správném pořadí a stejně velký, okraje zůstanou bílé", order && inside && most - least <= 4, $"{seen.Count} pruhů z {n}, výška {least} až {most}, stránky {sizes}");
         }

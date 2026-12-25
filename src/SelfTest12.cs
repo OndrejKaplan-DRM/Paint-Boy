@@ -183,6 +183,11 @@ namespace PaintBoy
                     var broken = new List<string>();
                     foreach (var i in items) try { s.Select(i.Key); Pump(); if (s.Input == null) broken.Add(i.Key); } catch (Exception ex) { broken.Add(i.Key + ": " + ex.Message); }
                     Need("Všechna nastavení: každá hodnota má ovládání podle svého druhu", broken.Count == 0, string.Join(", ", broken.Take(8)));
+                    var yes = items.Where(i => i.Kind == AllSettingsForm.Kind.Bool).ToList(); bool Raw(string v) => v.Equals("true", StringComparison.OrdinalIgnoreCase) || v.Equals("false", StringComparison.OrdinalIgnoreCase);
+                    s.Select("crop.instant"); bool was = Settings.Bool("crop.instant"), box = s.Input is CheckBox; if (box) ((CheckBox)s.Input).Checked = !was; bool turned = Settings.Bool("crop.instant") != was && s.Current.Changed; Settings.Set("crop.instant", was);
+                    Need("Všechna nastavení: ano a ne se zaškrtává a nikde není anglické True", yes.Count >= 15 && items.All(i => !Raw(i.Value)) && box && turned && !s.Current.Changed, $"{yes.Count} přepínačů; {string.Join(", ", items.Where(i => Raw(i.Value)).Select(i => i.Key).Take(5))}");
+                    s.Select("save.version"); var words = All<Label>(d).First(l => l.Text.Contains("save.version"));
+                    Need("Všechna nastavení: i nejdelší popis je pod seznamem celý", items.All(i => TextRenderer.MeasureText(i.Text + "\nx", words.Font, new Size(words.Width, 0), TextFormatFlags.WordBreak).Height <= words.Height), string.Join(", ", items.Where(i => TextRenderer.MeasureText(i.Text + "\nx", words.Font, new Size(words.Width, 0), TextFormatFlags.WordBreak).Height > words.Height).Select(i => i.Key)));
                     s.Query = "šipk"; Pump();
                     s.Select("width.arrow"); ((NumericUpDown)s.Input).Value = 9; Pump();
                     Need("Všechna nastavení: změna čísla se uloží a hned platí", Settings.Int("width.arrow") == 9 && s.Current.Changed, Settings.Str("width.arrow"));

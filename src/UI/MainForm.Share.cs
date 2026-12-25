@@ -47,8 +47,6 @@ namespace PaintBoy.UI
             finally { img.Dispose(); }
         }
 
-        internal static InterpolationMode PrintMode = InterpolationMode.HighQualityBicubic;
-
         /// <summary>Tisková úloha. Na stránky se obrázek rozloží až podle tiskárny a papíru, které člověk vybral.</summary>
         internal static PrintDocument PrintJob(Bitmap img, string title, float dpi, Action printed)
         {
@@ -66,7 +64,7 @@ namespace PaintBoy.UI
                 }
                 var g = e.Graphics;
                 if (!pd.PrintController.IsPreview) g.TranslateTransform(-e.PageSettings.HardMarginX, -e.PageSettings.HardMarginY);      // tiskárna začíná až za okrajem, na který nedosáhne
-                g.InterpolationMode = PrintMode;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;      // jen náhled: tiskárna dostane obrázek v jeho bodech a zvětší si ho sama
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                 g.DrawImage(img, pages[next].Place, pages[next].Part, GraphicsUnit.Pixel);
                 printed?.Invoke();

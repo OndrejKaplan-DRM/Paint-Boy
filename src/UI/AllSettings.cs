@@ -111,11 +111,12 @@ namespace PaintBoy.UI
             MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; ShowIcon = false; StartPosition = FormStartPosition.CenterParent; KeyPreview = true;
             int pad = Ui.S(12), w = ClientSize.Width - 2 * pad;
             search = new TextBox { Location = new Point(pad, pad), Width = w, BorderStyle = BorderStyle.FixedSingle, Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right };
-            int bottom = ClientSize.Height - Ui.S(112);
+            ShortcutPanel.Cue(search, "Hledat nastavení (třeba „šipka“, „jpg“ nebo „koš“)");
+            int bottom = ClientSize.Height - Ui.S(128);
             list = new ListBox { Location = new Point(pad, search.Bottom + Ui.S(8)), Size = new Size(w, bottom - Ui.S(8) - search.Bottom - Ui.S(8)), IntegralHeight = false, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = Ui.S(24),
                 BorderStyle = BorderStyle.FixedSingle, Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom };
-            note = new Label { AutoSize = false, Location = new Point(pad, bottom), Size = new Size(w, Ui.S(36)), ForeColor = Theme.Ink, Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom };
-            editor = new Panel { Location = new Point(pad, bottom + Ui.S(38)), Size = new Size(w, Ui.S(28)), Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom };
+            note = new Label { AutoSize = false, Location = new Point(pad, bottom), Size = new Size(w, Ui.S(52)), ForeColor = Theme.Ink, Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom };
+            editor = new Panel { Location = new Point(pad, bottom + Ui.S(54)), Size = new Size(w, Ui.S(28)), Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom };
             reset = new Button { Text = "Výchozí", FlatStyle = FlatStyle.System, Size = Ui.Sz(90, 26), Dock = DockStyle.Right };
             editor.Controls.Add(reset);
             resetAll = new Button { Text = "Všechno na výchozí…", FlatStyle = FlatStyle.System, Size = Ui.Sz(150, 26), Location = new Point(pad, ClientSize.Height - Ui.S(38)), Anchor = AnchorStyles.Left | AnchorStyles.Bottom };
@@ -213,7 +214,7 @@ namespace PaintBoy.UI
         {
             var changed = all.Where(i => i.Changed).ToList();
             if (changed.Count == 0) { note.Text = "Všechno už je výchozí."; return; }
-            if (Dialogs.Ask(this, $"Vrátit {changed.Count} změněných nastavení na výchozí?\n\nPaleta, vlastní klávesy a poloha okna zůstanou.", "Paint-Boy", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (Dialogs.Ask(this, $"Vrátit {changed.Count} {(changed.Count == 1 ? "změněné" : changed.Count < 5 ? "změněná" : "změněných")} nastavení na výchozí?\n\nPaleta, vlastní klávesy a poloha okna zůstanou.", "Paint-Boy", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             foreach (var i in changed) Settings.Set(i.Key, i.Def.Default);
             Settings.Save();
             foreach (var i in changed) F.SettingChanged(i.Key);

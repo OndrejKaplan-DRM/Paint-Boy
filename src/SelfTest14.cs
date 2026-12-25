@@ -46,7 +46,7 @@ namespace PaintBoy
             int rc = DisplayScale(-3, 32, ref min, ref now, ref max); int want = now + 1;
             Need("CI: měřítko obrazovky jde zjistit a zvětšit", rc == 0 && want <= max, $"kód {rc}, kroky {min} až {max}, teď {now}");
             if (rc != 0 || want > max) return;
-            bool Wait(Func<bool> ok) { var sw = Stopwatch.StartNew(); while (!ok() && sw.ElapsedMilliseconds < 10000) { Pump(); Thread.Sleep(100); } for (int i = 0; i < 15; i++) { Pump(); Thread.Sleep(100); } return ok(); }
+            bool Wait(Func<bool> ok) { var sw = Stopwatch.StartNew(); while (!ok() && sw.ElapsedMilliseconds < 10000) { Pump(); Thread.Sleep(100); } for (int i = 0; i < 15; i++) { Pump(); Application.RaiseIdle(EventArgs.Empty); Thread.Sleep(100); } return ok(); }
             F.NewBlank(520, 300, Color.White); Use("arrow"); Drag(new PointF(40, 220), new PointF(300, 60)); F.CurrentTool.Commit(); F.Status(F.CurrentTool.Hint); F.Canvas.SetZoom(1); Pump();
             float own = Ui.Scale; int built = F.Rescales, letters = TextRenderer.MeasureText("Hotovo", Ui.Bold).Width; var place = F.Bounds; IntPtr aware = IntPtr.Zero;
             var fresh = WindowPixels();

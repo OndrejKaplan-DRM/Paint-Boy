@@ -67,16 +67,18 @@ namespace PaintBoy.UI
             opts.Show(tool); stHint.Text = transient ?? tool?.Hint; stSave.Text = saved;
             UpdateTitle(); RefreshInfo(); RefreshCommands();
             if (typing) canvas.Focus();
-            PlainLists(); BeginInvoke(new Action(PlainLists));
+            PlainLists();
             Rescales++;
         }
 
-        /// <summary>Windows v seznamech, do kterých jde psát (zoom, tloušťka), po změně velikosti označí text, jako by ho někdo vybral.</summary>
+        /// <summary>Windows v seznamech, do kterých jde psát (zoom, tloušťka), po změně velikosti nebo měřítka označí text, jako by ho někdo
+        /// vybral. Dělají to i dodatečně, proto se to vrací hned po přestavbě a pak vždy, když okno nemá co dělat (OnIdle).</summary>
         void PlainLists()
         {
-            foreach (var strip in Controls.OfType<ToolStrip>())
-                foreach (var c in strip.Items.OfType<ToolStripComboBox>())
-                    if (c.DropDownStyle == ComboBoxStyle.DropDown && c.ComboBox.IsHandleCreated && !c.Focused) c.SelectionLength = 0;
+            foreach (Control c in Controls)
+                if (c is ToolStrip strip)
+                    foreach (ToolStripItem i in strip.Items)
+                        if (i is ToolStripComboBox list && list.DropDownStyle == ComboBoxStyle.DropDown && list.ComboBox.IsHandleCreated && !list.Focused && list.SelectionLength > 0) list.SelectionLength = 0;
         }
     }
 }

@@ -53,16 +53,17 @@ namespace PaintBoy
             var bad = new System.Collections.Generic.List<string>(); int n = 0; string id = F.CurrentTool.Id;
             foreach (var t in F.Tools.ToList())
             {
-                Use(t.Id);
+                Use(t.Id); Application.RaiseIdle(EventArgs.Empty);
                 foreach (var c in F.Controls.OfType<ToolStrip>().SelectMany(s => s.Items.OfType<ToolStripComboBox>()).Where(c => c.Available))
                 {
                     n++; int room = c.ComboBox.ClientSize.Width - Ui.BarWidth - Ui.S(4);
+                    if (c.DropDownStyle == ComboBoxStyle.DropDown && !c.Focused && c.SelectionLength > 0) bad.Add($"{t.Id}: označený text „{c.Text}“");
                     if (c.Font.Name != Ui.Font.Name || Math.Abs(c.Font.Size - Ui.Font.Size) > 0.01f) bad.Add($"{t.Id}: písmo {c.Font.Name} {c.Font.Size} místo {Ui.Font.Size}");
                     foreach (var i in c.Items) { int w = TextRenderer.MeasureText(i.ToString(), c.Font, Size.Empty, TextFormatFlags.NoPadding).Width; if (w > room) bad.Add($"{t.Id}: „{i}“ {w} > {room}"); }
                 }
             }
             Use(id);
-            Need($"seznamy na lištách při {what}: písmo jako popisky a každá položka se vejde celá", bad.Count == 0 && n > 40, $"{n} seznamů; {string.Join(" · ", bad.Distinct().Take(8))}");
+            Need($"seznamy na lištách při {what}: písmo jako popisky, každá položka se vejde celá a text není označený", bad.Count == 0 && n > 40, $"{n} seznamů; {string.Join(" · ", bad.Distinct().Take(8))}");
         }
 
         static void Rescaling()
