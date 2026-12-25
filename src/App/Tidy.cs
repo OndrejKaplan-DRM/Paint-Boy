@@ -84,10 +84,25 @@ namespace PaintBoy.App
         const uint FO_DELETE = 3;
         const ushort Flags = 0x0004 | 0x0010 | 0x0040 | 0x0400 | 0x4000;   // tiše, bez potvrzení, do Koše, bez chybových oken; natrvalo jen s dotazem
 
-        public static bool Recycle(IList<string> paths)
+        /// <summary>Má disk s tímhle souborem Koš? Síťový a výměnný ho nemá: „do Koše“ by tam znamenalo smazat natrvalo, proto se tam
+        /// nic nemaže a přepsaný obsah zůstane vedle pod jiným jménem.</summary>
+        public static bool HasBin(string path)
         {
-            if (Environment.OSVersion.Platform != PlatformID.Win32NT || paths.Count == 0) return false;
-            string from = string.Join("\0", paths) + "\0\0";
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) return true;
+            try
+            {
+                string root = Path.GetPathRoot(Path.GetFullPath(path));
+                return !root.StartsWith(@"\\") && new DriveInfo(root).DriveType == DriveType.Fixed;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Dá soubory do Koše. False = Koš není nebo to nešlo; na disku bez Koše se souborů ani nedotkne.</summary>
+        public static bool Recycle(IList<string> paths) =>
+            Environment.OSVersion.Platform == PlatformID.Win32NT && paths.Count > 0 && paths.All(HasBin) && ShellDelete(string.Join("\0", paths) + "\0\0");
+
+        internal static bool ShellDelete(string from)
+        {
             try
             {
                 if (IntPtr.Size == 8) { var o = new Op64 { wFunc = FO_DELETE, pFrom = from, fFlags = Flags }; return Op(ref o) == 0; }

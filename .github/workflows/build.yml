@@ -43,6 +43,25 @@ jobs:
           python build.py --zip 2>&1 | tee out/sestaveni.txt
           cp dist/SHA256SUMS out/
           ls -la dist/PaintBoy dist/PaintBoy-win.zip > out/velikost.txt
+      - name: disky pro zkoušku ukládání (síťová složka, FAT32 a exFAT jako na flashce)
+        shell: pwsh
+        run: |
+          $list = @()
+          try {
+            New-Item -ItemType Directory -Force C:\pb-sit | Out-Null
+            New-SmbShare -Name pbsit -Path C:\pb-sit -FullAccess "$env:COMPUTERNAME\$env:USERNAME" -ErrorAction Stop | Out-Null
+            if (Test-Path '\\localhost\pbsit') { $list += '\\localhost\pbsit' }
+            net use Z: '\\localhost\pbsit' | Out-Null
+            if (Test-Path 'Z:\') { $list += 'Z:\' }
+          } catch { "síťová složka: $_" | Add-Content out\disky.txt -Encoding UTF8 }
+          foreach ($d in @(@('V', 'fat32'), @('W', 'exfat'))) {
+            $script = "create vdisk file=C:\pb-$($d[1]).vhd maximum=128 type=expandable", "select vdisk file=C:\pb-$($d[1]).vhd", 'attach vdisk', 'create partition primary', "format fs=$($d[1]) quick label=PB", "assign letter=$($d[0])"
+            $script | Set-Content "C:\pb-$($d[1]).txt" -Encoding ascii
+            diskpart /s "C:\pb-$($d[1]).txt" | Add-Content out\disky.txt -Encoding UTF8
+            if (Test-Path "$($d[0]):\") { $list += "$($d[0]):\" }
+          }
+          "disky: $($list -join ' ')" | Add-Content out\disky.txt -Encoding UTF8
+          "PAINTBOY_DISKY=$($list -join ';')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: zkouška ve skutečném okně
         shell: pwsh
         env:   # jen tady: skutečné prohlížeče u dlouhé stránky a přepnutí měřítka obrazovky (běžná zkouška cizí programy ani systém nemění)
