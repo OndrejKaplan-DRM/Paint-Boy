@@ -22,13 +22,14 @@ namespace PaintBoy
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 
-        /// <summary>Co by se bez pojistky stalo na disku bez Koše: 1 = Windows smažou natrvalo bez dotazu, 2 = zeptají se, 0 = soubor zůstane.</summary>
+        /// <summary>Co by se bez pojistky stalo na disku bez Koše: 1 = Windows smažou natrvalo bez dotazu, 2 = zeptají se, 3 = opravdu do Koše,
+        /// 0 = soubor zůstane.</summary>
         static int ShellAlone(string box)
         {
-            string f = Path.Combine(box, "pokus.txt"); File.WriteAllText(f, "pokus");
+            string f = Path.Combine(box, "pokus.txt"), disk = Path.GetPathRoot(box); File.WriteAllText(f, "pokus"); long before = InBin(disk);
             var t = new System.Threading.Thread(() => Tidy.ShellDelete(f + "\0\0")) { IsBackground = true }; t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start();
             for (int i = 0; i < 40 && t.IsAlive; i++) { Pump(); System.Threading.Thread.Sleep(100); }
-            int res = t.IsAlive ? 2 : File.Exists(f) ? 0 : 1;
+            int res = t.IsAlive ? 2 : File.Exists(f) ? 0 : InBin(disk) > before ? 3 : 1;
             for (int i = 0; i < 20 && t.IsAlive; i++)
             {
                 for (IntPtr h = IntPtr.Zero; (h = FindWindowEx(IntPtr.Zero, h, "#32770", null)) != IntPtr.Zero;) { GetWindowThreadProcessId(h, out uint pid); if (pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }

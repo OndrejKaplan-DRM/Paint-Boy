@@ -1,5 +1,25 @@
 # Stav Paint-Boy
 
+## 1.1.2 (2026-12-25)
+
+Oprava ztráty dat: na síťovém disku Koš není a Windows tam „do Koše“ smažou natrvalo, bez dotazu a ohlásí úspěch.
+Uložit přes původní tam proto do 1.1.1 mohlo starý obsah ztratit a napsat „je v Koši“; stejně denní úklid výstupů. Teď to Paint-Boy pozná předem
+(`Tidy.HasBin`), starý obsah nechá vedle a úklid nic nesmaže.
+
+| Co | Linux (Mono 6.8 + Xvfb) | Windows (CI, běh 51714935535, commit 5c1db57) |
+|---|---|---|
+| Testy jádra | 69 prošlo | 69 prošlo |
+| Zkouška ve skutečném okně | 252/252 | 275/275 |
+| Skutečná síťová složka (UNC i jako Z:) | — | originál zůstane při Ctrl+S, po Uložit přes původní je starý obsah vedle bajt po bajtu, úklid nic nesmaže |
+| Tatáž síťová složka bez opravy | — | Windows soubor smazaly natrvalo, žádné okno neukázaly |
+| Svazky FAT32 a exFAT (pevný disk) | — | starý obsah opravdu v Koši (počet položek 0 → 1), úklid také (1 → 2) |
+| Koš vypnutý ve Windows (`NukeOnDelete`) | — | Paint-Boy to pozná, starý obsah zůstane vedle, úklid nic nesmaže |
+| Start do 1000 ms | — | 305–329 ms |
+| Velikost | — | exe 794 kB, zip 353 kB |
+
+Neověřeno: skutečná flashka (svazky FAT32 a exFAT v CI Windows hlásí jako pevný disk; výměnný pozná stejná podmínka jako síťový) a Koš
+vypnutý správcem sítě (jiná hodnota v registru, v CI se nezkouší).
+
 ## 1.1.1 (2026-12-25)
 
 Opravy, které našel pohled na snímky z Windows a dosud neověřené věci z noci. Lišta ani panel nástrojů se nezměnily.
@@ -246,7 +266,8 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
    zvláštní výřezy jsou v podnabídce. Směr: nic nepřidávat na lištu ani do panelu; nové věci do nabídky, galerie a kláves.
    Co znamenala volba „4a“ z 2026-12-17, nevíme (předávka měla jen tři otázky).
    Kde co je z 1.0 a 1.1: tabulka v `CLAUDE.md` (řádky Ukládání, Údaje fotky, Hledání příkazů, Řada Boy, Výřezy obrazovky, Nápověda).
-   Zkoušky jen pro CI zapínají proměnné `PAINTBOY_PROHLIZEC` (Edge a Chrome) a `PAINTBOY_ZMENA_MERITKA=1` (přepne měřítko obrazovky a vrátí ho).
+   Zkoušky jen pro CI zapínají proměnné `PAINTBOY_PROHLIZEC` (Edge a Chrome), `PAINTBOY_ZMENA_MERITKA=1` (přepne měřítko obrazovky a vrátí ho)
+   a `PAINTBOY_DISKY` (síťová složka a svazky FAT32 a exFAT, které připraví krok v `build.yml`).
 3. Kde co je z 0.9:
    - otázky a dialogy: `UI/Dialogs.cs` (`Show`, `Ask`, `Common` a jejich náhrady pro zkoušku), zavírání `MainForm.ConfirmClose`
      a `AskSave`, neuložený výřez `Doc.Fresh` (`Core/History.cs`), hlášení Hotovo `MainForm.Quick.cs` → `DoneCmd`;

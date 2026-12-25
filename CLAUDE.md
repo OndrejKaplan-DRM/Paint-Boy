@@ -52,7 +52,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
   v `OptionsBar.map`; nová nastavitelná hodnota = řádek v `Settings.Schema`.
 - Originál je svatý (Ondřej 2026-12-24: „nesmí si nic omylem přepsat nebo smazat“): Hotovo ukládá jen nový obrázek, Ctrl+S u otevřeného
   souboru zakládá vedle něj verzi `_v02.0` a dál aktualizuje jen soubor, který založil Paint-Boy (`Doc.Own`). Přepsat původní jde jen
-  příkazem `saveover`; cizí obsah jde vždy nejdřív do Koše. Každý nový zápis souboru přes `SafeFile.Write`, nikdy přímo do cíle.
+  příkazem `saveover`; cizí obsah jde vždy nejdřív do Koše (jen když ho disk opravdu má: `Tidy.HasBin`; jinak zůstane vedle). Každý nový zápis souboru přes `SafeFile.Write`, nikdy přímo do cíle.
   Nastavení zapisuje jen změněné hodnoty (`Settings.touched`), aby si je víc oken nepřepsalo. Nic se neukládá samo v pozadí (0.4). Aplikace nesmí na síť.
   Výřez obrazovky je neuložený hned po vzniku (`Doc.Fresh`, 0.9): zavření i další výřez se zeptají; vložení ze schránky bez úprav ne.
   Úklid výstupů (0.6) dává do Koše jen soubory přesně ve tvaru šablony jména (`Tidy.Pattern`, 0.9; natrvalo jen po dotazu Windows, disk bez Koše); do registru jen hodnota Run, a jen se zapnutou

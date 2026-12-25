@@ -20,10 +20,13 @@
       (`TruePixels`); přepočet celého okna podle monitoru by znamenal přepsat `Ui.S` ve všech lištách.
 - [ ] Ukládání do WebP (Windows nemá kodér; jen s cizí knihovnou – proti mezi 10 MB zvážit).
 - [ ] Zkouška příkazu Otevřít složku výstupů (spouští Průzkumníka; v hromadné zkoušce příkazů vynechaný).
-- [ ] Ukládání na skutečnou flashku a síťový disk (náhradní cesta bez výměny souboru má od 1.0 test, skutečné zařízení v CI není).
+- [ ] Ukládání na skutečnou flashku (síťová složka, FAT32 a exFAT se od 1.1.2 zkouší v CI, výměnný disk tam není).
 - [ ] Údaje fotky z HEIC (Windows kodek) – neověřeno, zda je předá.
 - [ ] Zkouška rozložení při skutečných 125 % (teď simulace měřítka na 100 %) – stačil by snímek okna z T460.
 - Zamítnuto 2026-12-10 (2c): po Hotovo nabízet obrázek k přetažení do Outlooku („každý si udělá Ctrl+A/V Ctrl+C“).
+
+## Hotovo v 1.1.2 (2026-12-25)
+- [x] Síťový disk, flashka a vypnutý Koš: přepsaný obsah zůstane vedle, úklid tam nic nemaže (`Tidy.HasBin`, zkouška `SelfTest15.cs`).
 
 ## Hotovo v 1.1.1 (2026-12-25)
 - [x] Nápověda F1 se zalamuje a jde v ní hledat (`UI/Help.cs`), přesný výřez na monitoru s jiným měřítkem, na velikost okna bez posuvníku, kratší nabídka Nástroje.
