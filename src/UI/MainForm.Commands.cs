@@ -224,8 +224,7 @@ namespace PaintBoy.UI
             AddDoneButton();
             foreach (var id in new[] { "|", "zoomout" })
                 bar.Items.Add(id == "|" ? new ToolStripSeparator() : (ToolStripItem)Button(id));
-            zoomBox = new ToolStripComboBox { AutoSize = false, Width = Ui.S(72), DropDownStyle = ComboBoxStyle.DropDown, FlatStyle = FlatStyle.System, ToolTipText = "Zoom (Ctrl+kolečko)" };
-            zoomBox.Items.AddRange(new object[] { "Na okno", "10 %", "25 %", "50 %", "75 %", "100 %", "150 %", "200 %", "300 %", "400 %", "800 %", "1600 %" });
+            zoomBox = Ui.List(72, true, new object[] { "Na okno", "10 %", "25 %", "50 %", "75 %", "100 %", "150 %", "200 %", "300 %", "400 %", "800 %", "1600 %" }, "Zoom (Ctrl+kolečko)");
             zoomBox.SelectedIndexChanged += (s, e) => ApplyZoomText(zoomBox.Text);
             zoomBox.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { ApplyZoomText(zoomBox.Text); canvas.Focus(); e.SuppressKeyPress = true; } };
             bar.Items.Add(zoomBox);

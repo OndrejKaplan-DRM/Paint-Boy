@@ -65,6 +65,21 @@ namespace PaintBoy.UI
             return m;
         }
 
+        /// <summary>Rozbalovací seznam na liště: písmo jako popisky vedle něj a šířka aspoň podle nejdelší položky, ať se nic neuřízne
+        /// (seznam na liště si písmo sám nevezme, ani na monitoru s jiným měřítkem).</summary>
+        public static ToolStripComboBox List(int width, bool editable, object[] items, string tip)
+        {
+            int text = 0;
+            foreach (var i in items) text = Math.Max(text, TextRenderer.MeasureText(i.ToString(), Font, Size.Empty, TextFormatFlags.NoPadding).Width);
+            var c = new ToolStripComboBox
+            {
+                Font = Font, AutoSize = false, Width = Math.Max(S(width), text + BarWidth + S(10)), DropDownStyle = editable ? ComboBoxStyle.DropDown : ComboBoxStyle.DropDownList,
+                FlatStyle = FlatStyle.System, ToolTipText = tip
+            };
+            c.Items.AddRange(items);
+            return c;
+        }
+
         /// <summary>Šířka posuvníku v měřítku okna (Windows ji programu říkají jen pro hlavní monitor).</summary>
         public static int BarWidth => (int)Math.Round(SystemInformation.VerticalScrollBarWidth * FontScale);
         public static int BarHeight => (int)Math.Round(SystemInformation.HorizontalScrollBarHeight * FontScale);

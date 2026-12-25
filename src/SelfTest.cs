@@ -38,6 +38,7 @@ namespace PaintBoy
                 case "rozlozeni": LayoutChild(); return;
                 case "pad": CrashChild(); return;
                 case "obnova": RecoverChild(); return;
+                case "vyrez": HandedChild(); return;
             }
             try { Steps(); }
             catch (Exception ex) { Need("výjimka", false, ex.ToString()); }
@@ -79,7 +80,7 @@ namespace PaintBoy
             string only = Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_KROK");       // při ladění jen jeden krok: jméno funkce, třeba Rescaling
             if (!string.IsNullOrEmpty(only)) { typeof(SelfTest).GetMethod(only, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, null); return; }
             if (part == "" || part == "1") { Basics(); Steps03(); Steps06(); Steps07(); Steps08(); }
-            if (part == "" || part == "2") { Steps09(); Steps12(); Troubles(); WritingText(); Rescaling(); SymbolSheet(); }
+            if (part == "" || part == "2") { Steps09(); Steps12(); Troubles(); WritingText(); Rescaling(); CaptureOverDialog(); SymbolSheet(); }
             if (part == "" || part == "3") Steps10();
             if (part == "" || part == "4" || part == "5") Steps11(part != "5", part != "4");
             OtherDisks();                                                  // jen v CI: síťový disk, FAT32, exFAT

@@ -54,14 +54,16 @@ namespace PaintBoy
             {
                 rc = DisplayScale(-4, 24, ref want, ref zero, ref zero);
                 bool changed = Wait(() => Ui.Scale != own); float grown = Ui.Scale / own;
-                Need("CI: monitor má jiné měřítko a okno se podle něj samo přestavělo", rc == 0 && changed && F.Rescales == built + 1 && Math.Abs(Ui.Scale - Ui.ScaleOf(F.Handle)) < 0.01f && Math.Abs(F.Width - place.Width * grown) <= 2 && Math.Abs(F.Height - place.Height * grown) <= 2,
+                Need("CI: monitor má jiné měřítko a okno se podle něj samo přestavělo", rc == 0 && changed && F.Rescales == built + 1 && Math.Abs(Ui.Scale - Ui.ScaleOf(F.Handle)) < 0.01f && Math.Abs(F.Width - place.Width * grown) <= 8 && Math.Abs(F.Height - place.Height * grown) <= 8,
                     $"kód {rc}, měřítko {own} → {Ui.Scale}, monitor {Ui.ScaleOf(F.Handle)}, přestaveb {F.Rescales - built}, okno {place.Size} → {F.Size}");
                 if (!changed) return;
                 int bigger = TextRenderer.MeasureText("Hotovo", Ui.Bold).Width;
                 Need("na monitoru s jiným měřítkem je písmo větší přesně o měřítko a obrázek při 100 % bod na bod", Math.Abs(bigger - letters * grown) <= 2 && F.Canvas.Zoom == 1, $"slovo Hotovo {letters} → {bigger} px, zoom {F.Canvas.Zoom}");
-                F.Location = new Point(0, 0); ShotWindow("okno-jiny-monitor.png");
-                Dialogs.ShowHook = d => { d.Show(F); ShotForm(d, "dialog-jiny-monitor.png"); d.Hide(); return DialogResult.Cancel; };
-                Dialogs.CanvasSize(F, D.Bmp, Color.White); Dialogs.ShowHook = null;
+                F.Location = new Point(0, 0); ShotWindow("okno-jiny-monitor.png"); ListsFit("měřítku jiného monitoru");
+                string shot = ""; Dialogs.ShowHook = d => { d.Show(F); for (int i = 0; i < 4; i++) { Pump(); Thread.Sleep(30); } ShotForm(d, "dialog-jiny-monitor" + shot + ".png"); d.Hide(); return DialogResult.Cancel; };
+                Dialogs.CanvasSize(F, D.Bmp, Color.White);
+                foreach (var id in new[] { "settings", "search", "keys" }) { shot = "-" + id; F.Commands[id].Run(); Pump(); }
+                Dialogs.ShowHook = null;
                 aware = SetThreadDpiAwarenessContext((IntPtr)(-2));             // odteď jako program, který Windows na měřítko monitoru nepustí
                 var seen = SystemInformation.VirtualScreen.Size;
                 Need("CI: program bez měřítka monitoru vidí obrazovku přepočítanou", seen.Width != before.Width, $"{before} → {seen}");

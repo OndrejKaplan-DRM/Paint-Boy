@@ -15,7 +15,6 @@ namespace PaintBoy.UI
         const int WM_DPICHANGED = 0x02E0;
         [StructLayout(LayoutKind.Sequential)] struct Edges { public int L, T, R, B; }
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint flags);
-        [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
 
         /// <summary>Kolikrát se okno od startu přestavělo (zkouška).</summary>
         internal int Rescales { get; private set; }
@@ -38,9 +37,9 @@ namespace PaintBoy.UI
         /// až bude okno aktivní).</summary>
         void FitMonitor()
         {
-            if (IsDisposed || !IsHandleCreated || tutorial != null && tutorial.Running) return;
+            if (IsDisposed || !IsHandleCreated || Dialogs.Open > 0 || tutorial != null && tutorial.Running) return;
             float scale = Ui.ScaleOf(Handle);
-            if (scale > 0 && IsWindowEnabled(Handle)) Rescale(scale);
+            if (scale > 0) Rescale(scale);
         }
 
         internal void Rescale(float scale)
@@ -68,7 +67,16 @@ namespace PaintBoy.UI
             opts.Show(tool); stHint.Text = transient ?? tool?.Hint; stSave.Text = saved;
             UpdateTitle(); RefreshInfo(); RefreshCommands();
             if (typing) canvas.Focus();
+            PlainLists(); BeginInvoke(new Action(PlainLists));
             Rescales++;
+        }
+
+        /// <summary>Windows v seznamech, do kterých jde psát (zoom, tloušťka), po změně velikosti označí text, jako by ho někdo vybral.</summary>
+        void PlainLists()
+        {
+            foreach (var strip in Controls.OfType<ToolStrip>())
+                foreach (var c in strip.Items.OfType<ToolStripComboBox>())
+                    if (c.DropDownStyle == ComboBoxStyle.DropDown && c.ComboBox.IsHandleCreated && !c.Focused) c.SelectionLength = 0;
         }
     }
 }

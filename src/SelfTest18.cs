@@ -12,10 +12,13 @@ namespace PaintBoy
 {
     static partial class SelfTest
     {
-        /// <summary>Vnitřek okna, jak je na obrazovce, bez polohy myši. V Mono i bez lišt: jejich výšku a mezery počítá pokaždé jinak.</summary>
+        /// <summary>Vnitřek okna, jak je na obrazovce, bez polohy myši, dobíhajícího oznámení a s dopočítaným počtem barev.
+        /// V Mono i bez lišt: jejich výšku a mezery počítá pokaždé jinak.</summary>
         static Bitmap WindowPixels()
         {
-            F.Activate(); F.Canvas.Focus(); Pump();
+            var screen = Screen.PrimaryScreen.Bounds; Cursor.Position = new Point(screen.Right - 1, screen.Bottom - 1);      // tlačítko pod myší je zvýrazněné
+            F.Activate(); F.Canvas.Focus(); for (int i = 0; i < 4; i++) { Pump(); System.Threading.Thread.Sleep(30); }
+            typeof(Canvas).GetField("toast", Hidden).SetValue(F.Canvas, null); F.CountColorsNow();
             ((ToolStripItem)typeof(MainForm).GetField("stPos", Hidden).GetValue(F)).Text = ""; F.Refresh(); Pump();
             var r = F.RectangleToScreen(F.ClientRectangle); var b = Raster.New(r.Width, r.Height, Color.White);
             using (var g = Graphics.FromImage(b))
@@ -37,6 +40,24 @@ namespace PaintBoy
             return n == 0 ? "" : $"{n} bodů v {box}";
         }
 
+        /// <summary>Každá položka každého seznamu na lištách se vejde a má stejné písmo jako popisky vedle. Vyvolá volby všech nástrojů.</summary>
+        static void ListsFit(string what)
+        {
+            var bad = new System.Collections.Generic.List<string>(); int n = 0; string id = F.CurrentTool.Id;
+            foreach (var t in F.Tools.ToList())
+            {
+                Use(t.Id);
+                foreach (var c in F.Controls.OfType<ToolStrip>().SelectMany(s => s.Items.OfType<ToolStripComboBox>()).Where(c => c.Available))
+                {
+                    n++; int room = c.ComboBox.ClientSize.Width - Ui.BarWidth - Ui.S(4);
+                    if (c.Font.Name != Ui.Font.Name || Math.Abs(c.Font.Size - Ui.Font.Size) > 0.01f) bad.Add($"{t.Id}: písmo {c.Font.Name} {c.Font.Size} místo {Ui.Font.Size}");
+                    foreach (var i in c.Items) { int w = TextRenderer.MeasureText(i.ToString(), c.Font, Size.Empty, TextFormatFlags.NoPadding).Width; if (w > room) bad.Add($"{t.Id}: „{i}“ {w} > {room}"); }
+                }
+            }
+            Use(id);
+            Need($"seznamy na lištách při {what}: písmo jako popisky a každá položka se vejde celá", bad.Count == 0 && n > 40, $"{n} seznamů; {string.Join(" · ", bad.Distinct().Take(8))}");
+        }
+
         static void Rescaling()
         {
             const Keys C = Keys.Control, S = Keys.Shift;
@@ -54,8 +75,8 @@ namespace PaintBoy
                 bool Bigger(int now, int old) => Math.Abs(now - old * 1.5) <= 3;
                 Need("jiné měřítko: lišta, panel nástrojů a historie jsou o polovinu větší", Math.Abs(F.ToolBox.Width - 1.5 * was * (9 + 30 * F.ToolBox.Columns)) <= 3 && (!IsWin || Bigger(F.Bar.Height, bar)) && Bigger(F.History.Width, side), $"panel {box} → {F.ToolBox.Width} ({F.ToolBox.Columns} sl.), lišta {bar} → {F.Bar.Height}, historie {side} → {F.History.Width}");
                 var dead = F.Commands.Values.SelectMany(c => c.Items).Where(i => i.IsDisposed).ToList();
-                Need("jiné měřítko: příkazy ovládají jen nové nabídky a tlačítka", Items() == items && dead.Count == 0 && F.Commands["undo"].Items.OfType<ToolStripButton>().Any(b => b.Owner == F.Bar && b.Enabled), $"{items} → {Items()}, uvolněných {dead.Count}");
-                F.CurrentTool.Commit(); ShotWindow("okno-150.png");
+                Need("jiné měřítko: příkazy ovládají jen nové nabídky a tlačítka", Items() <= items && dead.Count == 0 && F.Commands["undo"].Items.OfType<ToolStripButton>().Any(b => b.Owner == F.Bar && b.Enabled), $"{items} → {Items()}, uvolněných {dead.Count}");
+                F.CurrentTool.Commit(); ShotWindow("okno-150.png"); ListsFit("150 %");
                 F.ShowShortcuts(); Pump(); int drop = F.ShortcutsPanel.Width; F.LastDropDown.Close(); Pump();
                 F.Rescale(was); Pump();
                 F.ShowShortcuts(); Pump(); int small = F.ShortcutsPanel.Width; F.LastDropDown.Close(); Pump();

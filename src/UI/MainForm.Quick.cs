@@ -99,7 +99,7 @@ namespace PaintBoy.UI
         static readonly string[] globalIds = { "globalcapture", "capturelast" };        // pořadí = číslo klávesy ve Windows (HotId + i)
         public bool GlobalHotkeyOk { get; private set; }
         public bool HotkeyRegion = true;            // zkouška v okně: celá obrazovka bez výběru oblasti
-        bool hotkeyBusy, hotkeysAll = true;
+        bool picking, hotkeysAll = true;
         FormWindowState lastShown = FormWindowState.Normal;
 
         /// <summary>Klávesy platné v celých Windows. Víc oken Paint-Boye: drží je to první; když se zavře, převezme je další, jakmile na něj klikneš.</summary>
@@ -151,33 +151,67 @@ namespace PaintBoy.UI
         }
 
         /// <summary>Výřez z jakéhokoli okna: vyfotí obrazovku, jak je, nechá vybrat oblast a otevře ji v Paint-Boyi
-        /// (schovaný na liště se ukáže). Rozdělaný obrázek se zeptá na uložení; Zrušit nechá výřez ve schránce.</summary>
+        /// (schovaný na liště se ukáže). Rozdělaný obrázek se zeptá na uložení; Zrušit nechá výřez ve schránce.
+        /// Když je v Paint-Boyi zrovna otevřený dialog nebo otázka, dostane výřez vlastní okno.</summary>
         public void HotkeyCapture(bool repeat = false, int delay = -1, bool longPage = false)
         {
-            if (hotkeyBusy || !Enabled) return;         // otevřený dialog Paint-Boye
-            hotkeyBusy = true;
+            if (picking) return;                         // oblast se zrovna vybírá
+            bool aside = Dialogs.Open > 0, front = WindowState != FormWindowState.Minimized && ActiveForm == this;
+            if (!aside) tool?.Commit();
+            repeat = repeat && ScreenCapture.Last.Width > 0;             // napoprvé není co opakovat: normální výběr
+            var end = ScrollCapture.End.Still; Bitmap shot;
+            picking = true;
+            try { shot = repeat ? ScreenCapture.Repeat(this, front) : longPage ? ScreenCapture.Long(this, front, out end) : ScreenCapture.Take(this, HotkeyRegion, front, delay); }
+            finally { picking = false; }
+            if (shot == null) { Status(repeat ? "Místo posledního výřezu už na žádném monitoru není – udělej nový výřez" : "Výřez obrazovky zrušen"); return; }
+            if (aside) { OpenAside(shot); return; }
+            ShowFromBackground();                        // i ze schovaného běhu na pozadí
+            if (!(doc.Scratch && doc.Untouched) && !AskSave())
+            {
+                while (!CopyImage(shot, "výřez"))
+                    if (Dialogs.Ask(this, "Výřez se nepodařilo dát do schránky, drží ji jiný program.\n\nZnovu = zkusit to ještě jednou\nZrušit = výřez zahodit" + (Discarded.On ? " (den jde vrátit: Soubor → Vrátit zahozený obrázek)" : ""),
+                            "Paint-Boy", MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning) != DialogResult.Retry) { Discarded.Keep(shot, null, "Výřez obrazovky"); return; }
+                Status($"Výřez {shot.Width} × {shot.Height} je ve schránce – Ctrl+V ho vloží");
+                shot.Dispose();
+                return;
+            }
+            SetDoc(new Doc(shot) { Fresh = true });
+            Status(ShotText(repeat ? " ze stejného místa" : longPage ? ", " + ScrollCapture.Text(end) : ""));
+        }
+
+        string ShotText(string how) => $"Výřez obrazovky {doc.Width} × {doc.Height}{how} · Hotovo ({cmds["done"].KeyText}) zkopíruje a uloží";
+
+        /// <summary>Výřez do dalšího okna Paint-Boye. Obrázek pod otevřeným dialogem se vyměnit nesmí: dialog by dál pracoval s novým
+        /// (Uložit jako by pod vybrané jméno zapsalo výřez).</summary>
+        void OpenAside(Bitmap shot)
+        {
+            string why = null;
             try
             {
-                bool front = WindowState != FormWindowState.Minimized && ActiveForm == this;
-                tool?.Commit();
-                repeat = repeat && ScreenCapture.Last.Width > 0;             // napoprvé není co opakovat: normální výběr
-                var end = ScrollCapture.End.Still;
-                var shot = repeat ? ScreenCapture.Repeat(this, front) : longPage ? ScreenCapture.Long(this, front, out end) : ScreenCapture.Take(this, HotkeyRegion, front, delay);
-                if (shot == null) { Status(repeat ? "Místo posledního výřezu už na žádném monitoru není – udělej nový výřez" : "Výřez obrazovky zrušen"); return; }
-                ShowFromBackground();                    // i ze schovaného běhu na pozadí
-                if (!(doc.Scratch && doc.Untouched) && !AskSave())
-                {
-                    while (!CopyImage(shot, "výřez"))
-                        if (Dialogs.Ask(this, "Výřez se nepodařilo dát do schránky, drží ji jiný program.\n\nZnovu = zkusit to ještě jednou\nZrušit = výřez zahodit" + (Discarded.On ? " (den jde vrátit: Soubor → Vrátit zahozený obrázek)" : ""),
-                                "Paint-Boy", MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning) != DialogResult.Retry) { Discarded.Keep(shot, null, "Výřez obrazovky"); return; }
-                    Status($"Výřez {shot.Width} × {shot.Height} je ve schránce – Ctrl+V ho vloží");
-                    shot.Dispose();
-                    return;
-                }
-                SetDoc(new Doc(shot) { Fresh = true });
-                Status($"Výřez obrazovky {shot.Width} × {shot.Height}{(repeat ? " ze stejného místa" : longPage ? ", " + ScrollCapture.Text(end) : "")} · Hotovo ({cmds["done"].KeyText}) zkopíruje a uloží");
+                string settings = opt.SettingsPath == null ? "" : " --settings " + Suite.Quote(Path.GetFullPath(opt.SettingsPath));
+                Suite.Start(Application.ExecutablePath, "--shot " + Suite.Quote(Discarded.Hand(shot, "Výřez obrazovky")) + settings, Program.ExeDir);
+                Status($"Výřez {shot.Width} × {shot.Height} se otevírá ve vlastním okně");
             }
-            finally { hotkeyBusy = false; }
+            catch (Exception ex) { why = ex.Message; }
+            if (why != null)
+            {
+                bool copied = CopyImage(shot, "výřez");
+                Dialogs.Ask(this, $"Výřez se nepodařilo otevřít v dalším okně:\n{why}\n\n" + (copied ? "Je ve schránce: až dokončíš otevřený dialog, vlož ho Ctrl+V." : "Do schránky se nedostal, drží ji jiný program. Udělej ho prosím znovu."),
+                    "Paint-Boy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            shot.Dispose();
+        }
+
+        /// <summary>Další okno: převezme výřez od okna, které mělo otevřený dialog. Je neuložený jako každý nový výřez.</summary>
+        internal bool TakeHanded(string name)
+        {
+            var e = Discarded.Handed(name);
+            if (e == null) return false;
+            try { SetDoc(new Doc(ImageIO.Load(e.Image, out _)) { Fresh = true }); }
+            catch (Exception ex) { Status("Výřez se nepodařilo převzít: " + ex.Message); return false; }
+            e.Remove();
+            Status(ShotText(""));
+            return true;
         }
 
         // ---- Hotovo ----

@@ -92,6 +92,12 @@ namespace PaintBoy.Tests
                 Need(Discarded.List().Count == 3, "starší než den se už nenabízí");
                 Discarded.Clean(DateTime.Now);
                 Need(!File.Exists(l[1].Image) && Directory.GetFiles(Discarded.Dir).Length == 6, "a úklid ho smaže");
+                // výřez pro další okno (--shot): i s vypnutým odkládáním, a převzít jde jen to, co leží přímo ve složce zahozených
+                Settings.Set("discard.keep", false); string name; using (var b = Noise(33, 44, 9)) name = Discarded.Hand(b, "Výřez");
+                Settings.Set("discard.keep", true);
+                string own = Path.Combine(Path.GetDirectoryName(Discarded.Dir), "moje.png"); File.WriteAllText(own, "x");
+                Need(Discarded.Handed(name)?.Width == 33 && Discarded.Handed("..\\moje.png") == null && Discarded.Handed("../moje.png") == null && Discarded.Handed(own) == null && Discarded.Handed("") == null && File.Exists(own), "cizí soubor se jako odložený výřez nevezme");
+                Discarded.Handed(name).Remove(); File.Delete(own);
                 Settings.Set("discard.keep", false);
                 Discarded.Keep(Noise(10, 10, 1), null, "vypnuto");
                 Need(Discarded.List().Count == 3, "vypnutá volba nic neodkládá");

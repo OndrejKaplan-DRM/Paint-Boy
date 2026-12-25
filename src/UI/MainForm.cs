@@ -77,7 +77,9 @@ namespace PaintBoy.UI
             RestoreWindow(place);
             StartDoc();
             Program.Mark("obrázek");
+            string first = transient;               // co se otevřelo (i „ze souboru jen první strana“); výběr nástroje by to přepsal
             SelectTool(tools.FirstOrDefault(t => t.Id == Settings.Str("tool")) ?? tools.First(t => t.Id == "arrow"));
+            if (first != null) Status(first);
             Application.Idle += OnIdle;
         }
 
@@ -284,6 +286,7 @@ namespace PaintBoy.UI
         {
             if (opt.File != null && File.Exists(opt.File)) { if (Open(opt.File, false)) { OpenOthers(opt.More); return; } }
             if (opt.Clip) { var b = ImageIO.FromClipboard(out _); if (b != null) { SetDoc(new Doc(b)); Status("Obrázek ze schránky"); return; } }
+            if (opt.Shot != null && TakeHanded(opt.Shot)) return;
             NewBlank(Settings.Int("new.width"), Settings.Int("new.height"), Color.White);
             doc.Scratch = true;
         }
@@ -389,7 +392,7 @@ namespace PaintBoy.UI
         // ---- přetažení souboru ----
         protected override void OnDragEnter(DragEventArgs e)
         {
-            if (draggingOut) { e.Effect = DragDropEffects.None; base.OnDragEnter(e); return; }
+            if (draggingOut || Dialogs.Open > 0) { e.Effect = DragDropEffects.None; base.OnDragEnter(e); return; }      // obrázek pod otevřeným dialogem se nemění
             if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] f && f.Any(ImageIO.IsImagePath))
                 e.Effect = DragDropEffects.Copy;
             base.OnDragEnter(e);
