@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths: ['src/**', 'tests/**', 'packaging/**', 'build.py', 'project.json', '.github/workflows/build.yml']
   workflow_dispatch:
+    inputs:
+      rada:
+        description: 'Zkusit Otevřít v… se skutečnými programy řady Boy (stáhne jejich vydání)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 env:
@@ -62,6 +67,20 @@ jobs:
           }
           "disky: $($list -join ' ')" | Add-Content out\disky.txt -Encoding UTF8
           "PAINTBOY_DISKY=$($list -join ';')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: skutečné programy řady Boy (jen na přání)
+        if: inputs.rada
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p rada && cd rada
+          gh release download -R "$GITHUB_REPOSITORY_OWNER/PicsViewer" -p 'PicsViewer-*-win64.zip' && 7z x -y PicsViewer-*-win64.zip > /dev/null || echo "PicsViewer se nepodařilo stáhnout"
+          gh release download -R "$GITHUB_REPOSITORY_OWNER/PDF-boy" prubezne -p 'PDFboy-win64.zip' && 7z x -y PDFboy-win64.zip > /dev/null || echo "PDF-boy se nepodařilo stáhnout"
+          rm -f ./*.zip; cp -r ../dist/PaintBoy PaintBoy
+          { ls -la . ./*/ | grep -v '\.dll\|\.pyd' | head -60; find . -maxdepth 3 -name 'nastroj.json'; } > ../out/rada.txt
+          CLI=$(find . -name 'PDFboy-cli.exe' | head -1); if [ -n "$CLI" ]; then PDFBOY_SADA="$(cygpath -w "$PWD")" "$CLI" sada >> ../out/rada.txt 2>&1 || true; fi
+          cat ../out/rada.txt
+          echo "PAINTBOY_RADA=$(cygpath -w "$PWD")" >> "$GITHUB_ENV"
       - name: zkouška ve skutečném okně
         shell: pwsh
         env:   # jen tady: skutečné prohlížeče u dlouhé stránky a přepnutí měřítka obrazovky (běžná zkouška cizí programy ani systém nemění)
@@ -72,7 +91,7 @@ jobs:
           New-Item -ItemType Directory -Force $out | Out-Null
           $p = Start-Process -FilePath 'dist\PaintBoy\PaintBoy.exe' -ArgumentList '--selftest', "`"$out`"", '--settings', "`"$out\test.ini`"" -PassThru
           $null = $p.Handle
-          if (-not $p.WaitForExit(300000)) { $p.Kill(); "selftest: časový limit" | Set-Content "$out\limit.txt" }
+          if (-not $p.WaitForExit(420000)) { $p.Kill(); "selftest: časový limit" | Set-Content "$out\limit.txt" }
           if (Test-Path "$out\selftest.json") { Get-Content "$out\selftest.json" -Encoding UTF8 }
           "SELFTEST_RC=$($p.ExitCode)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: start (proces až první vykreslení)
@@ -93,7 +112,7 @@ jobs:
           if (Test-Path out\probe5.txt) { "ms od začátku programu (poslední start):" | Set-Content out\start-kroky.txt -Encoding UTF8; Get-Content out\probe5.txt | Select-Object -Skip 1 | Add-Content out\start-kroky.txt -Encoding UTF8 }
           $lines
       - name: vydání (Releases → průběžné)
-        if: env.TEST_RC == '0' && env.SELFTEST_RC == '0'
+        if: env.TEST_RC == '0' && env.SELFTEST_RC == '0' && !inputs.rada          # zkouška se sourozenci nic nevydává
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

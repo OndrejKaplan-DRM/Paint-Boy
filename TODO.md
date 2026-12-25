@@ -15,6 +15,8 @@
 - [ ] Z 0.2 neověřeno na T460: přetažení do Outlooku a Teams (obnova po pádu se od 1.2 zkouší v CI zabitým procesem, tisk od 1.3 tiskem do PDF).
 
 ## Další kroky (návrhy, neschválené)
+- [ ] „Otevřít v…“ do skutečného OCR-boye (soukromé repo, CI jeho vydání nestáhne): vyzkoušet na T460. PicsViewer 1.7.1 a PDF-boy 0.14.6 jsou ověřené
+      ve Windows CI (`SelfTest22.cs`, ruční spuštění s volbou `rada`).
 - [ ] Shift+táhnutí u šipky rovnou do oblouku? Teď prohnutí jen prostředním táhlem (konvence Excalidraw) – zeptat se po zkoušce.
 - [ ] Dva skutečné monitory s různým měřítkem a T460 v doku (CI má jeden monitor a měřítko přepíná; přestavba okna je od 1.3 v `MainForm.Scale.cs`).
 - [ ] Tisk na skutečnou tiskárnu (CI tiskne do PDF): hlavně okraje a barvy.
