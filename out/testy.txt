@@ -1,0 +1,95 @@
+$ dotnet build tests/PaintBoy.Tests.csproj -c Release -nologo -v q
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:09.86
+$ D:\a\Paint-Boy\Paint-Boy\tests\bin\Release\net48\PaintBoy.Tests.exe
+ok   TestCopyPutRoundTrip
+ok   TestFloodFillTolerance
+ok   TestTrimRotateResizeCanvas
+ok   TestPixelateAndBorderColor
+ok   TestUndoRedoAll
+ok   TestAbandonedBranch
+ok   TestReopenDisjointObject
+ok   TestHistoryMemoryBudget
+ok   TestCancelLeavesNoStep
+ok   TestObjectsStayInsideBounds
+ok   TestLineFormsEndAtHandles
+ok   TestFreeCurveHandles
+ok   TestShapeAdjustHandles
+ok   TestStampBadgeToggle
+ok   TestSpotlightDimsOutside
+ok   TestPaletteMigration
+ok   TestSymbolsWellFormed
+ok   TestColorReplaceAndLassoMask
+ok   TestTextWrapAndCaret
+ok   TestBubbleGrowsWithText
+ok   TestSaveLoadFormats
+ok   TestGifExactPaletteForFewColors
+ok   TestCalloutTailFollowsFrame
+ok   TestTextOutlineKeepsLetterColor
+ok   TestEveryIconDraws
+ok   TestVersionMatchesProjectJson
+ok   TestStraightArrowBendsByMiddleHandle
+ok   TestCountColors
+ok   TestImageInfoText
+ok   TestTidyCandidates
+ok   TestLoadBrokenFiles
+ok   TestSaveFailureKeepsOriginal
+ok   TestPaletteGridIndex
+ok   TestSettingsGarbage
+ok   TestOutputNamesFromOddTemplates
+ok   TestHistoryRandomWalk
+ok   TestVersionNames
+ok   TestFileStamp
+ok   TestOverwriteKeepsOldContent
+ok   TestTemporaryFolders
+ok   TestDiscardedImages
+ok   TestCommandSearch
+ok   TestDataMultiFrameOriginalSurvivesEverySave
+ok   TestDataDeepOriginalSurvivesEverySave
+ok   TestDataForeignChangeIsNotLost
+ok   TestDataSaveAsAsksForTheRealName
+ok   TestDataVolumeWithoutReplace
+ok   TestDataFullDisk
+ok   TestDataRecoverySurvivesFailedWrite
+ok   TestDataPhotoInfoSurvivesSaving
+ok   TestDataPhotoInfoInEveryFormat
+     profil Display P3: 200,60,60 → 219,37,47 (přepočet do sRGB má dát asi 218,42,52)
+ok   TestDataColorProfile
+ok   TestDataPhotoInfoDamaged
+ok   TestSuiteFindsSiblings
+ok   TestSuiteQuoting
+ok   TestSuiteOwnManifest
+ok   TestDataSettingsTwoWindows
+ok   TestCommandLineFiles
+ok   TestStitchPlainPage
+ok   TestStitchFixedThings
+ok   TestStitchBlankAndRepeating
+ok   TestStitchRandomShifts
+ok   TestStitchForms
+ok   TestStitchStops
+ok   TestTroubleBackupIsReportedOnce
+ok   TestTroubleSettings
+ok   TestTroubleFolder
+ok   TestLostPhotoInfoIsReported
+ok   TestTextSelection
+ok   TestTextSelectionIsReplaced
+ok   TestTextWords
+ok   TestTextUndoByWords
+ok   TestTextEmojiStaysWhole
+ok   TestTextCopyHasOwnHistory
+ok   TestTextSelectionInWrappedLines
+ok   TestPrintFitsPage
+ok   TestPrintSplitsLongPage
+ok   TestRecoveryFindsOrphans
+ok   TestOutputNames
+ok   TestKeyMap
+ok   TestSettingsSchema
+
+81 prošlo, 0 selhalo
+$ C:\hostedtoolcache\windows\Python\3.12.10\x64\python.exe D:\a\Paint-Boy\Paint-Boy\tests\test_build.py
+ok   test_czech_output_in_cp1252_console
+ok   test_manifest_and_versions

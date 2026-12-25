@@ -1,0 +1,11 @@
+-rw-r--r-- 1 runneradmin 197121 380855 Dec 25 08:56 dist/PaintBoy-win.zip
+
+dist/PaintBoy:
+total 874
+drwxr-xr-x 1 runneradmin 197121      0 Dec 25 08:56 .
+drwxr-xr-x 1 runneradmin 197121      0 Dec 25 08:56 ..
+-rw-r--r-- 1 runneradmin 197121   2321 Dec 25 08:55 CTI-ME.txt
+-rw-r--r-- 1 runneradmin 197121   1092 Dec 25 08:55 LICENSE.txt
+-rwxr-xr-x 1 runneradmin 197121 882176 Dec 25 08:56 PaintBoy.exe
+-rw-r--r-- 1 runneradmin 197121    174 Dec 25 08:56 PaintBoy.exe.config
+-rw-r--r-- 1 runneradmin 197121    566 Dec 25 08:56 nastroj.json

@@ -1,0 +1,3 @@
+original=
+title=Bez názvu
+size=260x180
