@@ -1,11 +1,14 @@
-// Zkouška 1.1.2 jen v CI: ukládání na skutečný síťový disk a na svazky FAT32 a exFAT (jako flashka). Hlídá, že starý obsah se nikdy
-// neztratí: je v Koši (ověřeno počtem položek v Koši), nebo zůstal vedle. Disky připraví build.yml a předá v PAINTBOY_DISKY.
+// Zkouška 1.1.2: skutečný pád (proces s rozdělanou prací se zabije a další spuštění ji vrátí) a jen v CI ukládání na skutečný síťový disk
+// a na svazky FAT32 a exFAT. Hlídá, že starý obsah se nikdy neztratí: je v Koši (ověřeno počtem položek v Koši), nebo zůstal vedle.
+// Disky připraví build.yml a předá v PAINTBOY_DISKY.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 using PaintBoy.App;
 using PaintBoy.Core;
@@ -18,6 +21,54 @@ namespace PaintBoy
         [StructLayout(LayoutKind.Sequential)] struct BinInfo { public int Size; public long Bytes, Items; }
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHQueryRecycleBin(string root, ref BinInfo info);
         static long InBin(string disk) { var b = new BinInfo { Size = Marshal.SizeOf(typeof(BinInfo)) }; return SHQueryRecycleBin(disk, ref b) == 0 ? b.Items : 0; }
+
+        // ---- skutečný pád: zabitý proces, zálohu dělá časovač sám (nejkratší dovolený interval 5 s) ----
+        static void CrashParent()
+        {
+            const string what = "skutečný pád: proces zabitý s neuloženou prací, další spuštění ji nabídne a vrátí do posledního bodu";
+            string sub = Path.Combine(dir, "pad"), box = Path.Combine(sub, "obnova"), ini = Path.Combine(sub, "PaintBoy.ini"), result = Path.Combine(sub, "vysledek.txt");
+            Process Start(string part)
+            {
+                var psi = new ProcessStartInfo(Application.ExecutablePath, $"--selftest \"{sub}\" --settings \"{ini}\"") { UseShellExecute = false };
+                psi.EnvironmentVariables["PAINTBOY_ZKOUSKA_JEN"] = part;
+                return Process.Start(psi);
+            }
+            try
+            {
+                if (Directory.Exists(sub)) Directory.Delete(sub, true);
+                Directory.CreateDirectory(sub); File.WriteAllText(ini, "recovery.sec=5\r\n");
+                var clock = Stopwatch.StartNew(); bool backup = false, killed = false;
+                using (var p = Start("pad"))
+                {
+                    while (!p.HasExited && !backup && clock.Elapsed.TotalSeconds < 40) { Pump(); System.Threading.Thread.Sleep(80); backup = Directory.Exists(box) && Directory.GetFiles(box, "*.png").Length > 0; }
+                    if (!p.HasExited) { p.Kill(); killed = p.WaitForExit(10000); }
+                }
+                long after = clock.ElapsedMilliseconds; bool exited;
+                using (var p = Start("obnova")) exited = WaitExit(p, 60);
+                var row = File.Exists(result) ? File.ReadAllText(result, Encoding.UTF8).Split('\t') : new[] { "0", "další spuštění výsledek nezapsalo" };
+                Need(what, backup && killed && exited && row[0] == "1", $"záloha {(backup ? "je" : "NENÍ")}, zabito po {after} ms; {row[1]}");
+            }
+            catch (Exception ex) { Need(what, false, ex.Message); }
+        }
+
+        /// <summary>První proces (PAINTBOY_ZKOUSKA_JEN=pad): nakreslí, šipku nechá rozdělanou a čeká, až ho rodič zabije.</summary>
+        static void CrashChild()
+        {
+            F.NewBlank(400, 300, Color.White); Scribble(); Use("arrow"); Drag(new PointF(120, 60), new PointF(300, 200)); Pump();
+            File.WriteAllText(Path.Combine(dir, "hash.txt"), Raster.Hash(D.Bmp).ToString());
+            for (int i = 0; i < 900; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(50); }
+            F.SkipSavePrompt = true; F.Close();
+        }
+
+        /// <summary>Další spuštění nad stejnou složkou nastavení (obnova): na otázku po pádu odpoví Ano a porovná obraz.</summary>
+        static void RecoverChild()
+        {
+            string asked = ""; Dialogs.AskHook = (text, b) => { asked += text.Split('\n')[0]; return DialogResult.Yes; };
+            F.OfferRecovery(); Pump();
+            bool same = Raster.Hash(D.Bmp).ToString() == File.ReadAllText(Path.Combine(dir, "hash.txt")), rest = Recovery.Orphans().Count > 0;
+            File.WriteAllText(Path.Combine(dir, "vysledek.txt"), $"{(asked != "" && same && D.Dirty && !rest ? 1 : 0)}\totázka „{asked}“, obraz {(same ? "stejný" : "JINÝ")}, {(D.Dirty ? "neuložený" : "bez hvězdičky")}{(rest ? ", záloha ZŮSTALA" : "")}", Encoding.UTF8);
+            Dialogs.AskHook = null; F.SkipSavePrompt = true; F.Close();
+        }
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
@@ -32,7 +83,7 @@ namespace PaintBoy
             int res = t.IsAlive ? 2 : File.Exists(f) ? 0 : InBin(disk) > before ? 3 : 1;
             for (int i = 0; i < 20 && t.IsAlive; i++)
             {
-                for (IntPtr h = IntPtr.Zero; (h = FindWindowEx(IntPtr.Zero, h, "#32770", null)) != IntPtr.Zero;) { GetWindowThreadProcessId(h, out uint pid); if (pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }
+                for (IntPtr h = IntPtr.Zero; (h = FindWindowEx(IntPtr.Zero, h, "#32770", null)) != IntPtr.Zero;) { GetWindowThreadProcessId(h, out uint pid); if (pid == (uint)Process.GetCurrentProcess().Id) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }
                 Pump(); System.Threading.Thread.Sleep(100);
             }
             if (File.Exists(f)) try { File.Delete(f); } catch { }

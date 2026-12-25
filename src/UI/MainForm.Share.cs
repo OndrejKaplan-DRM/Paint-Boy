@@ -145,7 +145,7 @@ namespace PaintBoy.UI
             return true;
         }
 
-        void OfferRecovery()
+        internal void OfferRecovery()
         {
             var list = Recovery.Orphans();
             if (list.Count == 0) return;

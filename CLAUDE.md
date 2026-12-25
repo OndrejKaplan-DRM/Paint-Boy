@@ -36,7 +36,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 | Objekty (šipka, tvary, text, bublina…) | `src/Model/` |
 | Okno, plátno, nástroje, lišty, dialogy | `src/UI/` |
 | Barvy a ikony | `src/UI/Ui.cs` (`Theme`), `src/UI/Glyphs.cs` (ikony kreslené kódem) |
-| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`) a `SelfTest03`–`12.cs`: 12 hledání, ukládání verzí, Všechna nastavení, řada Boy, náhled a symboly, 09 otázky a dialogy, 10 myš, každý nástroj a varianta galerie, každý příkaz, náhodná práce, 11 průvodce jako proces, dlouhý běh, 4K, rozložení při 125 %; testy jádra `tests/Tests*.cs` |
+| Zkouška ve skutečném okně | `src/SelfTest.cs` (`--selftest SLOŽKA`) a `SelfTest03`–`12.cs`: 12 hledání, ukládání verzí, Všechna nastavení, řada Boy, náhled a symboly, 09 otázky a dialogy, 10 myš, každý nástroj a varianta galerie, každý příkaz, náhodná práce, 11 průvodce jako proces, dlouhý běh, 4K, rozložení při 125 %, 13–14 jen v CI (prohlížeč, měřítko obrazovky), 15 skutečný pád, v CI síťový disk a Koš; testy jádra `tests/Tests*.cs` |
 | Mapa souborů | `docs/MAP.md` (generuje `python build.py --map`; `std.py map` C# nezná) |
 
 ## Stavba a pravidla
@@ -90,7 +90,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí a slepé uličky `.
 
 ## Standardy
 
-Projekt je připojen ke [STANDARDS](https://github.com/OndrejKaplan-DRM/STANDARDS) (skill `sw-standardy`), etapa v `project.json` (S2, typ `tool`).
+Projekt je připojen ke [STANDARDS](https://github.com/OndrejKaplan-DRM/STANDARDS) (skill `sw-standardy`), etapa v `project.json` (S2, typ `desktop`; `std.data_safety` = zkouška ke každému scénáři ztráty dat).
 `std.py session start` / `session end`; na konci každé sešny zkopíruj `.std/journal.jsonl` do `STANDARDS/denik/journal/paint-boy.jsonl`
 (spojením, ne přepsáním), vygeneruj `denik/global.md`, commit a push. Podněty ke katalogu: `STANDARDS/denik/podnety/paint-boy.md`.
 

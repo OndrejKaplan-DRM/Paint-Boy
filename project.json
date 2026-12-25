@@ -37,8 +37,18 @@
   },
   "std": {
     "stage": "S2",
-    "type": "tool",
-    "std_version": "1.3.0",
+    "type": "desktop",
+    "std_version": "1.4.0",
+    "data_safety": {
+      "vicestrankovy": "tests/Tests11.cs::TestDataMultiFrameOriginalSurvivesEverySave",
+      "existujici_cil": "tests/Tests11.cs::TestDataSaveAsAsksForTheRealName",
+      "zmena_zvenci": "tests/Tests11.cs::TestDataForeignChangeIsNotLost",
+      "selhani_zapisu": "tests/Tests11.cs::TestDataFullDisk",
+      "pad_programu": "src/SelfTest15.cs::CrashParent",
+      "neulozena_prace": "src/SelfTest09.cs::Closing",
+      "stejny_soubor": "netýká se: Paint-Boy soubory nepřesouvá ani nepřejmenovává, zdroj nikdy nemaže",
+      "udaje_souboru": "tests/Tests11.cs::TestDataPhotoInfoSurvivesSaving"
+    },
     "build": "python build.py",
     "dist_dirs": [
       "dist"

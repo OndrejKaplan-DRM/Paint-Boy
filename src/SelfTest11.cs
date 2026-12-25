@@ -26,7 +26,7 @@ namespace PaintBoy
         {
             if (first) TutorialProcess();
             if (second) { LongRun(); BigImage(); }
-            if (first) LayoutParent();
+            if (first) { LayoutParent(); CrashParent(); }
             F.NewBlank(400, 300, Color.White); D.MarkSaved(); F.Canvas.SetZoom(1); Use("arrow");
         }
 

@@ -33,7 +33,12 @@ namespace PaintBoy
             Directory.CreateDirectory(dir);
             times["okno_ms"] = Program.Clock.ElapsedMilliseconds;
             Suite.StartHook = (exe, args) => started.Add(exe + "|" + args);        // „Nové okno“ a „Otevřít v…“ jen zapsat, nic nespouštět
-            if (Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_JEN") == "rozlozeni") { LayoutChild(); return; }
+            switch (Environment.GetEnvironmentVariable("PAINTBOY_ZKOUSKA_JEN"))   // druhé procesy zkoušky
+            {
+                case "rozlozeni": LayoutChild(); return;
+                case "pad": CrashChild(); return;
+                case "obnova": RecoverChild(); return;
+            }
             try { Steps(); }
             catch (Exception ex) { Need("výjimka", false, ex.ToString()); }
             Write();
