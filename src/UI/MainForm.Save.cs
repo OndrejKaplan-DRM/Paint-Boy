@@ -124,7 +124,7 @@ namespace PaintBoy.UI
             try { return a != null && b != null && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); } catch { return false; }
         }
 
-        static string OldGoes(string path) => Tidy.HasBin(path) ? "Původní obsah půjde do Koše." : "Původní obsah zůstane vedle pod jiným jménem (tenhle disk nemá Koš).";
+        static string OldGoes(string path) => Tidy.HasBin(path) ? "Původní obsah půjde do Koše." : "Původní obsah zůstane vedle pod jiným jménem (Koš tu není nebo je vypnutý).";
 
         /// <summary>Zapíše obrázek na cestu. Cizí obsah, který by se tím přepsal (originál, soubor vybraný v Uložit jako, vlastní soubor
         /// změněný mezitím jiným programem), jde do Koše; kde Koš není, zůstane vedle jako jméno_puvodni-datum.</summary>

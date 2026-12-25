@@ -1,5 +1,11 @@
 # Změny
 
+## 1.1.2 – 2026-12-25
+
+- **Na síťovém disku a flashce se starý obsah neztratí.** Koš tam není a „dát do Koše“ by tam znamenalo smazat natrvalo. Paint-Boy to
+  teď pozná předem: při Uložit přes původní nechá starý obsah vedle jako `jméno_puvodni-datum` a řekne to už v otázce, a denní úklid
+  složky s výstupy na takovém disku nic nesmaže. Na běžném disku počítače se nic nemění.
+
 ## 1.1.1 – 2026-12-25
 
 - **Nápověda (F1) je čitelná a jde v ní hledat.** Dřív byly dlouhé řádky uříznuté u pravého okraje a muselo se posouvat do stran.

@@ -54,7 +54,7 @@ při prvním uložení. Stažené soubory hledá podle Windows, takže funguje i
   změny) a dole u palety jméno, velikost souboru a složka (klik otevře složku).
 - **Úklid (0.6):** jednou denně jdou obrázky nad 256 nejnovějších nebo starší než 256 dní do Koše; jen soubory přesně
   ve tvaru šablony jména (od 0.9: `PaintBoyPic-20261211-093015.png`, i s pořadím `-2`; soubor, který sis přejmenoval nebo
-  který jen stejně začíná, zůstane), nikdy otevřený obrázek ani cizí soubory. Vypnout v Nastavení, meze (počet a dny)
+  který jen stejně začíná, zůstane), nikdy otevřený obrázek ani cizí soubory. Na síťovém disku a flashce úklid nic nedělá (1.1.2, není tam Koš). Vypnout v Nastavení, meze (počet a dny)
   ve Všech nastaveních.
 - **Spouštění s Windows (0.6, volba):** Paint-Boy běží schovaný bez okna a bez ikony u hodin, Ctrl+PrtSc jde hned po zapnutí
   počítače. Zavření okna ho jen schová (po otázce na uložení), úplně ho ukončí Soubor → Konec; další spuštění ukáže okno.
@@ -67,9 +67,9 @@ při prvním uložení. Stažené soubory hledá podle Windows, takže funguje i
   `foto_v02.0.png`, když je obsazená, tak `_v03.0`; z otevřené verze `foto_v02.0.png` vznikne další iterace `foto_v02.1.png`. Další Ctrl+S
   aktualizuje tu verzi, kterou Paint-Boy v tomhle okně založil. Stejné pravidlo má PicsViewer. Příloha otevřená z dočasné složky (mail) a soubor ve složce
   jen pro čtení se uloží do složky výstupů. Verze úklid nemaže.
-- **Soubor → Uložit přes původní…** přepíše otevřený soubor; zeptá se a starý obsah dá do Koše. Kde Koš není (flashka, síť), zůstane vedle
-  jako `jméno_puvodni-datum`. Soubor s více stranami nebo snímky (TIFF, animovaný GIF) nepřepíše nikdy.
-- **Změnil soubor mezitím jiný program?** Paint-Boy to při ukládání pozná a jeho obsah nejdřív odloží do Koše.
+- **Soubor → Uložit přes původní…** přepíše otevřený soubor; zeptá se a starý obsah dá do Koše. Kde Koš není (síťový disk, flashka), Paint-Boy to
+  pozná předem, řekne to v otázce a starý obsah nechá vedle jako `jméno_puvodni-datum` (1.1.2; „do Koše“ by tam smazalo natrvalo). Soubor s více stranami nebo snímky (TIFF, animovaný GIF) nepřepíše nikdy.
+- **Změnil soubor mezitím jiný program?** Paint-Boy to při ukládání pozná a jeho obsah nejdřív odloží do Koše (kde Koš není, nechá ho vedle).
 - **Vrátit zahozený obrázek (1.0):** po odpovědi Ne se obrázek drží 24 hodin (nejvýš 5 kusů) ve složce obnovy.
 - **Zápis (1.0):** nový obsah vznikne celý vedle a teprve potom se soubory vymění. Plný disk, odpojená síť nebo zamčený soubor nechají původní
   soubor celý a obrázek v okně zůstane neuložený. Vyzkoušeno i na skutečně plném svazku.
