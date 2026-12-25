@@ -12,10 +12,12 @@ Ostré okno na monitoru s jiným měřítkem, výřez nad otevřeným dialogem a
 | Ctrl+PrtSc nad dialogem | druhý proces převezme výřez | skutečná klávesa, skutečný dialog a skutečné druhé okno; dialog i obrázek zůstanou |
 | Tisk (`Core/PrintLayout.cs`) | rozdělení na stránky a řez v mezeře mezi řádky | tisk do PDF: 1000 × 6000 px na 5 stran, každý pruh právě jednou a stejně vysoký, strany 2 až 3 zvlášť, snímek 1920 × 1080 na jednu stranu v plném rozlišení |
 | Všechna nastavení | 19 přepínačů zaškrtávátkem, popisy celé | totéž |
+| Otevřít v… se skutečnými programy řady (běh 51758146589, `SelfTest22.cs`) | — | vydaný PicsViewer 1.7.1 otevřel předaný obrázek za 2,3 s, PDF-boy 0.14.6 za 0,7 s; oba novou verzi `_v02.0` s neuloženou úpravou, původní soubor beze změny |
 | Start do 1000 ms | — | 474–491 ms (dva jiné běhy téhož rána 320–336 a 455–486 ms) |
 | Velikost | — | zip 379 kB |
 
-Neověřeno: dva skutečné monitory vedle sebe (CI má jeden, měřítko se přepíná), dok, skutečná tiskárna, T460.
+Neověřeno: dva skutečné monitory vedle sebe (CI má jeden, měřítko se přepíná), dok, skutečná tiskárna, T460, předání do skutečného OCR-boye
+(soukromé repo, jeho vydání CI nestáhne).
 
 ## 1.2.0 (2026-12-25)
 
@@ -294,11 +296,10 @@ Neověřeno: skutečný T460 (125 %, pomalejší procesor a disk; studený start
 
 ## Kde začít příště
 
-**Přerušeno 2026-12-25 kolem 10:00 (limit využití).** 1.3.0 je hotová, v `main` (PR 8, `f08e0ea`) a ve vydání „průběžné“, Windows CI 318/318.
-Rozdělané je jediné: zkouška „Otevřít v…“ se skutečnými programy řady (`src/SelfTest22.cs` → `RealFamily`, krok „skutečné programy řady Boy“
-v `build.yml`). Je na větvi `claude/project-thread-7crk0q`, v Linuxu se sestaví, ve Windows CI běží poprvé (běh 51758146589, ruční spuštění s `inputs[rada]=true`;
-takový běh nic nevydává). Další krok: přečíst jeho výsledek (`out/rada.txt`, snímky `out/selftest/rada-*.png`, kontroly „Otevřít v…: PicsViewer / PDF-boy“),
-opravit, co ukáže, pak PR do `main`. Uživatelsky se tím nic nemění, takže nespěchá.
+**Stav 2026-12-25 kolem 10:00 (přerušeno limitem využití).** 1.3.0 je hotová a ve vydání „průběžné“, nic není rozdělané. Zkouška „Otevřít v…“
+se skutečným PicsViewerem a PDF-boyem prošla napoprvé; pouští se ručně: Actions → build → Run workflow → `rada` (takový běh nic nevydává, snímky
+`out/selftest/rada-*.png`, výpis `out/rada.txt`). Pustit ji znovu, když se změní `App/Suite.cs` nebo smlouva `nastroj.json` u sourozence.
+Další krok: co Ondřej nahlásí z T460; bez toho návrhy v `TODO.md`.
 
 1. `CLAUDE.md` → Na začátku. Pak výsledky posledního běhu CI: `git fetch --depth=1 origin ci-results && git show FETCH_HEAD:out/stav.txt`.
 2. 1.0 až 1.3 vznikly 24. a 25. 12. 2026 samostatně (desáté zadání: „rozhoduj ve všem za mě“). Čeká se na Ondřejovy poznámky ze zkoušky
